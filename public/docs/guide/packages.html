@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Packages - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4b92af2b.js"></script>
+        <script src="../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/packages.html">
         <meta property="og:type" content="website">
@@ -258,8 +258,9 @@ profile that <a href="wrapping-c-libraries.html">Wrapping a C Library</a> covers
 <code>greet__Greeting</code>, <code>greet__Greeting_new</code>, and <code>greet__Greeting_line</code>, so a
 second package may publish its own <code>Greeting</code> in the same program.</p>
 <h2 id="building-one"><a class="header" href="#building-one">Building one</a></h2>
-<p>These recipes need a source checkout. <code>packages/package.mk</code> holds the
-recipe. A package directly under <code>packages/</code>, such as <code>packages/yyjson</code>,
+<p>An installed compiler includes the shared recipe in <code>etc/package.mk</code>.
+The Makefile that <code>x2c bind</code> generates locates this recipe with
+<code>x2c env home</code>. In a checkout, <code>packages/package.mk</code> holds the recipe. A package directly under <code>packages/</code>, such as <code>packages/yyjson</code>,
 needs a two-line Makefile:</p>
 <pre><code class="language-make">PACKAGE := yyjson
 include ../package.mk
@@ -282,9 +283,11 @@ its public names then use the <code>greet__</code> prefix. <code>package.mk</cod
 directory for you.
 The automatic <code>&lt;home&gt;/packages</code> search locates imports; source compilation
 uses explicit package directories.</p>
-<p><code>make build</code> translates every <code>src/*.x</code> in package mode and produces:</p>
+<p><code>make build</code> translates the <code>.x</code> and <code>.xp</code> units in <code>src/</code> in package mode.
+For <code>greet</code>, the outputs are:</p>
 <pre><code class="language-text">builds/greet.h           the generated public header
 builds/libgreet.a        the archive a consumer links
+builds/greet.packages    names of imported packages, when present
 builds/greet.native.rsp  PACKAGE_LINK, one argument per line, empty when
                          none
 builds/greet.module      the compile-time part, only for a package that
@@ -296,6 +299,35 @@ and one more Makefile line, <code>DEPENDENCY_PREFIX_VAR := GREET_PREFIX</code>, 
 the variable that overrides the cache prefix; <code>make prepare</code> then fetches and
 builds the dependency into a shared cache outside the checkout and leaves a
 <code>deps</code> symlink in the package directory.</p>
+<h3 id="generating-a-package-from-an-installed-c-header"><a class="header" href="#generating-a-package-from-an-installed-c-header">Generating a package from an installed C header</a></h3>
+<p>A package author can start in an empty directory with <span class="x2c-wordmark">x2c</span> on <code>PATH</code>.
+This example uses the SQLite library supplied by the host. On macOS, use
+the SDK header. On Linux, use the header from the SQLite development package.</p>
+<pre><code class="language-sh">header="$(xcrun --show-sdk-path)/usr/include/sqlite3.h"  # macOS
+# header=/usr/include/sqlite3.h                         # Linux
+x2c bind --package sqlitesdk --header "$header" -l sqlite3
+cd packages/sqlitesdk
+</code></pre>
+<p>The generated entry unit provides <code>Sqlite3</code> and <code>Sqlite3Stmt</code> methods.
+To distribute it, record the library that the consumer must link. Save
+this as <code>bundle.json</code> beside the generated Makefile:</p>
+<pre><code class="language-json">{
+  "schema": 1,
+  "name": "sqlitesdk",
+  "sources": ["src"],
+  "distribution": {"native_args": ["-lsqlite3"]}
+}
+</code></pre>
+<p>Run <code>make bundle DEPENDENCY_MANIFEST=bundle.json</code>. Give the consumer
+<code>builds/bundle/sqlitesdk-native.tar.gz</code>. On a matching host with the
+same <span class="x2c-wordmark">x2c</span> version and SQLite development library, the consumer runs:</p>
+<pre><code class="language-sh">x2c install ./sqlitesdk-native.tar.gz
+</code></pre>
+<p>The project can now use <code>import "sqlitesdk" with Sqlite3, Sqlite3Stmt;</code>.
+Its build links SQLite through the installed package’s response file.
+To distribute a specific SQLite version with the binding, use a
+<a href="#movable-native-bundles">pinned native bundle</a> containing that version’s
+header and archive.</p>
 <h2 id="using-one"><a class="header" href="#using-one">Using one</a></h2>
 <p>Install the package, then import it by name. Save this program as
 <code>greeter.x</code>:</p>
@@ -596,14 +628,20 @@ URL given directly needs <code>--sha256</code>.</p>
 <code>BUNDLE.json</code> records the <span class="x2c-wordmark">x2c</span> version that built it. Another compiler
 version rejects the bundle unless <code>--force</code> is given, because a bundle has no
 stable ABI across releases.
-A source package is a <code>&lt;name&gt;/src/&lt;name&gt;.x</code> tree with no <code>dependency*.json</code>.
-The compiler translates it in package mode and archives it, the same two
-commands <code>packages/package.mk</code> runs, and records the origin and digest in
+A source package has a <code>&lt;name&gt;/src/&lt;name&gt;.x</code> or <code>.xp</code> entry. The installer
+builds the archive in staging and records its origin and available digest in
 <code>SOURCE.json</code>. A directory or archive carries no version of its own, so
 installing one over an installed package keeps the version that package
 recorded and a first install records none, which <code>x2c list</code> shows as <code>-</code>.
-A source package with native dependencies is refused; publish its bundle
-instead.</p>
+For a package with <code>dependency.json</code>, installation runs the package
+Makefile’s <code>build</code> target with the matching compiler and shared package
+recipe. Outside Git, set <code>X2C_DEPS_DIR</code> to a persistent dependency cache:</p>
+<pre><code class="language-sh">export X2C_DEPS_DIR="$HOME/.cache/x2c-dependencies"
+x2c install ./sqlite
+</code></pre>
+<p>The recipe verifies the pinned upstream archive and prepares its headers and
+libraries. Keep the cache available while using the installed source package.
+Use a native bundle to distribute the selected headers and libraries together.</p>
 <p>Installed packages are not owned by the compiler’s install inventory, so a
 compiler upgrade keeps them and <code>x2c remove</code> is the way to delete one. A
 directory under <code>&lt;home&gt;/packages</code> without <code>BUNDLE.json</code> or <code>SOURCE.json</code> is
@@ -622,7 +660,10 @@ pcre2 = "10.48"
 </code></pre>
 <p><code>x2c build</code> and <code>x2c run</code> install anything missing through the index before
 planning the build, then write <code>x2c.lock</code> beside the manifest recording what
-they resolved. Commit that file. A later build whose lockfile is already
+they resolved. A package can declare its own <code>[dependencies]</code> in an
+<code>x2c.toml</code> next to its <code>src</code> directory. The installer follows these pins
+before building that package. The project lockfile holds one row per package.
+Dependency cycles and conflicting versions stop resolution. Commit that file. A later build whose lockfile is already
 satisfied by the installed packages reads no index, so it works offline, and
 one that has to reinstall a package takes it from the archive the lockfile
 recorded, so every build uses the same archives.</p>
@@ -660,7 +701,8 @@ loads libtorch from the installed package, so moving or removing that package
 breaks the program.</p>
 <p>Every package carries <code>builds/&lt;name&gt;.native.rsp</code>. The compiler reads its
 quoted native arguments, expands the literal <code>{package}</code> to the resolved
-package directory, and applies C include/define options during native
+package directory, uses explicit <code>--x-include-dir</code> paths to read the
+imported package’s public declarations, and applies C options during native
 compilation and ordered archives/system options during final linking.
 Arguments remain individual argv values even when an expanded path contains
 spaces. They are not shell commands and <code>@</code> does not expand another response
@@ -674,13 +716,16 @@ SQLite’s, and x2cui’s, from a checkout.
 Pure and mixed C/<span class="x2c-wordmark">x2c</span> packages with no external native inputs need no dependency
 manifest; their bundle carries an empty native response file. Distribute any
 other <span class="x2c-wordmark">x2c</span> package imports alongside them under the registered package root.</p>
+<p>When a package’s compiled units import another package, the archive build
+records its name in <code>builds/&lt;name&gt;.packages</code>. The file contains one name per
+line, in sorted order, and can be absent or empty for a package with no imports.
+A consumer links each imported archive before its providers, including imports
+used only by a private implementation unit. Declaring a package in
+<code>[dependencies]</code> installs and pins it. Only an import adds its archive to the link.</p>
 <p>Libcurl bundles include its pinned OpenSSL static inputs in link order. Host
 libcurl uses the host’s system certificate bundle.</p>
-<p>Raylib also requires its native type declarations during <span class="x2c-wordmark">x2c</span> source discovery.
-Use the source include option for its bundled headers:</p>
-<pre><code class="language-sh">x2c build --package-dir native-packages \
-  --x-include-dir native-packages/raylib/native/include chart.x --output chart
-</code></pre>
+<p>Raylib publishes the path to its native type declarations in its response
+file. A consumer can build with <code>x2c build --package-dir native-packages chart.x --output chart</code>.</p>
 <p>The default raylib bundle uses the headless profile. To produce its macOS
 desktop-window profile, select its dependency manifest explicitly:</p>
 <pre><code class="language-sh">make -C packages/raylib clean-builds
@@ -720,7 +765,7 @@ Makefile uses the first manifest present among
 <code>dependency-&lt;os&gt;-&lt;arch&gt;.json</code>, <code>dependency-&lt;os&gt;.json</code>, and <code>dependency.json</code>,
 where <code>&lt;os&gt;</code> is <code>darwin</code> or <code>linux</code> and <code>&lt;arch&gt;</code> is the machine name, such as
 <code>arm64</code> or <code>x86_64</code>.</p>
-<p>Accepted options are native include directories (<code>-I</code>, <code>--c-include-dir</code>,
+<p>Accepted options are <span class="x2c-wordmark">x2c</span> header directories (<code>--x-include-dir</code>), native include directories (<code>-I</code>, <code>--c-include-dir</code>,
 <code>--c-system-dir</code>), <code>-D</code>, <code>-U</code>, <code>-L</code>, <code>-l</code>, <code>--rpath</code>, the linker
 pass-throughs <code>-Wl,</code> and <code>-Xlinker</code>, archive inputs, <code>-pthread</code>, and
 <code>-framework &lt;name&gt;</code>. A bundle of shared libraries passes its library
@@ -728,6 +773,22 @@ directory to both <code>-L</code> and <code>--rpath</code>, under <code>{package
 in dependency order after the wrapper archive. Options that replace the
 consumer’s output, command, or tools are not package metadata, and neither
 are optimization, debug, or <code>-Xcc</code> options.</p>
+<h2 id="shared-native-and-browser-files"><a class="header" href="#shared-native-and-browser-files">Shared native and browser files</a></h2>
+<p>The optional <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/packages/file_store/README.md">file_store package</a>
+provides named byte files and conditional saves through the same interface
+on native POSIX systems and browser IndexedDB. It is built from a checkout.
+<code>FileStore</code>, <code>FileOp</code>, and <code>FileVersion</code> are classes with explicit Cleanup
+ownership. Native operations complete synchronously; browser operations
+capture inputs and publish asynchronous completion on the application thread.</p>
+<p><code>create</code> requires an absent name. <code>replace</code> compares a version from a previous
+read or save. Native saves serialize through directory locks, which protect
+cooperating package users. Browser saves compare and write in one IndexedDB
+transaction. A successful commit reports durability separately. Applications
+retain the submitted snapshot and decide how to present conflicts or failures.</p>
+<p>The package does not change <code>File</code>, <code>Path</code>, or Emscripten MEMFS. Applications
+own file dialogs and event-loop scheduling; file_store has no CUI dependency.
+Its README specifies borrowed result lifetimes, filename restrictions,
+platform metadata behavior, unsupported cases, and installation commands.</p>
 
                     </main>
                     <script>
@@ -745,9 +806,9 @@ are optimization, debug, or <code>-Xcc</code> options.</p>
                             <span class="x2c-pager-title">Testing Your Project</span>
                         </a>
                         
-                        <a rel="next prefetch" href="../guide/wrapping-c-libraries.html" class="x2c-pager-next" aria-keyshortcuts="Right">
+                        <a rel="next prefetch" href="../guide/native-modules.html" class="x2c-pager-next" aria-keyshortcuts="Right">
                             <span class="x2c-pager-label">next</span>
-                            <span class="x2c-pager-title">Wrapping a C Library</span>
+                            <span class="x2c-pager-title">Load native functions</span>
                         </a>
                     </nav>
 
@@ -764,8 +825,8 @@ are optimization, debug, or <code>-Xcc</code> options.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

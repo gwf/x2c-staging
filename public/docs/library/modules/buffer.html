@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Buffer - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4b92af2b.js"></script>
+        <script src="../../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/buffer.html">
         <meta property="og:type" content="website">
@@ -237,10 +237,12 @@
 <tr><td><a href="#Buffer.pop"><code>Buffer.pop</code></a></td><td>Pops one indentation depth from <code>buf</code>’s stack when present.</td></tr>
 <tr><td><a href="#Buffer.printf"><code>Buffer.printf</code></a></td><td>Appends formatted text to <code>buf</code>.</td></tr>
 <tr><td><a href="#Buffer.push"><code>Buffer.push</code></a></td><td>Pushes the current column as a later indentation depth.</td></tr>
+<tr><td><a href="#Buffer.startswith"><code>Buffer.startswith</code></a></td><td>Reports whether <code>buf</code> starts with the NUL-terminated bytes of <code>prefix</code>.</td></tr>
 <tr><td><a href="#Buffer.str"><code>Buffer.str</code></a></td><td>Returns a canonical copy of <code>buf</code>’s text without consuming the <code>Buffer</code>.</td></tr>
 <tr><td><a href="#Buffer.truth"><code>Buffer.truth</code></a></td><td>Returns nonzero when <code>b</code> contains at least one byte.</td></tr>
 <tr><td><a href="#Buffer.try_get"><code>Buffer.try_get</code></a></td><td>Writes the byte at normalized <code>index</code> to <code>out</code> when it exists.</td></tr>
 <tr><td><a href="#Buffer.write"><code>Buffer.write</code></a></td><td>Appends NUL-terminated <code>text</code> to <code>buf</code>.</td></tr>
+<tr><td><a href="#Buffer.write_buffer"><code>Buffer.write_buffer</code></a></td><td>Appends all bytes from <code>src</code> to <code>buf</code>.</td></tr>
 </tbody>
 </table>
 </div>
@@ -265,7 +267,8 @@
 <p><code>void Buffer.move_to(Buffer buf, Scope *scope)</code></p>
 <p>Moves <code>buf</code> and both owned <code>Block</code>s into <code>scope</code>, keeping their identities.
 Their lifetime then ends with the destination <code>Scope</code> unless freed earlier.
-For a nonnull <code>Buffer</code>, raises <code>&lt;bad-arg&gt;</code> for a null destination slot, or
+For a nonnull <code>Buffer</code>, raises <code>&lt;bad-arg&gt;</code> for a null destination slot,
+<code>&lt;bad-state&gt;</code> if an arena allocation cannot change owners, or
 <code>&lt;alloc-fail&gt;</code> when an empty slot cannot acquire a <code>Scope</code>. Failure leaves
 ownership unchanged.</p>
 <p>Source: <code>lib/buffer.x</code></p>
@@ -297,6 +300,12 @@ text is preserved and this call appends nothing on failure.</p>
 <p><strong>Raises:</strong> <code>&lt;size-limit&gt;</code> or <code>&lt;alloc-fail&gt;</code> if the stack cannot grow. Failure
 leaves the stack unchanged.</p>
 <p>Source: <code>lib/buffer.x</code></p>
+<p><a id="Buffer.startswith"></a></p>
+<h4 id="bufferstartswith"><a class="header" href="#bufferstartswith">Buffer.startswith</a></h4>
+<p><code>int Buffer.startswith(Buffer buf, const char *prefix)</code></p>
+<p>Reports whether <code>buf</code> starts with the NUL-terminated bytes of <code>prefix</code>.
+A null or empty <code>prefix</code> matches every <code>Buffer</code>, including NULL and empty.</p>
+<p>Source: <code>lib/buffer.x</code></p>
 <p><a id="Buffer.str"></a></p>
 <h4 id="bufferstr"><a class="header" href="#bufferstr">Buffer.str</a></h4>
 <p><code>String Buffer.str(Buffer buf)</code></p>
@@ -323,6 +332,16 @@ output, or missing byte and leaves <code>out</code> unchanged.</p>
 <p><code>meta native Self Buffer.write(Self buf, const char *text)</code></p>
 <p>Appends NUL-terminated <code>text</code> to <code>buf</code>.</p>
 <p><strong>Raises:</strong> the same causes as <code>Buffer.write_len</code>.</p>
+<p>Source: <code>lib/buffer.x</code></p>
+<p><a id="Buffer.write_buffer"></a></p>
+<h4 id="bufferwrite_buffer"><a class="header" href="#bufferwrite_buffer">Buffer.write_buffer</a></h4>
+<p><code>meta native Self Buffer.write_buffer(Self buf, Buffer src)</code></p>
+<p>Appends all bytes from <code>src</code> to <code>buf</code>.
+<code>src</code> may alias <code>buf</code>, including across growth. A null or empty <code>src</code> is a
+no-op.</p>
+<p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for a null <code>buf</code>, or <code>&lt;size-limit&gt;</code> or
+<code>&lt;alloc-fail&gt;</code> when <code>buf</code> cannot grow. Failures leave text and line state
+unchanged.</p>
 <p>Source: <code>lib/buffer.x</code></p>
 <h2 id="advanced-and-interop-api"><a class="header" href="#advanced-and-interop-api">Advanced and interop API</a></h2>
 <div class="table-wrapper">
@@ -524,8 +543,8 @@ Embedded NUL is rejected because <code>Buffer</code> materializes canonical <cod
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

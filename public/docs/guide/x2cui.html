@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Building Interfaces with x2cui - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4b92af2b.js"></script>
+        <script src="../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/x2cui.html">
         <meta property="og:type" content="website">
@@ -218,7 +218,7 @@
                     <main>
                         <h1 id="building-interfaces-with-x2cui"><a class="header" href="#building-interfaces-with-x2cui">Building Interfaces with x2cui</a></h1>
 <p>For the full component forms, collections, and build profile, see the
-<a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/packages/x2cui/README.md">x2cui package README</a>.
+<a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/packages/x2cui/README.md">x2cui package README</a>.
 This chapter belongs to <a href="../library/advanced-topics.html">Advanced Topics</a>.</p>
 <p>The <code>x2cui</code> package draws windows and user interfaces from <span class="x2c-wordmark">x2c</span>. It is an
 interface to <a href="https://github.com/yappologistic/CUI">CUI</a> revision
@@ -270,18 +270,15 @@ The program keeps no handle to either component.</p>
 <p>Save the program as <code>hello.x</code>. Then, at the top of a checkout, build the
 package and the program:</p>
 <pre><code class="language-sh">make -C packages/x2cui build
-./x2c build --package-dir packages \
-  -I packages/x2cui/deps/include --output hello hello.x
+./x2c build --package-dir packages --output hello hello.x
 ./hello
 </code></pre>
 <p>The first <code>make</code> downloads, verifies, and builds CUI in the shared
 dependency cache. The driver links <code>builds/libx2cui.a</code> with CUI and the
-system frameworks. The <code>-I</code> option gives CUI’s headers to <span class="x2c-wordmark">x2c</span>’s own
-collection and to the C compiler.
+system frameworks. The package response file supplies CUI’s header paths.
 Linux also needs the X11 development headers; the package’s <code>PROFILE.md</code>
 names them. <code>make -C packages/x2cui bundle</code> builds a movable bundle, as
-<a href="packages.html#movable-native-bundles">Packages</a> describes; a program that
-uses it passes <code>--x-include-dir</code> with the bundle’s <code>native/include</code>.</p>
+<a href="packages.html#movable-native-bundles">Packages</a> describes. Its response file resolves the headers inside the bundle.</p>
 <p>Do not wrap a frame in an <code>auto</code> region. A frame is where a program
 changes its state, for example when a click adds a task. A region would
 free those new objects when the frame ends. Drawing itself leaves nothing
@@ -482,6 +479,20 @@ a component’s option:</p>
 </span><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">  foreach</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (Person </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">*</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">p </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">in</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> people) </span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">printf</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%s</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8"> %s\n</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, p.name, p.role);</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
+<h2 id="window-titles-and-footer-help"><a class="header" href="#window-titles-and-footer-help">Window titles and footer help</a></h2>
+<p>On macOS, <code>app.set_title_visible(false)</code> hides title text while keeping native
+window controls, dragging, resizing, and title metadata. It returns true there
+and false on unsupported platforms, including WebAssembly. The standard
+native titlebar height remains unchanged. Existing applications keep their
+default title display.</p>
+<p>To show toolbar help in a footer, call <code>ui.set_tooltips_enabled(false)</code> and
+render <code>ui.hover_hint()</code> in a reserved status area. The display switch is
+idempotent and suppresses both standard and passive tooltip bubbles. Help is
+immediate and clears when the pointer leaves or starts an interaction. The
+query can precede late widgets: previous-frame help remains valid only while
+its anchor stays hovered. Newly captured help and disappearance of previously
+queried help request a bounded follow-up frame, then return to idle.
+The default display and tooltip timing remain unchanged for other applications.</p>
 <h2 id="drawing-without-a-window"><a class="header" href="#drawing-without-a-window">Drawing without a window</a></h2>
 <p><code>Offscreen</code> draws frames with CUI’s software renderer into pixels and
 writes them as a PNG file. It needs no display, so the package’s tests
@@ -594,6 +605,26 @@ dialog. CUI adds no queue or unconditional second pass. Existing built-in
 controls retain their input path; this API does not add general widget event
 bubbling or IME composition. <code>ui.draw_text_slanted</code> exposes styled drawing for
 custom components without access to CUI’s private vertex storage.</p>
+<h2 id="deferred-close-and-quit"><a class="header" href="#deferred-close-and-quit">Deferred close and quit</a></h2>
+<p>An optional <code>AppExit</code> class keeps one application’s frame loop running while
+its host decides whether to close. Construct it after <code>App.open</code> and release
+it before the App. Use <code>request(&lt;close&gt;)</code> or <code>request(&lt;quit&gt;)</code> for host commands.
+<code>pending(&amp;request)</code> reads the request’s symbol and token without consuming it.
+Respond to that token with <code>&lt;accept&gt;</code> or <code>&lt;cancel&gt;</code>. Repeated requests coalesce,
+and quit supersedes a pending close with a fresh token. Stale responses return
+false.</p>
+<p>The macOS implementation forwards the existing native delegate and intercepts
+ordinary close and AppKit quit. It supports one window per process with
+CUI-owned delegates. A browser supports the same in-application decisions and
+<code>set_unsaved(bool)</code> for its standard unload notification. The browser controls
+that notification and does not permit an asynchronous custom save dialog on
+unload. Other native platforms and Node cannot attach AppExit in this version.</p>
+<p>The host owns document state, the decision dialog, and saving. It can keep a
+request pending across asynchronous saves and use <code>Ui.request_wakeup</code> while
+completion is pending. Existing applications keep their lifecycle behavior
+unless they attach AppExit. Raw CUI quit still ends the loop immediately.
+The <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/packages/x2cui/README.md#deferred-close-and-quit">package example</a>
+shows construction, request handling, cleanup, and support reporting.</p>
 <h2 id="the-native-api"><a class="header" href="#the-native-api">The native API</a></h2>
 <p>Importing the package also makes CUI’s C API available under its own
 names, through the published header <code>src/cui-1.4.h</code>. <code>Ui</code> is CUI’s
@@ -609,8 +640,31 @@ constant, as in <code>status == CUI_STATUS_BUSY</code>;</li>
 <li>a custom renderer through <code>cui_renderer_iface</code>, and a custom platform
 layer.</li>
 </ul>
-<p>The package has no Lisp bindings, because a <code>Ui</code> is a native object that
-lasts across frames.</p>
+<h2 id="a-ui-a-lisp-session-holds"><a class="header" href="#a-ui-a-lisp-session-holds">A UI a Lisp session holds</a></h2>
+<p>A <code>View</code> draws a tree that a Lisp session holds in one global. Lisp code
+changes the running window by giving the global a new value:</p>
+<!-- ignore: the sample needs the x2cui package and a window -->
+<pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight ignore"><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Lisp</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> lisp </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> auto</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Lisp</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">ViewLisp.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">install</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(lisp);</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">lisp.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">eval_string</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(source);</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">View view </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> View.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(lisp, </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"ui"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
+</span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">while</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (app.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">frame</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">()) view.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">draw</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(app.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">ui</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">());</span></span></code></pre>
+
+<pre><code class="language-lisp">(def clicks 0)
+(def bump (lambda () (def clicks (+ clicks 1))))
+(def ui
+  '(column ((pad 24) (gap 12))
+     (button ((variant primary) (on-click bump)) "Add one")
+     (text () (eval (ui-text "Clicked " clicks " times.")))))
+</code></pre>
+<p>Every node is <code>(component (options) arguments-and-children)</code>. An option
+sets a field of the component’s CUI record and is converted by the field’s
+C type. <code>(eval form)</code> is evaluated on every frame, <code>(bind name)</code> keeps the
+value a component edits in a global, and <code>(on-click form)</code> runs after the
+frame when the component reports its event. The package README lists the
+components and the functions <code>ViewLisp.install</code> binds.
+<code>packages/x2cui/examples/live.x</code> reads Lisp forms from the terminal while
+its window runs.</p>
 <h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
 <ul>
 <li>The package is experimental. Native builds are supported on macOS arm64
@@ -668,8 +722,8 @@ packages.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

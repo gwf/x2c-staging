@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Channels - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4b92af2b.js"></script>
+        <script src="../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/channels.html">
         <meta property="og:type" content="website">
@@ -224,6 +224,25 @@ drained.</p>
 alive while receivers use it. <code>send_owned</code> hands one container’s storage to
 the receiver. The application is responsible for independent nested
 lifetimes, aliases, and coordinated mutable access.</p>
+<h2 id="try-a-transfer-or-wait-on-several-channels"><a class="header" href="#try-a-transfer-or-wait-on-several-channels">Try a transfer or wait on several channels</a></h2>
+<p><code>try_send(value)</code> and <code>try_send_owned(value)</code> return one on acceptance and
+zero if the send would block. A failed ownership transfer leaves the value
+with the sender. Sending to a closed channel raises <code>&lt;bad-state&gt;</code>.</p>
+<p><code>try_receive(out)</code> returns <code>&lt;data&gt;</code> and writes the accepted value, including
+null. It returns <code>&lt;empty&gt;</code> and leaves <code>out</code> untouched when the channel has
+no data yet. After close and drain it returns <code>&lt;closed&gt;</code> and sets <code>out</code> to
+<code>void</code>.</p>
+<p><code>Channel.select(cases, count, timeout_ms)</code> waits for one of the alternatives
+constructed by <code>Channel.recv_case</code>, <code>Channel.send_case</code> or
+<code>Channel.send_owned_case</code>. A successful call returns its array index. A
+receive stores the value and the closed flag in that case. A closed send
+raises <code>&lt;bad-state&gt;</code>. Each owned payload may appear in one owned case.
+Distinct owned alternatives may use the same storage. The sender reserves a
+ready case before it moves that payload. When several cases are ready, the
+starting index rotates.</p>
+<p>Use zero milliseconds to poll, a positive duration for a monotonic timeout
+or a negative value to wait indefinitely. A timeout returns -1. Both native
+threads and cooperative tasks can select on the same channels.</p>
 <h2 id="send-close-and-drain"><a class="header" href="#send-close-and-drain">Send, close, and drain</a></h2>
 <p><code>send</code> blocks until the channel accepts a message. <code>receive</code> blocks until a
 message is available, or returns <code>void</code> after normal closure and draining.
@@ -288,43 +307,51 @@ example, the application can send the same parent-owned <code>Map</code> to seve
 readers without transferring it and prevent writes until those readers
 finish. Send acceptance is not evidence that any borrower has finished
 using the object.</p>
-<p>Use <code>send_owned</code> when a worker produces a <code>Map</code> whose storage must survive
-worker exit. Ordinary <code>Map</code> and <code>Array</code> values start with records and buffers
-in their current allocation owner and no owned-content scope. The send creates
-a transport <code>Scope</code> only for that handoff and moves the record, buffers, and
-any owned contents into it:</p>
+<p>Use <code>send_owned</code> when a worker produces storage that must survive worker exit.
+Built-in <code>Map</code>, <code>Array</code>, <code>Block</code>, <code>Bytes</code>, and <code>Buffer</code> values start with
+records and buffers in their current allocation owner and no owned-content
+scope. The send creates a transport <code>Scope</code> only for that handoff and moves
+the record, buffers, and any owned contents into it:</p>
 <!-- ignore: illustrative worker fragment with caller-supplied Channel and Map -->
-<pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight ignore"><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Map</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> part </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> word_count</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(filename);</span>
-</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">results.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">send_owned</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(part);</span></span></code></pre>
+<pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight ignore"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">auto</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Map</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> p </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> word_count</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(filename);</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">results.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">send_owned</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(p);</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">p </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF"> NULL</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span></span></code></pre>
 
-<p>This is physical storage movement, not traversal of keys, elements, or
+<p>Values whose descriptor registers <code>export_context</code> (including all seven
+packed <code>Array</code> families in <code>typed-array.x</code>, all four packed <code>Map</code> families in
+<code>typed-map.x</code>, and custom <code>class</code> types that implement <code>export_context</code>) also
+transfer automatically through a fresh transport <code>Scope</code>. On the shared process
+pool, <code>ArrayString</code>, <code>MapStringString</code>, and <code>MapStringInt</code> move in O(1); from
+an isolated <code>Context</code> or nested pool, private canonical strings are
+recanonicalized into the process root pool during the send.</p>
+<p>Built-in container movement is physical, not a traversal of keys, elements, or
 referenced objects. The transport scope stays detached while queued. Do not
 move a payload into <code>channel.scope()</code> yourself; that scope is not a shared
 destination for senders.</p>
-<p>On failed send, ordinary container records, buffers, and owned contents return
-to their original allocation owner. An owned-content scope also regains
-its exact original parent, including a deliberately separate or detached owner.
-The empty transport <code>Scope</code> is destroyed before the error is raised. Failures
-before preparation leave ownership unchanged.</p>
+<p>On failed send, built-in container records, buffers, and owned contents return
+to their original allocation owner, and every owned-content scope (<code>Map.scope</code>,
+<code>Block.lifetime</code>, and both <code>Buffer</code> block lifetimes) regains its exact original
+parent, including a separate or detached owner. Exported values return to their
+original owner and destroy the empty transport <code>Scope</code> before the error is
+raised. Failures before preparation leave ownership unchanged.</p>
 <p>On successful acceptance, the sender relinquishes access and cleanup. A subtree
-must not be sent twice. Do not leave a separate initializer <code>auto</code> or deferred
-cleanup armed for it; sending cannot disarm cleanup that is already armed.
-Unrelated aliases do not disappear when ownership changes.</p>
-<p>Receipt moves ordinary <code>Map</code> or <code>Array</code> storage into the receiver’s active
-<code>Scope</code> and destroys the empty transport <code>Scope</code> before returning. The
-receiver may clean up the container directly or move its complete storage to
-another owner. If the receiver fails, cleanup of its active <code>Scope</code> reclaims
-the received storage.</p>
-<p>The automatic path handles ordinary <code>Map</code> and <code>Array</code> tags. A typed container
-or other custom value needs a scope that the caller prepares: a scope that
-nothing else uses, that is not active, and that holds all of the value’s
-storage. For example, prepare a packed <code>ArrayInt</code> with <code>move_to</code>:</p>
-<!-- ignore: illustrative fragment with optional typed-array.x and a Channel -->
-<pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight ignore"><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">ArrayInt</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> values </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> ArrayInt</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span>
-</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">values.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">push</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">17</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
-</span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Scope</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> transport </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Scope</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span>
-</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">values.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">move_to</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">&amp;</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF">transport</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
-</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">results.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">send_owned</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(values);</span></span></code></pre>
+must not be sent twice. Clear a declaration-<code>auto</code> local (<code>p = NULL;</code>) after
+acceptance so block exit skips cleanup; sending cannot disarm initializer
+<code>auto</code> or <code>defer</code> that is already armed. Unrelated aliases do not disappear
+when ownership changes.</p>
+<p>Receipt moves built-in container storage and registered-exporter graphs into
+the receiver’s active <code>Scope</code> and destroys the empty transport <code>Scope</code> before
+returning. The receiver may clean up the container directly or move its
+complete storage to another owner. If the receiver fails, cleanup of its active
+<code>Scope</code> reclaims the received storage.</p>
+<p>Custom allocations and raw pointers without <code>export_context</code> still use a scope
+that the caller prepares: a scope that nothing else uses, that is not active,
+and that holds all of the value’s storage:</p>
+<!-- ignore: illustrative fragment with raw Scope allocation and a Channel -->
+<pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight ignore"><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Scope</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> transport </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Scope</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span>
+</span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">payload </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Scope</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">malloc_in</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">&amp;</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF">transport</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">sizeof</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">));</span>
+</span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">*</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">payload </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 17</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">results.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">send_owned</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(payload);</span></span></code></pre>
 
 <p>Until acceptance the caller owns this prepared scope. Failure restores its
 original parent; a prepared detached scope stays detached and caller-owned.
@@ -413,8 +440,8 @@ does not intern or copy its contents.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

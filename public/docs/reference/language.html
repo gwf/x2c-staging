@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Language Reference - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4b92af2b.js"></script>
+        <script src="../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/reference/language.html">
         <meta property="og:type" content="website">
@@ -663,10 +663,11 @@ shortcuts. A name the package does not export is an error at that name, and a
 local spelling that another binding or a declaration already uses is reported
 as <code>package name 'V' is already bound</code> or <code>package name 'V' collides with a declared name</code>. A declaration shadows a <code>with</code> name as it shadows an alias.</p>
 <p>Names derived from a package type carry the prefix as well. A <code>Var(T)</code>
-participant’s tag is <code>&lt;geo__vec&gt;</code>, and its converters are <code>geo__Vec_var</code> and
-<code>geo__Var_vec</code>. A package’s own sources write all of these bare and let the
-compiler add the prefix. Only a <code>Symbol</code> literal, a global interned identity,
-is written out in full.</p>
+participant’s converters are <code>geo__Vec_var</code> and <code>geo__Var_vec</code>, and its
+default <code>Var</code> tag is the compact <code>Symbol</code> for the lowercase prefixed name.
+<code>$var.tag(Vec)</code> yields that tag. A package’s own sources write all of these
+bare and let the compiler add the prefix. Only a <code>Symbol</code>
+literal, a global interned identity, is written out in full.</p>
 <p>A package may publish a method on a type it does not define, such as
 <code>Var.json</code>, or on a type its own vendored header defines. Imported methods
 take part in <a href="#dot-call-lookup">dot-call lookup</a>. The receiverless form
@@ -1189,10 +1190,16 @@ descriptor under the supplied custom tag:</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight ignore"><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">protocol</span><span style="--shiki-light:#6F42C1;--shiki-dark:#A6D9E5"> Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">ArrayString</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">tag</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> &lt;</span><span style="--shiki-light:#D73A49;--shiki-dark:#A6D9E5">arraystr</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span></span></code></pre>
 
 <p>The tag must be a Symbol literal, cannot be built in, and must be unique
-across the process. The compiler records the full lowercase participant name
-and rejects a second type with the same tag. <code>tag</code> and <code>as</code> are mutually
-exclusive: use <code>tag</code> for a distinct runtime class and <code>as</code> for a typed view of
-an existing representation.</p>
+across the process. The compiler records the full participant name and rejects
+a second type with the same tag. <code>tag</code> and <code>as</code> are mutually exclusive: use
+<code>tag</code> for a distinct runtime class and <code>as</code> for a typed view of an existing
+representation.</p>
+<p>Without an explicit tag or representation, the compiler uses the compact
+Symbol for the lowercase participant name. Two names can produce the same
+Symbol. Give one adoption an explicit tag when its default is already in
+use. The built-in <code>$var.tag(T)</code> returns the selected Symbol, including an
+explicit tag or the tag of an adopted representation. A converter can use
+<code>Var.new($var.tag(T), value)</code> to box with that same tag.</p>
 <p>Associated declarations precede members. A declaration binder that shadows a
 visible type receives a warning; use the bodyless form to adopt that type.</p>
 <p><code>static</code> may mark a protocol body or a concrete adoption:</p>
@@ -2643,6 +2650,7 @@ Code.binding_spelling(syntax)
 Code.name(function)
 Code.native_signature(function)
 Code.parameter(function, name)
+Code.named_parameters(function)
 Code.body(function)
 Code.arguments(parameters)
 Type.fields(type)
@@ -2660,6 +2668,7 @@ Type.reverse_name(base, participant)
 x2c_ident(spelling)
 x2c_binding_fresh(role)
 x2c_binding_for(key, role)
+x2c_header_declarations(header_suffix)
 x2c_embed_text(path)
 x2c_invocation_file()
 x2c_invocation_line()
@@ -2732,8 +2741,19 @@ and <code>body</code> returns the block-item sequence for an explicit <code>@</c
 definition defines or an expression names, in the form <code>Func.new</code> takes, such
 as <code>((func ("Var")) "Var")</code>.
 <code>Code.arguments</code> accepts either a <code>(params ...)</code> node or a <code>List</code> of
-parameter nodes and returns their bound identifier expressions. These
-operations do not construct or mutate functions.</p>
+parameter nodes and returns their bound identifier expressions.
+<code>Code.named_parameters</code> accepts function or prototype syntax, a captured
+identifier or binding, an <code>x2c_ident</code>, or a function name <code>String</code>, and
+returns <code>((NAME TYPE) ...)</code> pairs for each parameter in source order. Unnamed
+parameters and <code>...</code> use <code>""</code> as their name; a <code>(void)</code> parameter list or
+unknown/non-function target returns <code>nil</code>. These operations do not construct
+or mutate functions.</p>
+<p><code>x2c_header_declarations</code> returns the collected declarations from included
+files whose path matches <code>header_suffix</code> (either the full path or after a <code>/</code>
+segment boundary), in deterministic <code>(KIND NAME TYPE)</code> order where <code>KIND</code> is
+one of <code>&lt;function&gt;</code>, <code>&lt;typedef&gt;</code>, <code>&lt;struct&gt;</code>, <code>&lt;union&gt;</code>, <code>&lt;enum&gt;</code>,
+<code>&lt;enumerator&gt;</code>, or <code>&lt;variable&gt;</code>. It returns <code>nil</code> when no matching header was
+collected.</p>
 <p><code>Type.resolve_member</code> performs ordinary member lookup for a <code>Type</code> and
 identifier <code>String</code>, as <code>.</code> does. It returns <code>(field ACCESS TYPE)</code> for a
 field, <code>(method BINDING SIGNATURE)</code> for a method when <code>call</code> is nonzero,
@@ -2883,12 +2903,14 @@ code can use any type visible to the compiler.</p>
 <p>A bodyless <code>meta</code> prototype declares a native function that the compiler
 itself links, such as <code>meta double sin(double);</code>. Compile-time code then
 calls the compiler’s copy. The declared signature must match that function
-exactly. A function the compiler does not link can come from a loaded
-<a href="../guide/meta-functions.html#native-modules">native module</a>. A prototype for
-a function that neither supplies is accepted, and compile-time code that
-calls it is diagnosed. <code>meta native</code> before a function definition declares
-that function native in the same way, and its body is compiled only for the
-program. See
+exactly. A <code>macro Unit</code> expansion may emit bodyless <code>meta</code> prototypes at file
+scope, which register the same way in ordinary collection, interfaces, direct
+<code>$</code> calls, and project <code>meta</code> helpers. A function the compiler does not link
+can come from a loaded <a href="../guide/meta-functions.html#native-modules">native module</a>.
+A prototype for a function that neither supplies is accepted, and compile-time
+code that calls it is diagnosed. <code>meta native</code> before a function definition
+declares that function native in the same way, and its body is compiled only
+for the program. See
 <a href="../guide/meta-functions.html#native-c-functions">native C functions</a>.</p>
 <p>A <code>meta</code> protocol adoption, such as <code>meta protocol Iter(List);</code>, adopts the
 protocol and declares each of that conformance’s witnesses the way a bodyless
@@ -4778,6 +4800,25 @@ described under <a href="#compile-time-calls-and-operations">compile-time calls<
 <p>Lisp conditions treat only <code>nil</code> (the empty List) and <code>void</code> as false. Every
 other value is true, including numeric zero and the empty string. Thus
 <code>(cond (0 "yes"))</code> returns <code>"yes"</code>; this differs from a C condition.</p>
+<p><code>len</code> and <code>length</code> count elements in Lists, Arrays, and Maps, or bytes in
+Strings. <code>ref</code> and <code>get</code> use the collection’s native index or key.
+<code>contains?</code> tests membership. <code>keys</code> and <code>values</code> return Lists in Map
+traversal order. <code>array?</code> and <code>map?</code> test the native value type.
+<code>car</code>, <code>cdr</code>, and the tail of <code>cons</code> require a List.</p>
+<p><code>map</code> and <code>filter</code> preserve the input collection type. For Maps the
+callback receives each value and the result retains the corresponding
+keys. For Strings the callback receives each byte. <code>foldl</code> visits the
+elements in traversal order and calls the procedure with the accumulator
+first. <code>reverse</code> returns a reversed List, Array, or String.</p>
+<p>A native function with a <code>Func</code> parameter can take a Lisp lambda. The
+callback can run while its originating session is active. Invoking the
+callback in another session raises <code>&lt;bad-state&gt;</code>. A package can use
+<code>lisp.own(ptr)</code> to transfer a Scope allocation to the session. The
+allocation’s finalizer runs when the session closes. A frozen session
+rejects the transfer with <code>&lt;bad-state&gt;</code>.</p>
+<p>The standard environment also binds <code>Json.parse</code>, the <code>Time</code>, <code>Url</code>,
+and <code>Path</code> operations, String encoding and decoding for base64, hex and
+percent escapes, <code>Random.uuid_v4</code>, and <code>Args.parse</code>.</p>
 <p>Evaluation raises <code>&lt;call-stack&gt;</code> if nested forms or calls exhaust its stack
 allowance, or if it uses up its call budget. Tail calls avoid growing the
 stack but still spend calls, so a loop can reach the budget too. Use
@@ -4924,7 +4965,7 @@ raw pointer arithmetic, values reached through a field of a stack <code>struct</
 callbacks, or <code>Context</code> regions.</p>
 <p>Possible frame escapes through raw pointer stores with unknown destination
 lifetimes are reported only by <code>x2c graph certify</code>, an experimental
-checkout command, and as meta-function errors.
+graph subcommand, and as meta-function errors.
 Ordinary translation still checks returned addresses, static stores, known
 retaining storage, and already ended regions, including through helpers.</p>
 
@@ -4963,8 +5004,8 @@ retaining storage, and already ended regions, including through helpers.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

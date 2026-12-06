@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Scope - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4b92af2b.js"></script>
+        <script src="../../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/scope.html">
         <meta property="og:type" content="website">
@@ -240,7 +240,10 @@
 <tr><td><a href="#Scope.malloc_finalized"><code>Scope.malloc_finalized</code></a></td><td>Allocates <code>size</code> uninitialized bytes in the active scope with a finalizer.</td></tr>
 <tr><td><a href="#Scope.malloc_finalized_in"><code>Scope.malloc_finalized_in</code></a></td><td>Allocates <code>size</code> bytes with finalizer <code>drop</code> in the scope held by <code>s</code>.</td></tr>
 <tr><td><a href="#Scope.new"><code>Scope.new</code></a></td><td>Creates a detached, unnamed scope and returns it.</td></tr>
+<tr><td><a href="#Scope.new_arena"><code>Scope.new_arena</code></a></td><td>Creates a detached, unnamed bump-arena scope and returns it.</td></tr>
+<tr><td><a href="#Scope.new_arena_named"><code>Scope.new_arena_named</code></a></td><td>Creates a detached bump-arena scope carrying a copy of <code>name</code>.</td></tr>
 <tr><td><a href="#Scope.open"><code>Scope.open</code></a></td><td>Opens a new scope in the active slot and makes it the current one.</td></tr>
+<tr><td><a href="#Scope.open_arena"><code>Scope.open_arena</code></a></td><td>Opens a new bump-arena scope in the active slot and makes it current.</td></tr>
 <tr><td><a href="#Scope.parent"><code>Scope.parent</code></a></td><td>Returns this scope’s lifetime parent, or NULL for a detached scope.</td></tr>
 <tr><td><a href="#Scope.pop"><code>Scope.pop</code></a></td><td>Restores the slot that was active before the matching <code>Scope.push</code>.</td></tr>
 <tr><td><a href="#Scope.push"><code>Scope.push</code></a></td><td>Makes the scope in <code>scope</code> active until a matching <code>Scope.pop</code>.</td></tr>
@@ -371,6 +374,26 @@ exit-time leak report when accounting is enabled.</p>
 <p><strong>Raises:</strong> <code>&lt;alloc-fail&gt;</code> when the scope cannot be allocated. Before <code>Error</code>
 initialization it terminates at the error floor.</p>
 <p>Source: <code>lib/scope/regions.x</code></p>
+<p><a id="Scope.new_arena"></a></p>
+<h4 id="scopenew_arena"><a class="header" href="#scopenew_arena">Scope.new_arena</a></h4>
+<p><code>meta native Scope Scope.new_arena(void)</code></p>
+<p>Creates a detached, unnamed bump-arena scope and returns it.
+Small unfinalized allocations bump from geometric slabs released on
+<code>Scope.destroy</code>; oversized and finalized allocations use the ordinary
+list. Individual arena allocations cannot move to another scope.</p>
+<p><strong>Raises:</strong> <code>&lt;alloc-fail&gt;</code> when the scope cannot be allocated. Before <code>Error</code>
+initialization it terminates at the error floor.</p>
+<p>Source: <code>lib/scope/regions.x</code></p>
+<p><a id="Scope.new_arena_named"></a></p>
+<h4 id="scopenew_arena_named"><a class="header" href="#scopenew_arena_named">Scope.new_arena_named</a></h4>
+<p><code>meta native Scope Scope.new_arena_named(const char *name)</code></p>
+<p>Creates a detached bump-arena scope carrying a copy of <code>name</code>.
+The name behaves like <code>Scope.new_named</code> and appears in the exit-time leak
+report when accounting is enabled. A NULL <code>name</code> behaves like
+<code>Scope.new_arena</code>.</p>
+<p><strong>Raises:</strong> <code>&lt;alloc-fail&gt;</code> when the scope or name copy cannot be allocated.
+Before <code>Error</code> initialization this failure terminates the process.</p>
+<p>Source: <code>lib/scope/regions.x</code></p>
 <p><a id="Scope.open"></a></p>
 <h4 id="scopeopen"><a class="header" href="#scopeopen">Scope.open</a></h4>
 <p><code>meta native void Scope.open(void)</code></p>
@@ -399,6 +422,17 @@ region and can raise.</p>
 
 <p>A scope wrapped around nothing but canonical values does nothing, since
 those values already outlive it, and adds a close that is easy to omit.</p>
+<p><strong>Raises:</strong> <code>&lt;alloc-fail&gt;</code> when the scope or its region record cannot be
+allocated, or <code>&lt;size-limit&gt;</code> when that record cannot grow. Before <code>Error</code>
+initialization they terminate at the error floor.</p>
+<p>Source: <code>lib/scope/regions.x</code></p>
+<p><a id="Scope.open_arena"></a></p>
+<h4 id="scopeopen_arena"><a class="header" href="#scopeopen_arena">Scope.open_arena</a></h4>
+<p><code>meta native void Scope.open_arena(void)</code></p>
+<p>Opens a new bump-arena scope in the active slot and makes it current.
+Small unfinalized allocations bump from geometric slabs released on
+<code>Scope.close</code>; oversized and finalized allocations use the ordinary list.
+Individual arena allocations cannot move to another scope.</p>
 <p><strong>Raises:</strong> <code>&lt;alloc-fail&gt;</code> when the scope or its region record cannot be
 allocated, or <code>&lt;size-limit&gt;</code> when that record cannot grow. Before <code>Error</code>
 initialization they terminate at the error floor.</p>
@@ -638,7 +672,8 @@ allocators do.</p>
 
 <p>You do not need this for a <code>String</code>, a <code>List</code>, or a <code>Symbol</code>. Canonical
 values already outlive the scope that was active when they were built.</p>
-<p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> when <code>slot</code> is NULL, or <code>&lt;alloc-fail&gt;</code> when a new
+<p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> when <code>slot</code> is NULL, <code>&lt;bad-state&gt;</code> when moving an
+arena-allocated block to a different scope, or <code>&lt;alloc-fail&gt;</code> when a new
 destination scope cannot be allocated. These failures leave ownership
 unchanged. A NULL <code>ptr</code> does nothing. Before <code>Error</code> initialization they
 terminate at the error floor.</p>
@@ -742,6 +777,7 @@ for source readers but are not supported as user API.</p>
 <tr><th>Function</th><th>Summary</th></tr>
 </thead>
 <tbody>
+<tr><td><a href="#x2c_scope_check_move"><code>x2c_scope_check_move</code></a></td><td>Checks one allocation before a compound move can change ownership.</td></tr>
 <tr><td><a href="#x2c_scope_execution_free"><code>x2c_scope_execution_free</code></a></td><td>Releases saved execution bindings after restoring the caller’s state.</td></tr>
 <tr><td><a href="#x2c_scope_execution_new"><code>x2c_scope_execution_new</code></a></td><td>Creates saved allocation bindings for an execution borrowing <code>borrowed</code>.</td></tr>
 <tr><td><a href="#x2c_scope_execution_swap"><code>x2c_scope_execution_swap</code></a></td><td>Exchanges saved and installed bindings at an execution boundary.</td></tr>
@@ -753,6 +789,11 @@ for source readers but are not supported as user API.</p>
 </table>
 </div>
 <h3 id="functions-2"><a class="header" href="#functions-2">Functions</a></h3>
+<h4 id="x2c_scope_check_move"><a class="header" href="#x2c_scope_check_move">x2c_scope_check_move</a></h4>
+<p><code>void x2c_scope_check_move(void *ptr, Scope *slot)</code></p>
+<p>Checks one allocation before a compound move can change ownership.
+Raises the same causes as the argument and arena checks in <code>Scope.move</code>.</p>
+<p>Source: <code>lib/scope/allocation.x</code></p>
 <h4 id="x2c_scope_execution_free"><a class="header" href="#x2c_scope_execution_free">x2c_scope_execution_free</a></h4>
 <p><code>void x2c_scope_execution_free(void *saved)</code></p>
 <p>Releases saved execution bindings after restoring the caller’s state.
@@ -792,7 +833,10 @@ environment changes do not change the selected mode.</p>
 <p>Moves one allocation immediately before another in its owner’s list.
 Both pointers must name distinct live Scope allocations under exclusive
 access. This internal storage-replacement operation preserves payloads
-and finalizers without allocation, owner lookup, or scope creation.</p>
+and finalizers. Ordinary list blocks relink without owner lookup.
+An arena block can stay with an anchor in the same scope.</p>
+<p><strong>Raises:</strong> <code>&lt;bad-state&gt;</code> when moving an arena-allocated block to a different
+owner.</p>
 <p>Source: <code>lib/scope/allocation.x</code></p>
 <p><a id="Scope.shutdown_hook"></a></p>
 <h4 id="scopeshutdown_hook"><a class="header" href="#scopeshutdown_hook">Scope.shutdown_hook</a></h4>
@@ -857,8 +901,9 @@ Its links are allocator-managed; callers must not construct or mutate it.</p>
 <h2 id="design-notes"><a class="header" href="#design-notes">Design notes</a></h2>
 <p>A <code>Scope</code> owns a group of individually managed allocations. Callers use
 the active scope, target an explicit scope slot, or open and close a
-nested region. Any block can still be freed, resized, or relinked onto
-another scope without copying.</p>
+nested region. Blocks support free and resize. Heap-backed blocks can
+also move between scopes without copying; slab-backed arena blocks
+remain with their owner.</p>
 <p>Public operations initialize the module on first use, so they are safe
 before the runtime calls <code>Scope.initialize</code>. Shutdown runs its hooks
 newest first and leaves the module terminal. Allocation accounting is
@@ -876,9 +921,9 @@ and automatic leak reporting are disabled.</p>
                     </script>
 
                     <nav class="x2c-pager" aria-label="Page navigation">
-                        <a rel="prev" href="../../library/modules/common.html" class="x2c-pager-prev" aria-keyshortcuts="Left">
+                        <a rel="prev" href="../../library/modules/native-module.html" class="x2c-pager-prev" aria-keyshortcuts="Left">
                             <span class="x2c-pager-label">previous</span>
-                            <span class="x2c-pager-title">Runtime Core</span>
+                            <span class="x2c-pager-title">Runtime Native Modules</span>
                         </a>
                         
                         <a rel="next prefetch" href="../../library/modules/scripting.html" class="x2c-pager-next" aria-keyshortcuts="Right">
@@ -900,8 +945,8 @@ and automatic leak reporting are disabled.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

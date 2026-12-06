@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Thread - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4b92af2b.js"></script>
+        <script src="../../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/thread.html">
         <meta property="og:type" content="website">
@@ -235,10 +235,12 @@
 <tr><td><a href="#Thread.finish_all"><code>Thread.finish_all</code></a></td><td>Joins and frees every worker in <code>pending</code>, discarding returned results.</td></tr>
 <tr><td><a href="#Thread.finish_any"><code>Thread.finish_any</code></a></td><td>Waits for one worker, joins it, frees its handle, and returns its result.</td></tr>
 <tr><td><a href="#Thread.free"><code>Thread.free</code></a></td><td>Frees a <code>Thread</code> handle after its consuming join has completed.</td></tr>
-<tr><td><a href="#Thread.join"><code>Thread.join</code></a></td><td>Joins a worker and returns its result bits without ownership changes.</td></tr>
+<tr><td><a href="#Thread.join"><code>Thread.join</code></a></td><td>Joins a worker and returns its result.</td></tr>
 <tr><td><a href="#Thread.run"><code>Thread.run</code></a></td><td>Runs zero-argument jobs concurrently and waits for all of them.</td></tr>
 <tr><td><a href="#Thread.start"><code>Thread.start</code></a></td><td>Starts one Var-to-Var worker.</td></tr>
+<tr><td><a href="#Thread.start_exported"><code>Thread.start_exported</code></a></td><td>Starts one Var-to-Var worker whose return value is exported out of its callback <code>Context</code> before worker cleanup, and into the joiner’s active <code>Scope</code> on <code>Thread.join</code> or <code>Thread.finish_any</code>.</td></tr>
 <tr><td><a href="#Thread.start_raw"><code>Thread.start_raw</code></a></td><td>Starts one worker and returns its heap-owned handle.</td></tr>
+<tr><td><a href="#Thread.start_raw_exported"><code>Thread.start_raw_exported</code></a></td><td>Starts one worker whose return value is exported out of its callback <code>Context</code> before worker cleanup, and into the joiner’s active <code>Scope</code> on <code>Thread.join</code> or <code>Thread.finish_any</code>.</td></tr>
 <tr><td><a href="#Thread.stop"><code>Thread.stop</code></a></td><td>Requests cooperative stopping without closing any Channel.</td></tr>
 <tr><td><a href="#Thread.wait_any"><code>Thread.wait_any</code></a></td><td>Waits for a finished worker, removes its handle from <code>pending</code>, and returns it.</td></tr>
 </tbody>
@@ -335,15 +337,19 @@ NULL does nothing.</p>
 <p><a id="Thread.join"></a></p>
 <h4 id="threadjoin"><a class="header" href="#threadjoin">Thread.join</a></h4>
 <p><code>Var Thread.join(Thread t)</code></p>
-<p>Joins a worker and returns its result bits without ownership changes.
-The callback must have preserved any referenced output before exiting.
+<p>Joins a worker and returns its result.
+For <code>Thread.start</code> and <code>Thread.start_raw</code>, result bits are returned without
+ownership changes and the callback must have preserved referenced output
+before exiting. For <code>Thread.start_exported</code> and
+<code>Thread.start_raw_exported</code>, exported storage moves into the caller’s
+active <code>Scope</code>.
 Native join failure leaves the handle joinable. Concurrent or repeated
 joins are rejected. Once native join succeeds, the handle is consumed,
 including when a captured worker Error is raised. Free it after the join
 returns or after catching that Error. Void results remain void.</p>
 <p><strong>Raises:</strong> bad-arg for NULL, bad-state for an active or completed join,
-io-fail for native join failure, error-export causes, or join-fail
-containing the captured worker errors.</p>
+io-fail for native join failure, export causes, or join-fail containing
+the captured worker errors.</p>
 <p>Source: <code>lib/thread.x</code></p>
 <p><a id="Thread.run"></a></p>
 <h4 id="threadrun"><a class="header" href="#threadrun">Thread.run</a></h4>
@@ -378,6 +384,18 @@ still require their backing allocation to survive.
 Thread.start_raw accepts copied byte-buffer input instead.</p>
 <p><strong>Raises:</strong> bad-arg for a null callback, or Thread.start_raw causes.</p>
 <p>Source: <code>lib/thread.x</code></p>
+<p><a id="Thread.start_exported"></a></p>
+<h4 id="threadstart_exported"><a class="header" href="#threadstart_exported">Thread.start_exported</a></h4>
+<p><code>Thread Thread.start_exported(ThreadValueFn function, Var value)</code></p>
+<p>Starts one Var-to-Var worker whose return value is exported out of its
+callback <code>Context</code> before worker cleanup, and into the joiner’s active
+<code>Scope</code> on <code>Thread.join</code> or <code>Thread.finish_any</code>.
+Input borrowing and callback rules follow <code>Thread.start</code>. Mutable result
+graphs, built-in containers, packed containers, wide boxed numbers, and
+custom classes with <code>export_context</code> survive worker exit automatically;
+unsupported values surface as <code>&lt;join-fail&gt;</code> at join.</p>
+<p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for a null callback, or <code>Thread.start_raw</code> causes.</p>
+<p>Source: <code>lib/thread.x</code></p>
 <p><a id="Thread.start_raw"></a></p>
 <h4 id="threadstart_raw"><a class="header" href="#threadstart_raw">Thread.start_raw</a></h4>
 <p><code>Thread Thread.start_raw(ThreadFn function, const void *input, size_t input_size)</code></p>
@@ -398,6 +416,18 @@ registration.</p>
 <code>&lt;alloc-fail&gt;</code> when the handle or shutdown hook cannot be allocated, or
 <code>&lt;io-fail&gt;</code> when <code>pthread_create</code> fails. Failure during native once
 initialization or mutex setup aborts the process.</p>
+<p>Source: <code>lib/thread.x</code></p>
+<p><a id="Thread.start_raw_exported"></a></p>
+<h4 id="threadstart_raw_exported"><a class="header" href="#threadstart_raw_exported">Thread.start_raw_exported</a></h4>
+<p><code>Thread Thread.start_raw_exported(ThreadFn function, const void *input, size_t input_size)</code></p>
+<p>Starts one worker whose return value is exported out of its callback
+<code>Context</code> before worker cleanup, and into the joiner’s active <code>Scope</code> on
+<code>Thread.join</code> or <code>Thread.finish_any</code>.
+Input bytes are copied as in <code>Thread.start_raw</code>. Export runs on the worker
+thread before unexported temporaries are reclaimed; <code>&lt;bad-types&gt;</code> or
+allocation failure during export surfaces as <code>&lt;join-fail&gt;</code> at join.
+<code>void</code> returns <code>void</code>. Discarded joins reclaim the exported result.</p>
+<p><strong>Raises:</strong> the same causes as <code>Thread.start_raw</code>.</p>
 <p>Source: <code>lib/thread.x</code></p>
 <p><a id="Thread.stop"></a></p>
 <h4 id="threadstop"><a class="header" href="#threadstop">Thread.stop</a></h4>
@@ -434,6 +464,7 @@ for source readers but are not supported as user API.</p>
 <tr><th>Function</th><th>Summary</th></tr>
 </thead>
 <tbody>
+<tr><td><a href="#x2c_task_wake_poll"><code>x2c_task_wake_poll</code></a></td><td>Wakes a blocking descriptor poll while the scheduler monitor is locked.</td></tr>
 <tr><td><a href="#x2c_thread_cancel"><code>x2c_thread_cancel</code></a></td><td>Raises a non-resumable stop outcome after queue locks and wait records have been released.</td></tr>
 <tr><td><a href="#x2c_thread_channel_enter"><code>x2c_thread_channel_enter</code></a></td><td>Registers a Channel monitor for the current caller and returns its borrowed Thread token through owner.</td></tr>
 <tr><td><a href="#x2c_thread_channel_leave"><code>x2c_thread_channel_leave</code></a></td><td>Removes the caller’s registered Channel monitor while its mutex is held.</td></tr>
@@ -443,9 +474,17 @@ for source readers but are not supported as user API.</p>
 <tr><td><a href="#x2c_thread_wait_owner"><code>x2c_thread_wait_owner</code></a></td><td>Returns the current caller’s borrowed Thread token, or NULL for an unmanaged or cleanup-masked caller.</td></tr>
 <tr><td><a href="#x2c_thread_wait_stopped"><code>x2c_thread_wait_stopped</code></a></td><td>Tests a live borrowed wait token atomically.</td></tr>
 <tr><td><a href="#x2c_thread_wait_unlock"><code>x2c_thread_wait_unlock</code></a></td><td>Unlocks the internal completion monitor.</td></tr>
+<tr><td><a href="#x2c_wait_cond_init"><code>x2c_wait_cond_init</code></a></td><td>Initializes a condition for monotonic timed waits.</td></tr>
+<tr><td><a href="#x2c_wait_deadline"><code>x2c_wait_deadline</code></a></td><td>Converts a relative millisecond timeout to a monotonic deadline.</td></tr>
+<tr><td><a href="#x2c_wait_now"><code>x2c_wait_now</code></a></td><td>Returns the monotonic nanosecond clock used by Task and Channel waits.</td></tr>
+<tr><td><a href="#x2c_wait_until"><code>x2c_wait_until</code></a></td><td>Waits with the monitor locked until notification or its deadline.</td></tr>
 </tbody>
 </table>
 </div>
+<h3 id="x2c_task_wake_poll"><a class="header" href="#x2c_task_wake_poll">x2c_task_wake_poll</a></h3>
+<p><code>void x2c_task_wake_poll(X2CChannelMonitor *monitor)</code></p>
+<p>Wakes a blocking descriptor poll while the scheduler monitor is locked.</p>
+<p>Source: <code>lib/thread.x</code></p>
 <h3 id="x2c_thread_cancel"><a class="header" href="#x2c_thread_cancel">x2c_thread_cancel</a></h3>
 <p><code>void x2c_thread_cancel(void)</code></p>
 <p>Raises a non-resumable stop outcome after queue locks and wait records
@@ -493,6 +532,22 @@ request. Stop publication and commitment hold the registered queue mutex.</p>
 <h3 id="x2c_thread_wait_unlock"><a class="header" href="#x2c_thread_wait_unlock">x2c_thread_wait_unlock</a></h3>
 <p><code>void x2c_thread_wait_unlock(void)</code></p>
 <p>Unlocks the internal completion monitor.</p>
+<p>Source: <code>lib/thread.x</code></p>
+<h3 id="x2c_wait_cond_init"><a class="header" href="#x2c_wait_cond_init">x2c_wait_cond_init</a></h3>
+<p><code>int x2c_wait_cond_init(pthread_cond_t *condition)</code></p>
+<p>Initializes a condition for monotonic timed waits.</p>
+<p>Source: <code>lib/thread.x</code></p>
+<h3 id="x2c_wait_deadline"><a class="header" href="#x2c_wait_deadline">x2c_wait_deadline</a></h3>
+<p><code>long long x2c_wait_deadline(long long ms)</code></p>
+<p>Converts a relative millisecond timeout to a monotonic deadline.</p>
+<p>Source: <code>lib/thread.x</code></p>
+<h3 id="x2c_wait_now"><a class="header" href="#x2c_wait_now">x2c_wait_now</a></h3>
+<p><code>long long x2c_wait_now(void)</code></p>
+<p>Returns the monotonic nanosecond clock used by Task and Channel waits.</p>
+<p>Source: <code>lib/thread.x</code></p>
+<h3 id="x2c_wait_until"><a class="header" href="#x2c_wait_until">x2c_wait_until</a></h3>
+<p><code>int x2c_wait_until(X2CChannelMonitor *monitor, long long deadline)</code></p>
+<p>Waits with the monitor locked until notification or its deadline.</p>
 <p>Source: <code>lib/thread.x</code></p>
 <h2 id="public-types"><a class="header" href="#public-types">Public types</a></h2>
 <div class="table-wrapper">
@@ -558,7 +613,7 @@ user API.</p>
 </div>
 <p><a id="X2CChannelMonitor"></a></p>
 <h3 id="x2cchannelmonitor"><a class="header" href="#x2cchannelmonitor">X2CChannelMonitor</a></h3>
-<p><code>typedef struct X2CChannelMonitor { pthread_mutex_t mutex; pthread_cond_t condition; X2CTaskWait *tasks; } X2CChannelMonitor</code></p>
+<p><code>typedef struct X2CChannelMonitor { pthread_mutex_t mutex; pthread_cond_t condition; X2CTaskWait *tasks; int wake_fd_plus_one; } X2CChannelMonitor</code></p>
 <p>Shared Channel wait bridge. The Channel owns its mutex, native condition,
 and task wait list. A registered Thread borrows it until acknowledgement.</p>
 <p>Source: <code>lib/thread.x</code></p>
@@ -608,8 +663,8 @@ separately for join; parallel reducers borrow from parked workers.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Deriving Record Mappings - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4b92af2b.js"></script>
+        <script src="../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/deriving-records.html">
         <meta property="og:type" content="website">
@@ -260,27 +260,36 @@ Request each kind once per type.</p>
 </thead>
 <tbody>
 <tr><td><code>&lt;map&gt;</code></td><td><code>Map Type.to_map(Type value)</code>, <code>Type Type.from_map(Map map)</code></td></tr>
-<tr><td><code>&lt;json&gt;</code></td><td><code>String Type.json(Type value)</code>, <code>Type Type.from_json(String text)</code></td></tr>
+<tr><td><code>&lt;json&gt;</code></td><td><code>Buffer Type.write_json(Type value, Buffer out)</code>, <code>String Type.json(Type value)</code>, <code>Type Type.from_json(String text)</code></td></tr>
 <tr><td><code>&lt;equal&gt;</code></td><td><code>int Type.equal(Type a, Type b)</code></td></tr>
 <tr><td><code>&lt;repr&gt;</code></td><td><code>String Type.repr(Type value)</code></td></tr>
 <tr><td><code>&lt;args&gt;</code></td><td><code>List Type.args_spec(void)</code>, <code>Type Type.from_args(List args)</code></td></tr>
 <tr><td><code>&lt;row&gt;</code></td><td><code>List Type.columns(void)</code>, <code>List Type.row(Type value)</code>, <code>Type Type.from_row(List row)</code></td></tr>
+<tr><td><code>&lt;hash&gt;</code></td><td><code>unsigned Type.hash(Type value)</code></td></tr>
+<tr><td><code>&lt;compare&gt;</code></td><td><code>int Type.compare(Type left, Type right)</code></td></tr>
+<tr><td><code>&lt;var&gt;</code></td><td><code>Type.var</code>, the reverse converter, and the <code>Var</code> adoption</td></tr>
+<tr><td><code>&lt;export&gt;</code></td><td><code>Type Type.export_context(Type value, Context source)</code></td></tr>
 </tbody>
 </table>
 </div>
 <h2 id="maps-json-and-equality"><a class="header" href="#maps-json-and-equality">Maps, JSON, and equality</a></h2>
 <p><code>to_map</code> writes each field under its name. A nested struct becomes a nested
 Map. <code>from_map</code> reads every field, raising <code>&lt;bad-arg&gt;</code> with
-<code>(operation "from_map") (field NAME) (reason "missing")</code> for an absent key.
+<code>(operation "from_map") (field NAME) (reason "missing")</code> for an absent key without a default.
 Wrong value types raise the conversion’s <code>&lt;no-convert&gt;</code> error.
 Extra Map keys are ignored.</p>
-<p><code>json</code> writes the Map with <code>Var.json</code>; <code>from_json</code> reads an object with
-<code>Json.parse</code> and passes its Map to <code>from_map</code>. JSON writes Symbol fields as Strings and List fields as arrays. Parsing
+<p><code>write_json</code> appends compact JSON to a caller-owned Buffer. Field names
+appear in byte order. A nested record with a JSON derivation streams its
+fields directly. A nested record with a Map derivation supplies its Map.
+<code>json</code> returns the same bytes as a String. <code>from_json</code> reads an object with
+<code>Json.parse</code> and passes its Map to <code>from_map</code>. JSON writes Symbol fields as
+Strings and List fields as arrays. Parsing
 returns Strings and Arrays, so records with Symbol or List fields do not
 round-trip through these JSON methods. Use the Map methods to preserve
 those field types.</p>
 <p><code>equal</code> compares numbers and Symbols with <code>==</code>, Strings with <code>String.equal</code>,
-and Array, List, and Map fields with <code>Var.equal</code>. A nested struct uses its
+and Array, List, and Map fields with <code>Var.equal</code> when derived alone.
+A nested struct uses its
 own <code>equal</code>. <code>repr</code> writes the type name, field names, and field values in
 declaration order. Nested structs use their own <code>repr</code>.</p>
 <p>Supported fields are numeric scalars, enums, String, Symbol, Array, List,
@@ -293,7 +302,7 @@ The compiler reports its usual diagnostic if that nested method is missing.</p>
 reports <code>derive: field 'raw' of Bad has pointer type int *</code>.</p>
 <h2 id="program-arguments"><a class="header" href="#program-arguments">Program arguments</a></h2>
 <p>Argument fields must be numeric scalars, enums, String, or Symbol.
-Every field has a required <code>--field</code> option and a <code>(value "FIELD")</code>
+Each field without a default has a required <code>--field</code> option and a <code>(value "FIELD")</code>
 placeholder. Array, List, Map, and nested struct fields are rejected.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "derive.x"</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">typedef</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> struct</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Options { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> count; </span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">String</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> name; </span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Symbol</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> mode; } Options;</span>
@@ -359,6 +368,32 @@ alternative representations.</p>
 <ul>
 <li><a href="testing.html">Testing Your Project</a> writes and runs tests.</li>
 </ul>
+<h2 id="defaults-comparison-and-boxed-records"><a class="header" href="#defaults-comparison-and-boxed-records">Defaults, comparison, and boxed records</a></h2>
+<pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "derive.x"</span>
+</span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">typedef</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> struct</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Reading { </span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">String</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> unit; </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">double</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value; } Reading;</span>
+</span><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">$</span><span style="--shiki-light:#6F42C1;--shiki-dark:#FF715A">derive</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(Reading, </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">json</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">var</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">compare</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">export</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">,</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">  defaults: {unit: </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"mm"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, value: </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">0.0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">});</span>
+</span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">Reading reading </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Reading.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">from_json</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"{</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">\"</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">value</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">\"</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">:3}"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
+</span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">printf</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%.0f</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8"> %s\n</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, reading.value, reading.unit);</span>
+</span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">return</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
+</span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
+
+<pre><code class="language-text">3 mm
+</code></pre>
+<p>The default expression runs when the key is missing or its value is JSON
+<code>null</code>. Argument parsing also applies a default to an omitted option.
+An explicit empty string keeps its value. An unknown field in <code>defaults:</code>
+produces a compile-time diagnostic.</p>
+<p><code>&lt;compare&gt;</code> compares fields in declaration order. <code>&lt;var&gt;</code> boxes a record
+copy and supplies <code>&lt;equal&gt;</code> and <code>&lt;hash&gt;</code> automatically. Records with
+derived hashing compare Array and Map fields by handle identity. A record
+stays usable as a Map key when those containers change. A Var field uses
+its tag when comparing numeric keys, so <code>7</code> and <code>7.0</code> are distinct.
+Built-in mutable containers and custom handles that hash by identity also
+compare by identity in a Var field. With <code>&lt;export&gt;</code>,
+<code>Context.export</code> exports the fields and allocates the resulting box in the
+destination scope.</p>
 
                     </main>
                     <script>
@@ -395,8 +430,8 @@ alternative representations.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

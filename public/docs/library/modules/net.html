@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Sockets - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4b92af2b.js"></script>
+        <script src="../../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/net.html">
         <meta property="og:type" content="website">
@@ -221,7 +221,7 @@
 <h1 id="sockets"><a class="header" href="#sockets">Sockets</a></h1>
 <p>Source: <code>lib/net.x</code></p>
 <p>Guide: <a href="../../guide/networking.html">Sockets and HTTP</a></p>
-<p>Blocking TCP sockets backed by File streams.</p>
+<p>TCP sockets backed by File streams and cooperative byte I/O.</p>
 <p>Include it with <code>#include "net.x"</code>.</p>
 <h2 id="primary-api"><a class="header" href="#primary-api">Primary API</a></h2>
 <div class="table-wrapper">
@@ -239,8 +239,10 @@
 <tr><td><a href="#Socket.close"><code>Socket.close</code></a></td><td>Closes both streams.</td></tr>
 <tr><td><a href="#Socket.connect"><code>Socket.connect</code></a></td><td>Connects to host, trying resolved addresses in order.</td></tr>
 <tr><td><a href="#Socket.peer"><code>Socket.peer</code></a></td><td>Returns numeric host:port text, with IPv6 in brackets.</td></tr>
+<tr><td><a href="#Socket.read_some"><code>Socket.read_some</code></a></td><td>Reads up to capacity bytes, parking a native Task when data is pending.</td></tr>
 <tr><td><a href="#Socket.set_timeout"><code>Socket.set_timeout</code></a></td><td>Sets receive and send timeouts in milliseconds.</td></tr>
 <tr><td><a href="#Socket.shutdown_write"><code>Socket.shutdown_write</code></a></td><td>Flushes output and sends EOF to the peer while retaining input.</td></tr>
+<tr><td><a href="#Socket.write_some"><code>Socket.write_some</code></a></td><td>Writes up to size bytes, parking a native Task on backpressure.</td></tr>
 </tbody>
 </table>
 </div>
@@ -312,11 +314,21 @@ connect ignores SIGPIPE process-wide.</p>
 <p>Returns numeric host:port text, with IPv6 in brackets.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for NULL.</p>
 <p>Source: <code>lib/net.x</code></p>
+<p><a id="Socket.read_some"></a></p>
+<h4 id="socketread_some"><a class="header" href="#socketread_some">Socket.read_some</a></h4>
+<p><code>size_t Socket.read_some(Socket socket, void *bytes, size_t capacity)</code></p>
+<p>Reads up to capacity bytes, parking a native Task when data is pending.
+A nonempty read returns zero at EOF. The buffering owner uses the byte
+operations throughout the connection, including any duplicate descriptor.
+Positive short reads are valid. Socket.set_timeout applies to this call.</p>
+<p><strong>Raises:</strong> bad-arg for NULL and io-fail for a host error or timeout.</p>
+<p>Source: <code>lib/net.x</code></p>
 <p><a id="Socket.set_timeout"></a></p>
 <h4 id="socketset_timeout"><a class="header" href="#socketset_timeout">Socket.set_timeout</a></h4>
 <p><code>void Socket.set_timeout(Socket s, int ms)</code></p>
 <p>Sets receive and send timeouts in milliseconds. Zero disables timeouts.
-A timed-out File operation raises <code>&lt;io-fail&gt;</code> with EAGAIN or EWOULDBLOCK.</p>
+A timed-out File or cooperative byte operation raises <code>&lt;io-fail&gt;</code> with
+EAGAIN or EWOULDBLOCK.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for NULL or negative milliseconds, or <code>&lt;io-fail&gt;</code>.</p>
 <p>Source: <code>lib/net.x</code></p>
 <p><a id="Socket.shutdown_write"></a></p>
@@ -325,6 +337,14 @@ A timed-out File operation raises <code>&lt;io-fail&gt;</code> with EAGAIN or EW
 <p>Flushes output and sends EOF to the peer while retaining input.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for NULL, or <code>&lt;io-fail&gt;</code> if flushing or shutdown
 fails.</p>
+<p>Source: <code>lib/net.x</code></p>
+<p><a id="Socket.write_some"></a></p>
+<h4 id="socketwrite_some"><a class="header" href="#socketwrite_some">Socket.write_some</a></h4>
+<p><code>size_t Socket.write_some(Socket socket, const void *bytes, size_t size)</code></p>
+<p>Writes up to size bytes, parking a native Task on backpressure. The
+caller advances by the returned count after a partial write. Bytes reach
+the socket directly. Socket.set_timeout applies to this call.</p>
+<p><strong>Raises:</strong> bad-arg for NULL and io-fail for a host error or timeout.</p>
 <p>Source: <code>lib/net.x</code></p>
 <h2 id="advanced-and-interop-api"><a class="header" href="#advanced-and-interop-api">Advanced and interop API</a></h2>
 <div class="table-wrapper">
@@ -422,8 +442,8 @@ listener only after its accepting thread has finished.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

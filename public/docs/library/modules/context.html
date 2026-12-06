@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Context - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4b92af2b.js"></script>
+        <script src="../../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/context.html">
         <meta property="og:type" content="website">
@@ -367,11 +367,14 @@ for source readers but are not supported as user API.</p>
 <tbody>
 <tr><td><a href="#x2c_context_exchange"><code>x2c_context_exchange</code></a></td><td>Exchanges the installed execution’s current Context without opening or closing either chain.</td></tr>
 <tr><td><a href="#Context.export_destination"><code>Context.export_destination</code></a></td><td>Returns the borrowed <code>Scope</code> slot that receives exports from <code>c</code>.</td></tr>
+<tr><td><a href="#Context.export_into"><code>Context.export_into</code></a></td><td>Exports <code>value</code> from <code>source_scope</code> and optional <code>pool</code> into <code>dest_scope</code> and <code>dest_pool</code>.</td></tr>
 <tr><td><a href="#Context.export_nested"><code>Context.export_nested</code></a></td><td>Recursively exports one nested value through an active or sealed <code>Context</code>.</td></tr>
 <tr><td><a href="#Context.export_scope"><code>Context.export_scope</code></a></td><td>Exports a sealed worker result <code>Scope</code> into the current <code>Scope</code> and pool.</td></tr>
 <tr><td><a href="#Context.initialize"><code>Context.initialize</code></a></td><td>Registers <code>Context</code> cleanup before workers can start.</td></tr>
 <tr><td><a href="#Context.move_block"><code>Context.move_block</code></a></td><td>Schedules Block storage and nullable owned contents for an exporter.</td></tr>
 <tr><td><a href="#Context.move_scope"><code>Context.move_scope</code></a></td><td>Schedules custom-exporter storage while preserving explicit adoption.</td></tr>
+<tr><td><a href="#Context.pool"><code>Context.pool</code></a></td><td>Returns the borrowed private canonical-value pool owned by <code>c</code>, or NULL when <code>c</code> is NULL or shares its parent’s pool.</td></tr>
+<tr><td><a href="#Context.scope"><code>Context.scope</code></a></td><td>Returns the borrowed storage <code>Scope</code> owned by <code>c</code>, or NULL for NULL.</td></tr>
 </tbody>
 </table>
 </div>
@@ -388,6 +391,24 @@ closing either chain. Execution boundaries own the borrowed lifetimes.</p>
 <p>Returns the borrowed <code>Scope</code> slot that receives exports from <code>c</code>.
 The slot remains valid only while the <code>Context</code>’s destination state lives.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for NULL.</p>
+<p>Source: <code>lib/context.x</code></p>
+<p><a id="Context.export_into"></a></p>
+<h4 id="contextexport_into"><a class="header" href="#contextexport_into">Context.export_into</a></h4>
+<p><code>Var Context.export_into(Scope source_scope, Pool pool, Scope *dest_scope, Pool dest_pool, Var value)</code></p>
+<p>Exports <code>value</code> from <code>source_scope</code> and optional <code>pool</code> into <code>dest_scope</code>
+and <code>dest_pool</code>.
+Built-in movable families preserve identity. A custom exact-descriptor
+exporter defines its returned value, including identity. Private canonical
+built-ins may change when <code>pool</code> is nonnull, so callers must use the
+returned value; inherited or borrowed built-ins are unchanged. The source
+<code>Scope</code> and <code>pool</code> remain caller-owned through the call.</p>
+<p>Built-in <code>Array</code> and <code>Map</code> export restores the container’s source ownership
+if recursive export fails, but nested exports already completed are not
+rolled back.</p>
+<p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for a null <code>dest_scope</code> or a nonnull <code>pool</code> with a
+null <code>dest_pool</code>, <code>&lt;bad-types&gt;</code> for an unsupported value without a
+registered exporter, or a cause from nested allocation, hashing, equality,
+or custom export.</p>
 <p>Source: <code>lib/context.x</code></p>
 <p><a id="Context.export_nested"></a></p>
 <h4 id="contextexport_nested"><a class="header" href="#contextexport_nested">Context.export_nested</a></h4>
@@ -444,6 +465,17 @@ Root export reparents outermost requested scopes after recursive export.
 Exporters call this for grouped storage, never from channel transport.</p>
 <p><strong>Raises:</strong> allocation and table-growth causes while recording the move.</p>
 <p>Source: <code>lib/context.x</code></p>
+<p><a id="Context.pool"></a></p>
+<h4 id="contextpool"><a class="header" href="#contextpool">Context.pool</a></h4>
+<p><code>Pool Context.pool(Context c)</code></p>
+<p>Returns the borrowed private canonical-value pool owned by <code>c</code>, or NULL
+when <code>c</code> is NULL or shares its parent’s pool.</p>
+<p>Source: <code>lib/context.x</code></p>
+<p><a id="Context.scope"></a></p>
+<h4 id="contextscope"><a class="header" href="#contextscope">Context.scope</a></h4>
+<p><code>Scope Context.scope(Context c)</code></p>
+<p>Returns the borrowed storage <code>Scope</code> owned by <code>c</code>, or NULL for NULL.</p>
+<p>Source: <code>lib/context.x</code></p>
 <h2 id="design-notes"><a class="header" href="#design-notes">Design notes</a></h2>
 <p>Context owns one bounded unit of runtime work: a <code>Scope</code> lifetime with its
 <code>Error</code> and <code>Match</code> state and, when isolated, a nested canonical-value
@@ -486,8 +518,8 @@ values only when the source’s private pool owns them.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

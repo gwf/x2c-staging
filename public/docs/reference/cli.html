@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Command-Line Interface - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4b92af2b.js"></script>
+        <script src="../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/reference/cli.html">
         <meta property="og:type" content="website">
@@ -221,13 +221,12 @@
 compiler as <code>x2c</code>. Every invocation begins with a command, and <code>x2c help</code>
 lists every command the compiler has. An installed compiler has <code>translate</code>,
 <code>build</code>, <code>run</code>, <code>new</code>, <code>script</code>, <code>env</code>, <code>install</code>, <code>remove</code>, <code>list</code>, <code>help</code>,
-<code>lsp</code>, <code>package</code>, <code>test</code>, and <code>update</code>. The driver runs some of them through
+<code>bind</code>, <code>graph</code>, <code>lint</code>, <code>lsp</code>, <code>package</code>, <code>repl</code>, <code>test</code>, and <code>update</code>.
+The driver runs some of them through
 <a href="#commands">external commands</a>: <code>build</code>, <code>run</code>, and <code>script</code> through
 <code>x2c-build</code>, <code>new</code> through <code>x2c-new</code>, <code>install</code>, <code>remove</code>, <code>list</code>, and
 <code>package</code> through <code>x2c-package</code>, <code>lsp</code> through <code>x2c-lsp</code>, and <code>test</code> through
-<code>x2c-test</code>; <code>update</code> runs through <code>x2c-update</code>. A checkout can also build the
-experimental commands
-<code>bind</code>, <code>graph</code>, <code>lint</code>, and <code>repl</code>, which an install does not include.</p>
+<code>x2c-test</code>; <code>update</code> runs through <code>x2c-update</code>.</p>
 <p>This chapter has these sections:</p>
 <ul>
 <li><a href="#translate-to-c">Translate to C</a>: generated files, parallel translation,
@@ -517,6 +516,11 @@ per C source. <code>--kind static-library</code> uses the selected archiver:</p>
 <pre><code class="language-sh">x2c build --kind static-library \
   --output /tmp/libwidget.a src/widget.x src/helper.c
 </code></pre>
+<p>Use <code>--export-runtime</code> to build an executable that can load native <span class="x2c-wordmark">x2c</span>
+functions. Build its modules with <code>--kind module</code>. On macOS, pass
+<code>--loader &lt;host-exe&gt;</code> to link against the actual host. See
+<a href="../guide/native-modules.html">Load native functions</a> for the cache and
+reloading rules.</p>
 <p><code>--kind meta-module</code> builds a native module, whose functions compile-time
 code can call. The module leaves the <span class="x2c-wordmark">x2c</span> runtime unresolved and uses the
 loading compiler’s copy, which is the whole runtime, and it records that
@@ -750,6 +754,9 @@ and bracket patterns stay within a path component; <code>**</code> recurses. As 
 shell, a name that begins with a dot matches only where the pattern has a
 literal dot. Matches are deduplicated and bytewise sorted. Unmatched patterns,
 unknown targets, and dependency cycles are errors before any action runs.</p>
+<p>Static libraries can depend on other static libraries. Each archive holds
+the target’s own objects. An executable or module links each reachable
+archive once, before the libraries it uses.</p>
 <p>A target may also set defines, C flags, library directories, libraries, link
 flags, package directories, and an output. <code>kind = "meta-module"</code> builds a
 native module, and a target’s <code>native-modules</code> field lists the module
@@ -774,7 +781,8 @@ pcre2 = "10.48"
 <p>This is separate from a target’s <code>dependencies</code> field, which lists other
 targets in the same manifest.</p>
 <p><code>build</code> and <code>run</code> resolve the section once the manifest and the selected
-target are known good, and before planning. A pinned package
+target are known good, and before planning. Resolution follows package pins
+in each package’s own <code>x2c.toml</code>. A pinned package
 missing from the <span class="x2c-wordmark">x2c</span> home at that version is installed through the
 index, the same way <a href="#packages"><code>x2c install &lt;name&gt;</code></a> does, and <code>--index</code>
 selects another index. The resolution is then written to <code>x2c.lock</code> beside
@@ -923,26 +931,25 @@ program’s <code>--help</code>. Built-in commands retain response-file expansio
 </ul>
 <h3 id="x2c-bind"><a class="header" href="#x2c-bind"><span class="x2c-wordmark">x2c</span> bind</a></h3>
 <p><code>x2c bind</code> writes the mechanical part of a new package from a C header.
-The command is experimental and available in checkout builds; <code>make install</code>
-does not install it. Run <code>x2c help bind</code> for its options. It names a handle
+Run <code>x2c help bind</code> for its options. The command names a handle
 type for each opaque struct pointer that a function takes first, forwards
 those functions as inline methods, and adopts <code>Cleanup</code> for a release paired
 with an acquisition, such as <code>close</code> with <code>open</code>. Functions without a handle
 receiver remain C calls through the header. A later run replaces only the
-marked generated region of the package’s entry unit. Generated parameters
-are positional, because collection records parameter types without names.
+marked generated region of the package’s entry unit. The receiver uses its
+handle initial. Other parameters use the names collected from the C header
+when available. Unnamed parameters and conflicting names use their position,
+such as <code>arg1</code>.
 The command does not write the ordinary <span class="x2c-wordmark">x2c</span> surface, Error conversion,
 dependency pins, or license files; see
 <a href="../guide/wrapping-c-libraries.html">Wrapping a C Library</a> for that work.</p>
 <h3 id="x2c-graph"><a class="header" href="#x2c-graph"><span class="x2c-wordmark">x2c</span> graph</a></h3>
 <p><code>x2c graph</code> inspects <span class="x2c-wordmark">x2c</span> source graphs: it saves and queries snapshots of a
-build, or analyzes source files directly. It is experimental and available in
-checkout builds; an install does not include it. Run <code>x2c help graph</code> for its
+build, or analyzes source files directly. Run <code>x2c help graph</code> for its
 subcommands.</p>
 <h3 id="x2c-lint"><a class="header" href="#x2c-lint"><span class="x2c-wordmark">x2c</span> lint</a></h3>
-<p><code>x2c lint</code> checks <span class="x2c-wordmark">x2c</span> source style and idioms. It is experimental and
-available in checkout builds; <code>make install</code> and release payloads do not
-install it. Run <code>x2c help lint</code> for its rules and rule-selection options.</p>
+<p><code>x2c lint</code> checks <span class="x2c-wordmark">x2c</span> source style and idioms. Run <code>x2c help lint</code> for
+its rules and rule-selection options.</p>
 <p><code>x2c lint</code> reports an unreadable input’s path and system error on standard
 error and exits <code>1</code>, while checking the other readable inputs. This also
 applies when checking formatting or showing formatting differences. The lint
@@ -956,7 +963,9 @@ files inside <code>tests/</code>, excluding <code>.x2c-build/</code>. Directory 
 search root; an ancestor named <code>tests</code> does not select application sources.</p>
 <p><code>--manifest-path FILE</code> selects that manifest and <code>--target NAME</code> its
 target, as for <code>build</code>. The selected target’s include and package
-directories are forwarded to each build. Concurrent runs print each
+directories are forwarded to each build. The command builds its prerequisite
+libraries and links their archives into each test in dependency order.
+Concurrent runs print each
 file’s captured output in discovery order. When several files run, a
 <code>Testing &lt;file&gt;</code> line precedes each file’s output, and failure locations
 are relative to the working directory. Each file runs through
@@ -981,8 +990,9 @@ with an LSP client can start it; the VS Code extension starts it for you.</p>
 <p>Installed compilers include the language server. A checkout builds it with
 <code>make commands</code> for the matching <code>./x2c</code> compiler. Run <code>x2c lsp</code> from
 the workspace root to serve editors over stdio. The server uses LSP 3.17 with
-UTF-16 positions and full document synchronization. One process serves one
-workspace and keeps the compiler resident. It provides frontend diagnostics,
+UTF-16 positions and incremental document synchronization. It also accepts
+full-document replacements. One process serves one workspace and keeps the
+compiler resident. It provides frontend diagnostics,
 definition navigation, type hover, completion, symbols, references, and
 rename.
 It does not report errors left to the native C compiler, such as unresolved
@@ -996,8 +1006,8 @@ macro file outside that input list, open its owning source or configure a
 direct <code>translate</code> command with the needed include and package options.</p>
 <p>An editor that sends unsaved buffers gets diagnostics and locations from
 that text. Changes invalidate analyses of units that read the changed file.
-The compiler reparses whole units; the server does not incrementally parse
-or index the workspace in the background. Native CPP symbol modes cannot
+The compiler reparses whole units. Between messages the server indexes one
+pending target input at a time. Native CPP symbol modes cannot
 consume unsaved source text and report that limitation. Macro-generated
 syntax can lack a physical definition or identifier location.</p>
 <p>The server reclaims retained history at idle checkpoints while preserving the
@@ -1014,8 +1024,11 @@ process state.</p>
 </code></pre>
 <p>Completion uses the compiler’s grammar role and visible symbols. Document
 symbols list authored function and type definitions in the current file.
-Workspace symbols search only documents already analyzed; they do not start
-workspace indexing. References and rename analyze the selected target’s
+Workspace symbols search the definitions indexed so far. The server publishes
+Hints for the language lint rules and the <code>member-arrow</code>, <code>contains-in</code>,
+<code>expression-body</code>, and <code>plain-string</code> idioms. A Quick Fix edits the current
+buffer when the original and proposed text produce byte-identical C and
+headers. Native CPP modes require disk sources and omit overlay fixes. References and rename analyze the selected target’s
 inputs and build dependencies sequentially, using unsaved buffers. Without a
 manifest, they search
 only the current document. Rename requires a physical definition inside the
@@ -1101,6 +1114,11 @@ defines.</li>
 <p><a href="../guide/regions.html">The Region Model</a> explains what the first three cover
 and what they do not detect. <a href="../guide/memory.html">Scopes and Lifetime</a> shows
 the patterns that avoid them.</p>
+<p><code>--strict-regions</code> (accepted by <code>translate</code>, <code>build</code>, <code>run</code>, and <code>script</code>, and
+selectable per file with <code>#pragma x2c strict-regions</code>) promotes all region
+diagnostics to hard errors that stop translation before emitting <code>.c</code>, <code>.h</code>, or
+<code>.xi</code> files, and enables the conservative frame-store and ended-region read
+checks. Changing <code>--strict-regions</code> invalidates cached outputs in <code>x2c build</code>.</p>
 <p><code>--diagnostics-file &lt;file&gt;</code> writes the same diagnostics to <code>&lt;file&gt;</code> as JSON
 Lines instead of standard error:</p>
 <pre><code class="language-sh">x2c build --diagnostics-file /tmp/app.jsonl --output /tmp/app app.x
@@ -1224,8 +1242,8 @@ output.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

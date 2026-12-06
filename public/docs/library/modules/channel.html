@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Channel - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4b92af2b.js"></script>
+        <script src="../../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/channel.html">
         <meta property="og:type" content="website">
@@ -235,9 +235,16 @@
 <tr><td><a href="#Channel.iter"><code>Channel.iter</code></a></td><td>Initializes a borrowed iterator that blocks for each received message.</td></tr>
 <tr><td><a href="#Channel.new"><code>Channel.new</code></a></td><td>Creates a Channel constrained to an exact Var tag, with capacity zero for rendezvous, a nonnegative integer for bounded buffering, or <code>&lt;unbounded&gt;</code>.</td></tr>
 <tr><td><a href="#Channel.receive"><code>Channel.receive</code></a></td><td>Receives one accepted Var.</td></tr>
+<tr><td><a href="#Channel.recv_case"><code>Channel.recv_case</code></a></td><td>Constructs a receive alternative for Channel.select.</td></tr>
 <tr><td><a href="#Channel.scope"><code>Channel.scope</code></a></td><td>Returns the Channel’s own storage scope.</td></tr>
+<tr><td><a href="#Channel.select"><code>Channel.select</code></a></td><td>Commits one ready case and returns its index.</td></tr>
 <tr><td><a href="#Channel.send"><code>Channel.send</code></a></td><td>Sends non-void representation bits without changing referenced storage ownership.</td></tr>
+<tr><td><a href="#Channel.send_case"><code>Channel.send_case</code></a></td><td>Constructs a borrowed send alternative for Channel.select.</td></tr>
 <tr><td><a href="#Channel.send_owned"><code>Channel.send_owned</code></a></td><td>Hands off an exclusively owned payload.</td></tr>
+<tr><td><a href="#Channel.send_owned_case"><code>Channel.send_owned_case</code></a></td><td>Constructs an ownership-transfer alternative for Channel.select.</td></tr>
+<tr><td><a href="#Channel.try_receive"><code>Channel.try_receive</code></a></td><td>Receives immediately.</td></tr>
+<tr><td><a href="#Channel.try_send"><code>Channel.try_send</code></a></td><td>Attempts a send immediately.</td></tr>
+<tr><td><a href="#Channel.try_send_owned"><code>Channel.try_send_owned</code></a></td><td>Attempts a transfer immediately.</td></tr>
 <tr><td><a href="#Channel.var"><code>Channel.var</code></a></td><td>Boxes the borrowed Channel handle without changing its lifetime.</td></tr>
 <tr><td><a href="#Var.channel"><code>Var.channel</code></a></td><td>Reads a Channel handle with its exact tag.</td></tr>
 </tbody>
@@ -287,14 +294,21 @@ for storage, or <code>&lt;io-fail&gt;</code> for native mutex or condition initi
 <p><a id="Channel.receive"></a></p>
 <h4 id="channelreceive"><a class="header" href="#channelreceive">Channel.receive</a></h4>
 <p><code>Var Channel.receive(Channel channel)</code></p>
-<p>Receives one accepted Var. Ordinary payloads stay borrowed. Owned Map and
-Array storage moves into the receiver’s private active Scope, releasing
-the empty transport Scope. Prepared custom subtrees join that private
-owner. Receiver failure cleanup reclaims received storage normally.
-Returns void only after close and draining; null remains ordinary data.
-A committed delivery succeeds despite a later stop request.</p>
-<p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for NULL, <code>&lt;alloc-fail&gt;</code> preparing receiver storage, or
-<code>&lt;bad-state&gt;</code> for cooperative stop.</p>
+<p>Receives one accepted Var. Ordinary payloads stay borrowed. Owned built-in
+container storage and values with a registered <code>export_context</code> move into
+the receiver’s private active <code>Scope</code>, releasing the empty transport
+<code>Scope</code>. Prepared custom subtrees join that private owner. Receiver failure
+cleanup reclaims received storage normally. Returns <code>void</code> only after close
+and draining; null remains ordinary data. A committed delivery succeeds
+despite a later stop request.</p>
+<p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for NULL, <code>&lt;alloc-fail&gt;</code> preparing receiver storage,
+export causes for registered exporters, or <code>&lt;bad-state&gt;</code> for cooperative
+stop.</p>
+<p>Source: <code>lib/channel.x</code></p>
+<p><a id="Channel.recv_case"></a></p>
+<h4 id="channelrecv_case"><a class="header" href="#channelrecv_case">Channel.recv_case</a></h4>
+<p><code>ChannelCase Channel.recv_case(Channel c)</code></p>
+<p>Constructs a receive alternative for Channel.select.</p>
 <p>Source: <code>lib/channel.x</code></p>
 <p><a id="Channel.scope"></a></p>
 <h4 id="channelscope"><a class="header" href="#channelscope">Channel.scope</a></h4>
@@ -303,6 +317,13 @@ A committed delivery succeeds despite a later stop request.</p>
 detached; ordinary messages remain borrowed. This scope is not a shared
 adoption destination for concurrent senders.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for NULL.</p>
+<p>Source: <code>lib/channel.x</code></p>
+<p><a id="Channel.select"></a></p>
+<h4 id="channelselect"><a class="header" href="#channelselect">Channel.select</a></h4>
+<p><code>int Channel.select(ChannelCase *cases, int count, long long timeout_ms)</code></p>
+<p>Commits one ready case and returns its index. Zero timeout polls,
+a positive timeout waits that many milliseconds on the monotonic clock,
+and a negative timeout waits indefinitely. Timeout returns -1.</p>
 <p>Source: <code>lib/channel.x</code></p>
 <p><a id="Channel.send"></a></p>
 <h4 id="channelsend"><a class="header" href="#channelsend">Channel.send</a></h4>
@@ -314,22 +335,50 @@ commits under synchronization; later stop cannot retract that send.</p>
 mismatch, <code>&lt;bad-state&gt;</code> for closure or cooperative stop, or <code>&lt;alloc-fail&gt;</code>
 for native buffered queue storage. Failure dispatch holds no queue lock.</p>
 <p>Source: <code>lib/channel.x</code></p>
+<p><a id="Channel.send_case"></a></p>
+<h4 id="channelsend_case"><a class="header" href="#channelsend_case">Channel.send_case</a></h4>
+<p><code>ChannelCase Channel.send_case(Channel c, Var value)</code></p>
+<p>Constructs a borrowed send alternative for Channel.select.</p>
+<p>Source: <code>lib/channel.x</code></p>
 <p><a id="Channel.send_owned"></a></p>
 <h4 id="channelsend_owned"><a class="header" href="#channelsend_owned">Channel.send_owned</a></h4>
 <p><code>void Channel.send_owned(Channel c, Var value)</code></p>
-<p>Hands off an exclusively owned payload. Ordinary Map and Array records,
-buffers, and existing owned contents move into a transport Scope created
-only for this send. Custom or typed roots require a preexisting exclusive
-inactive subtree containing their full physical storage. The detached
-scope is recovered through the root’s allocation header while queued.
-Failed sends restore the container allocation owner and contents parent,
-or the custom subtree parent, before raising. Acceptance transfers access
-and cleanup responsibility. This cannot disarm initializer auto or defer;
-the caller must not leave such cleanup armed after acceptance. A subtree
-must not be handed off twice. Canonical Strings/Lists and independent
-referenced objects are not implicitly adopted. Pointer provenance and
-ownership graphs remain caller responsibilities.</p>
-<p><strong>Raises:</strong> the send causes, or <code>&lt;bad-arg&gt;</code> for a null/nonpointer payload.</p>
+<p>Hands off an exclusively owned payload. Built-in <code>Map</code>, <code>Array</code>, <code>Block</code>,
+<code>Bytes</code>, and <code>Buffer</code> records, buffers, and existing owned contents move
+into a transport <code>Scope</code> created for this send. Values whose descriptor
+registers <code>export_context</code> (including typed arrays, typed maps, and custom
+classes) export into a fresh transport <code>Scope</code> and recanonicalize private
+pool values into the process root. Other custom roots require a preexisting
+exclusive inactive subtree containing their full physical storage. The
+detached scope is recovered through the root’s allocation header while
+queued. Failed sends restore original ownership before raising. Acceptance
+transfers access and cleanup responsibility. This cannot disarm initializer
+<code>auto</code> or <code>defer</code>; clear managed locals after acceptance. A subtree must
+not be handed off twice. Canonical Strings/Lists and independent referenced
+objects are not implicitly adopted for built-in container moves.</p>
+<p><strong>Raises:</strong> the send causes, export causes for registered exporters, or
+<code>&lt;bad-arg&gt;</code> for a null/nonpointer payload.</p>
+<p>Source: <code>lib/channel.x</code></p>
+<p><a id="Channel.send_owned_case"></a></p>
+<h4 id="channelsend_owned_case"><a class="header" href="#channelsend_owned_case">Channel.send_owned_case</a></h4>
+<p><code>ChannelCase Channel.send_owned_case(Channel c, Var value)</code></p>
+<p>Constructs an ownership-transfer alternative for Channel.select.</p>
+<p>Source: <code>lib/channel.x</code></p>
+<p><a id="Channel.try_receive"></a></p>
+<h4 id="channeltry_receive"><a class="header" href="#channeltry_receive">Channel.try_receive</a></h4>
+<p><code>Symbol Channel.try_receive(Channel c, Var &amp;out)</code></p>
+<p>Receives immediately. Returns data, empty or closed. An empty queue
+leaves out unchanged. A closed and drained queue sets out to void.</p>
+<p>Source: <code>lib/channel.x</code></p>
+<p><a id="Channel.try_send"></a></p>
+<h4 id="channeltry_send"><a class="header" href="#channeltry_send">Channel.try_send</a></h4>
+<p><code>int Channel.try_send(Channel c, Var value)</code></p>
+<p>Attempts a send immediately. Returns zero when the queue would block.</p>
+<p>Source: <code>lib/channel.x</code></p>
+<p><a id="Channel.try_send_owned"></a></p>
+<h4 id="channeltry_send_owned"><a class="header" href="#channeltry_send_owned">Channel.try_send_owned</a></h4>
+<p><code>int Channel.try_send_owned(Channel c, Var value)</code></p>
+<p>Attempts a transfer immediately. A zero result preserves ownership.</p>
 <p>Source: <code>lib/channel.x</code></p>
 <p><a id="Channel.var"></a></p>
 <h4 id="channelvar"><a class="header" href="#channelvar">Channel.var</a></h4>
@@ -351,6 +400,7 @@ ownership graphs remain caller responsibilities.</p>
 </thead>
 <tbody>
 <tr><td><a href="#Channel"><code>Channel</code></a></td><td>struct</td><td>A synchronized non-void Var stream with explicitly managed payload lifetimes.</td></tr>
+<tr><td><a href="#ChannelCase"><code>ChannelCase</code></a></td><td>struct</td><td>One send or receive alternative.</td></tr>
 </tbody>
 </table>
 </div>
@@ -363,6 +413,12 @@ send_owned explicitly hands off a detached, exclusively owned storage
 subtree. Close ends sends and lets accepted values drain. Every user
 and waiter must finish before the Channel’s storage scope is destroyed.</p>
 <p>Source: <code>lib/channel.x</code></p>
+<p><a id="ChannelCase"></a></p>
+<h3 id="channelcase"><a class="header" href="#channelcase">ChannelCase</a></h3>
+<p><code>typedef struct ChannelCase { Symbol op; Channel channel; Var value; int closed; } ChannelCase</code></p>
+<p>One send or receive alternative. A winning receive stores its value
+and sets closed when the queue has drained.</p>
+<p>Source: <code>lib/channel.x</code></p>
 <h2 id="design-notes"><a class="header" href="#design-notes">Design notes</a></h2>
 <p>Each queue has its own mutex. To publish a stop request while a Channel
 operation is registered, the stop operation takes that mutex. This orders
@@ -370,8 +426,8 @@ the stop request with message commitment. Allocation,
 <code>Error</code> dispatch, and payload destruction happen outside the lock.</p>
 <h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
 <ul>
-<li><a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/examples/power/channel-word-count.x"><code>power/channel-word-count</code></a></li>
-<li><a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/examples/power/channel-service.x"><code>power/channel-service</code></a></li>
+<li><a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/examples/power/channel-word-count.x"><code>power/channel-word-count</code></a></li>
+<li><a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/examples/power/channel-service.x"><code>power/channel-service</code></a></li>
 </ul>
 
                     </main>
@@ -409,8 +465,8 @@ the stop request with message commitment. Allocation,
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>File - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4b92af2b.js"></script>
+        <script src="../../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/file.html">
         <meta property="og:type" content="website">
@@ -241,6 +241,7 @@
 <tr><th>Function</th><th>Summary</th></tr>
 </thead>
 <tbody>
+<tr><td><a href="#Buffer.try_next"><code>Buffer.try_next</code></a></td><td>Yields each line of <code>file</code> into a reused <code>Buffer</code> without interning.</td></tr>
 <tr><td><a href="#File.cleanup"><code>File.cleanup</code></a></td><td>Ends the owned lifetime when a managed local leaves its block.</td></tr>
 <tr><td><a href="#File.close"><code>File.close</code></a></td><td>Calls C’s <code>fclose</code> on the <code>File</code>.</td></tr>
 <tr><td><a href="#File.copy_to"><code>File.copy_to</code></a></td><td>Copies the remaining bytes from <code>source</code> to <code>output</code>.</td></tr>
@@ -254,15 +255,31 @@
 <tr><td><a href="#File.printf"><code>File.printf</code></a></td><td>Formats values into <code>file</code>.</td></tr>
 <tr><td><a href="#File.puts"><code>File.puts</code></a></td><td>Writes a NUL-terminated C string.</td></tr>
 <tr><td><a href="#File.read_into"><code>File.read_into</code></a></td><td>Reads the remaining stream bytes into caller-owned storage.</td></tr>
+<tr><td><a href="#File.readline_buffer"><code>File.readline_buffer</code></a></td><td>Reads one line into caller-owned <code>Buffer</code> storage without interning.</td></tr>
 <tr><td><a href="#File.readline_into"><code>File.readline_into</code></a></td><td>Reads one raw line into caller-owned byte storage.</td></tr>
 <tr><td><a href="#File.rewind"><code>File.rewind</code></a></td><td>Calls C’s <code>rewind</code> on the <code>File</code>.</td></tr>
 <tr><td><a href="#File.seek"><code>File.seek</code></a></td><td>Calls C’s <code>fseek</code> on the <code>File</code>.</td></tr>
 <tr><td><a href="#File.tell"><code>File.tell</code></a></td><td>Calls C’s <code>ftell</code> on the <code>File</code>.</td></tr>
 <tr><td><a href="#File.write_all"><code>File.write_all</code></a></td><td>Writes every requested byte unless the stream reports failure.</td></tr>
+<tr><td><a href="#File.write_buffer"><code>File.write_buffer</code></a></td><td>Writes the bytes stored in <code>buf</code> unless the stream reports failure.</td></tr>
 <tr><td><a href="#String.open"><code>String.open</code></a></td><td>Opens the filesystem path named by <code>s</code>.</td></tr>
 </tbody>
 </table>
 </div>
+<h3 id="buffer"><a class="header" href="#buffer"><code>Buffer</code></a></h3>
+<p><a id="Buffer.try_next"></a></p>
+<h4 id="buffertry_next"><a class="header" href="#buffertry_next">Buffer.try_next</a></h4>
+<p><code>int Buffer.try_next(File file, int &amp;cursor, Buffer &amp;out)</code></p>
+<p>Yields each line of <code>file</code> into a reused <code>Buffer</code> without interning.
+Start the caller-owned <code>cursor</code> at zero. The first pull allocates one
+<code>Scope</code>-owned <code>Buffer</code> and stores it in <code>out</code>; later pulls reuse that
+<code>Buffer</code> via <code>File.readline_buffer</code>, overwriting previous line bytes.
+Clean EOF or a raised read failure frees the <code>Buffer</code> and sets <code>out</code> to
+NULL; abandoning the loop early leaves it until its owning <code>Scope</code> closes.
+<code>foreach (Buffer line in file)</code> selects this cursor.</p>
+<p><strong>Raises:</strong> the same causes as <code>File.readline_buffer</code>, or <code>&lt;alloc-fail&gt;</code>
+when allocating the line <code>Buffer</code>.</p>
+<p>Source: <code>lib/file.x</code></p>
 <h3 id="file-1"><a class="header" href="#file-1"><code>File</code></a></h3>
 <p><a id="File.cleanup"></a></p>
 <h4 id="filecleanup"><a class="header" href="#filecleanup">File.cleanup</a></h4>
@@ -358,6 +375,18 @@ unchanged; a read failure transfers instead, leaving its partial bytes in
 <p><strong>Raises:</strong> <code>&lt;io-fail&gt;</code> on a stream read error, or the cause reported by
 <code>Block.append</code> when the destination cannot grow.</p>
 <p>Source: <code>lib/file.x</code></p>
+<p><a id="File.readline_buffer"></a></p>
+<h4 id="filereadline_buffer"><a class="header" href="#filereadline_buffer">File.readline_buffer</a></h4>
+<p><code>FileReadStatus File.readline_buffer(File f, Buffer dest)</code></p>
+<p>Reads one line into caller-owned <code>Buffer</code> storage without interning.
+Valid inputs clear <code>dest</code>, then include the newline when one is read.
+Returns <code>&lt;data&gt;</code> when bytes were read or <code>&lt;eof&gt;</code> at clean EOF. Null
+inputs report <code>&lt;error&gt;</code> without raising and leave a nonnull <code>dest</code>
+unchanged; a read failure transfers instead, leaving its partial bytes
+in <code>dest</code>.</p>
+<p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> on an embedded NUL, <code>&lt;io-fail&gt;</code> on a stream read
+error, or <code>&lt;size-limit&gt;</code> or <code>&lt;alloc-fail&gt;</code> when <code>dest</code> cannot grow.</p>
+<p>Source: <code>lib/file.x</code></p>
 <p><a id="File.readline_into"></a></p>
 <h4 id="filereadline_into"><a class="header" href="#filereadline_into">File.readline_into</a></h4>
 <p><code>FileReadStatus File.readline_into(File f, Block dest)</code></p>
@@ -394,6 +423,14 @@ raising; every other outcome returns nonzero or transfers. A transfer may
 leave a prefix already written.</p>
 <p><strong>Raises:</strong> <code>&lt;io-fail&gt;</code> on a short or failed write, which does not return
 here.</p>
+<p>Source: <code>lib/file.x</code></p>
+<p><a id="File.write_buffer"></a></p>
+<h4 id="filewrite_buffer"><a class="header" href="#filewrite_buffer">File.write_buffer</a></h4>
+<p><code>int File.write_buffer(File file, Buffer buf)</code></p>
+<p>Writes the bytes stored in <code>buf</code> unless the stream reports failure.
+A null stream returns zero without raising. A null or empty <code>buf</code> writes
+nothing and returns nonzero. A transfer may leave a prefix already written.</p>
+<p><strong>Raises:</strong> <code>&lt;io-fail&gt;</code> on a short or failed write.</p>
 <p>Source: <code>lib/file.x</code></p>
 <h3 id="string"><a class="header" href="#string"><code>String</code></a></h3>
 <p><a id="String.open"></a></p>
@@ -756,9 +793,9 @@ owning pool is released; NULL is the empty <code>String</code>.</p>
                             <span class="x2c-pager-title">Error Unwinding</span>
                         </a>
                         
-                        <a rel="next prefetch" href="../../library/modules/func.html" class="x2c-pager-next" aria-keyshortcuts="Right">
+                        <a rel="next prefetch" href="../../library/modules/ffi.html" class="x2c-pager-next" aria-keyshortcuts="Right">
                             <span class="x2c-pager-label">next</span>
-                            <span class="x2c-pager-title">Func</span>
+                            <span class="x2c-pager-title">Foreign Function Interop</span>
                         </a>
                     </nav>
 
@@ -775,8 +812,8 @@ owning pool is released; NULL is the empty <code>String</code>.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

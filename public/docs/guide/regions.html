@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>The Region Model - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4b92af2b.js"></script>
+        <script src="../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/regions.html">
         <meta property="og:type" content="website">
@@ -253,8 +253,7 @@ exempt for the same reason. Moving into a caller’s slot is the ordinary way
 to return mutable storage, and the pass stops tracking the value there.
 Moving into a <code>Scope</code> local of the same function ties the value to that
 local’s storage. After <code>Scope.destroy</code>, the pass reports the value when it
-is returned or stored. It reports a plain read of it only in the optional
-audit.</p>
+is returned or stored. It reports a plain read of it in strict translation and in the optional audit.</p>
 <p>A typed conversion copies. Assigning a <code>Block</code>, <code>Buffer</code>, or <code>Array</code> into a
 <code>String</code> or <code>List</code> declaration produces a new canonical value with its own
 owner, so the target does not inherit the region. The pass classifies the
@@ -292,7 +291,7 @@ The store may register a temporary borrow that cleanup removes before
 return. The pass does not prove that cleanup; the code must satisfy its C
 lifetime contract. Returned addresses, static stores, known retaining
 operations such as <code>Array.push</code>, and already ended regions keep their
-checks. <code>x2c graph certify</code>, an experimental checkout command, keeps the
+checks. <code>x2c graph certify</code>, an experimental graph subcommand, keeps the
 possible-escape finding, and meta functions keep the error.</p>
 <p>The check covers lexical regions and the storage it tracks. It does not
 cover:</p>
@@ -304,8 +303,8 @@ as one storage, so an address kept in a field of a struct that is copied
 out is not followed;</li>
 <li>callbacks and function pointers, including entry points a Lisp binding
 calls;</li>
-<li>calls into functions defined in other units, except the runtime
-operations the pass handles; such a call is assumed to keep none of its
+<li>calls into functions defined in other units that do not declare a
+<code>$region.effect</code> contract; such a call is assumed to keep none of its
 arguments and to return no tracked storage;</li>
 <li>other aliases of storage that <code>Scope.free</code> or <code>Scope.realloc</code> ended; the
 pass ends only the local passed to the call, and it reports a free only
@@ -319,10 +318,65 @@ statements after that branch.</li>
 </ul>
 <p>Each of these can produce a dangling pointer with no warning. A program
 without warnings is not proven memory safe.</p>
+<h2 id="cross-unit-contracts-regioneffect"><a class="header" href="#cross-unit-contracts-regioneffect">Cross-unit contracts (<code>$region.effect</code>)</a></h2>
+<p>A function declaration may carry a lifetime contract with <code>$region.effect</code>:</p>
+<pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Array</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> make_items</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
+</span><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">$</span><span style="--shiki-light:#6F42C1;--shiki-dark:#FF715A">region.effect</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(make_items, </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">%(</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">alloc</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">)</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
+</span><span class="line">
+</span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> keep_item</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Array</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> dst</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Var</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> item</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
+</span><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">$</span><span style="--shiki-light:#6F42C1;--shiki-dark:#FF715A">region.effect</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(keep_item, </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">%(</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">summary</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> ((</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">1</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> (</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">param</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">))))</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span></span></code></pre>
+
+<p>The first argument names a declared function directly (such as <code>foo</code>,
+<code>Type.method</code>, or a template method inside a macro). The second argument is a
+literal contract datum:</p>
+<ul>
+<li><code>(alloc)</code>, <code>(alloc slot)</code>, <code>(alloc pool)</code>, <code>(alloc final)</code>, <code>(alloc moved)</code></li>
+<li><code>(free)</code>, <code>(free scope)</code>, <code>(free pool)</code>, <code>(close local)</code></li>
+<li><code>(open scope)</code>, <code>(open pool)</code>, <code>(open slot)</code>, <code>(close scope)</code>,
+<code>(close pool)</code>, <code>(close slot)</code></li>
+<li><code>(move)</code>, <code>(exit)</code></li>
+<li><code>(summary OWNER SINKS)</code> where <code>OWNER</code> is a bit mask (<code>1</code> for Scope, <code>2</code> for
+Pool, <code>3</code> for both, <code>0</code> for neither) and <code>SINKS</code> is a list of <code>(INDEX TARGET)</code>
+or <code>((element INDEX) TARGET)</code> pairs with <code>TARGET</code> one of <code>return</code>, <code>result</code>,
+<code>static</code>, <code>unknown</code>, <code>retained</code>, <code>(param INDEX)</code>, or <code>(raw INDEX)</code>.</li>
+</ul>
+<p>Non-static contracts are published in the unit’s <code>.xi</code> interface and exported by
+packages imported with <code>import "pkg"</code>, so callers in other units check calls
+against the declared contract without reading the callee’s body. Static
+contracts stay private to the defining unit. A contract also certifies a
+<code>meta native</code> function for use in <code>meta</code> bodies.</p>
+<p>When a function with a <code>(summary OWNER SINKS)</code> contract is defined, the region
+pass verifies that its inferred summary stays within the declared contract
+(<code>inferred &lt;= declared</code>) and reports a <code>region</code> diagnostic when the body exceeds
+it. For example, a body that stores argument 0 in a static exceeds
+<code>(summary 0 ())</code>.</p>
+<p>The compiler treats allocation, release, open, close, move and exit contracts
+as programmer-supplied axioms. It uses these declarations at call sites.
+It checks the bodies of visible functions that declare summaries.
+Conflicting declarations are parse errors.</p>
+<h2 id="strict-region-checking---strict-regions"><a class="header" href="#strict-region-checking---strict-regions">Strict region checking (<code>--strict-regions</code>)</a></h2>
+<p>Pass <code>--strict-regions</code> to <code>x2c translate</code>, <code>x2c build</code>, <code>x2c run</code>, or
+<code>x2c script</code>, or place <code>#pragma x2c strict-regions</code> in a source unit, to
+enforce region safety strictly:</p>
+<ul>
+<li>Region violations (<code>region</code>, <code>after-free</code>, <code>bad-free</code>, and contract mismatches) become hard errors that stop translation before writing <code>.c</code>,
+<code>.h</code>, or <code>.xi</code> outputs.</li>
+<li>The two conservative checks normally reserved for <code>meta</code> functions and
+<code>x2c graph certify</code> are enabled: raw pointer stores of frame addresses into
+unknown or parameter destinations, and plain reads of values whose region has
+ended.</li>
+<li>Calls to unannotated external C functions remain allowed and continue to
+default to an empty summary.</li>
+</ul>
+<p>With the command-line flag, a region error in any input preserves all
+previous outputs and publishes no files from that invocation. A source
+pragma applies to the translation unit that contains it. A failure there
+preserves that unit’s outputs, and other units can still produce files.</p>
+<p>The compiler strips <code>#pragma x2c strict-regions</code> from generated C and headers.
+Changing <code>--strict-regions</code> invalidates cached outputs in <code>x2c build</code>.</p>
 <h2 id="optional-lifetime-proof"><a class="header" href="#optional-lifetime-proof">Optional lifetime proof</a></h2>
-<p>The lifetime proof is experimental and runs only from a source checkout:
-<code>make install</code> and release payloads do not install <code>x2c-graph</code>. Build it in
-the checkout with <code>make commands</code>.</p>
+<p>The lifetime proof is experimental. Installed compilers provide it through
+<code>x2c graph certify</code>.</p>
 <p><code>x2c graph certify</code> checks selected entry points and the functions they can
 call across the supplied source units. It applies the same region ownership
 and parameter-effect rules as the compiler’s local pass, then checks whether
@@ -336,7 +390,7 @@ aggregate copy, or unmodeled scope ending is an obstacle, not a compiler
 warning or error. A project may provide explicit native effect contracts to
 the audit; they are assumptions of its result and do not change compilation.
 The optional command and its contract format are described in the
-<a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/commands/graph/README.md#conditional-lifetime-proof">source graph reference</a>.
+<a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/commands/graph/README.md#conditional-lifetime-proof">source graph reference</a>.
 The proof concerns scoped ownership and lifetime. It does not establish
 general C memory safety or correctness of emitted code.</p>
 <h2 id="how-the-check-works"><a class="header" href="#how-the-check-works">How the check works</a></h2>
@@ -365,18 +419,18 @@ argument to a reference parameter is the address of the object it names, so
 summaries of the <code>meta</code> functions defined before it. A compile-time call
 frees its locals when it returns, so a finding in a <code>meta</code> body is an error
 and the definition is rejected; see
-<a href="meta-functions.html">Meta Functions</a>. A native function outside the runtime table
-described below takes a summary its signature implies; see
+<a href="meta-functions.html">Meta Functions</a>. A native function without a declared
+contract takes a summary its signature implies; see
 <a href="meta-functions.html#native-modules">Native modules</a>.</p>
-<p>Summaries stay inside the unit. For a call into another unit, the pass uses
-only a fixed table of runtime operations, such as a <code>Scope</code> allocator,
-<code>cons</code>, <code>Array.push</code>, <code>Scope.move</code>, and <code>Array.list_free</code>. Summaries are not
-written to the <code>.xi</code> interface. A dependent unit collects its includes before
-those units are transformed, and parallel workers do not share transformed
-units, so an interface summary would make a unit’s warnings depend on input
-order, the job count, and interfaces left by an earlier translation. As a
-result, the pass reports no warning when a caller passes a region-born value
-to a function in another unit that stores its argument into a static.</p>
+<p>Inferred summaries stay inside the unit. A dependent unit collects its includes
+before those units are transformed, and parallel workers do not share
+transformed units, so inferred summaries are not written to <code>.xi</code> interfaces.
+For a call into another unit, the pass reads any <code>$region.effect</code> contract
+published in that unit’s <code>.xi</code> interface (including the runtime library’s own
+headers and imported packages), falling back to an empty summary for
+unannotated external functions. As a result, a cross-unit function that retains
+an argument or allocates tracked storage must declare a <code>$region.effect</code>
+contract for callers in other units to check it.</p>
 <p><a id="where-the-design-sits"></a></p>
 <h2 id="related-lifetime-checks"><a class="header" href="#related-lifetime-checks">Related lifetime checks</a></h2>
 <p>The region check is based on the ML Kit and Cyclone. The ML Kit inferred
@@ -385,13 +439,13 @@ regions part of the type system of a C-like language and checked pointer
 lifetimes against them. From the ML Kit, <span class="x2c-wordmark">x2c</span> takes the idea that regions are
 the unit of deallocation; from Cyclone, the idea that a C program can be
 checked against them. The regions are the ones the author wrote with
-region <code>auto</code> and the <code>Scope.open</code> and <code>Scope.close</code> calls. The check adds
-nothing to the program text and produces only warnings, except in compile-time code.</p>
+region <code>auto</code> and the <code>Scope.open</code> and <code>Scope.close</code> calls. The check produces diagnostics at translation time. Strict mode and
+compile-time code treat findings as errors.</p>
 <p>Rust and Swift put ownership and lifetime in the signature. Every call is
 checked locally against a declared contract, and a violation is an error.
-<span class="x2c-wordmark">x2c</span> has no lifetime annotations, so the check derives the same information,
-and derived facts are weaker than a declared contract. As a result, existing
-C-shaped code compiles unchanged, and ordinary code gets only warnings.</p>
+<span class="x2c-wordmark">x2c</span> infers effects inside a unit and can check callers against explicit
+lifetime declarations across units. Ordinary translation reports lifetime
+warnings, and strict translation rejects a unit with a finding.</p>
 <p>Go’s escape analysis and Infer use the most similar methods. Go computes
 per-function escape facts and uses them to choose between stack and heap
 allocation. Infer computes per-procedure summaries and propagates them
@@ -439,8 +493,8 @@ ordinary code.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

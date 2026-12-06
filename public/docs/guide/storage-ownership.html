@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Explicit Storage Ownership - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4b92af2b.js"></script>
+        <script src="../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/storage-ownership.html">
         <meta property="og:type" content="website">
@@ -296,14 +296,24 @@ with shallow references; it does not clone or adopt nested objects.</p>
 without transferring, cloning, or recursively exporting storage. A parent can
 send one <code>Map</code> to several workers, keep it alive, and refrain from writing
 until their reads finish.</p>
-<p><code>Channel.send_owned</code> explicitly groups a private container’s record, buffers,
-and owned contents for transfer. A failed send restores its original owner.
-After acceptance, the payload belongs to the <code>Channel</code> until a receiver takes
-it. On receipt, ordinary <code>Map</code> and <code>Array</code> storage moves into the receiver’s
-active <code>Scope</code>. A typed container or custom value sent with a scope the
-caller prepared keeps that scope, which becomes a child of the receiver’s
-active <code>Scope</code>. Abandoned payloads are destroyed after all <code>Channel</code> users
-finish. See <a href="channels.html">Channels</a> for the transport contract.</p>
+<p><code>Channel.send_owned</code> transfers a private value’s storage into a detached
+transport <code>Scope</code>. Built-in <code>Map</code>, <code>Array</code>, <code>Block</code>, <code>Bytes</code>, and <code>Buffer</code>
+containers move their record, buffers, and owned contents directly. Values with
+a registered <code>export_context</code> (including packed arrays, packed maps, and custom
+<code>class</code> exporters) export into a fresh transport <code>Scope</code>. A failed send
+restores the original owner. After acceptance, clear a declaration-<code>auto</code> local
+(<code>auto Map p = {}; ch.send_owned(p); p = NULL;</code>) so block cleanup does not free
+transferred storage. On receipt, built-in containers and exported values move
+into the receiver’s active <code>Scope</code> and release the empty transport <code>Scope</code>.
+Custom non-exporter allocations sent with a caller-prepared scope keep that
+scope as a child of the receiver’s active <code>Scope</code>. Abandoned payloads are
+destroyed after all <code>Channel</code> users finish. See <a href="channels.html">Channels</a> for the
+transport contract.</p>
+<p>For one-shot workers that return a mutable graph without an explicit output
+<code>Scope</code>, <code>Thread.start_exported</code> and <code>Thread.start_raw_exported</code> export the
+callback’s return value before worker cleanup and move it into the joiner’s
+active <code>Scope</code> on join. See <a href="contexts-and-threads.html#pass-shared-values-to-a-worker">Contexts and
+Threads</a>.</p>
 <p>The developer coordinates reads, writes, and destruction, including allocation
 and ownership links. <code>Scope</code> operations do not lock those links. A thread must
 have exclusive access while allocating, resizing, freeing, or transferring
@@ -362,8 +372,8 @@ transfer and <code>Channel</code> transport.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

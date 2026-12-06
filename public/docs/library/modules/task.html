@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Task - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4b92af2b.js"></script>
+        <script src="../../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/task.html">
         <meta property="og:type" content="website">
@@ -230,6 +230,8 @@
 </thead>
 <tbody>
 <tr><td><a href="#Task.run"><code>Task.run</code></a></td><td>Runs zero-argument jobs cooperatively on the calling thread.</td></tr>
+<tr><td><a href="#Task.sleep"><code>Task.sleep</code></a></td><td>Suspends the current job for the specified milliseconds.</td></tr>
+<tr><td><a href="#Task.yield"><code>Task.yield</code></a></td><td>Gives the next runnable job a turn.</td></tr>
 </tbody>
 </table>
 </div>
@@ -238,8 +240,9 @@
 <h4 id="taskrun"><a class="header" href="#taskrun">Task.run</a></h4>
 <p><code>void Task.run(Array jobs, Func completed)</code></p>
 <p>Runs zero-argument jobs cooperatively on the calling thread.
-Channel waits park a job. The optional completed callback receives each
-successful result after job cleanup, under restored caller state, and
+Channel waits and native Listener.accept park a job. The optional
+completed callback receives each successful result after job cleanup,
+under restored caller state, and
 must not wait for participant progress. Results retain ordinary owners.
 Jobs borrow the caller’s active <code>Scope</code> and <code>Pool</code> until <code>Task.run</code>
 returns. Each job starts without a current <code>Context</code> and copies the
@@ -249,12 +252,25 @@ Every exit finishes all jobs; failure stops unfinished participants.
 Thread.stop on the owner requests cooperative batch cancellation.
 Cleanup bodies must not suspend. Blocking native calls block all jobs.
 X2C_TASK_STACK_BYTES selects usable capacity before the call; the default
-is 8 MiB, rounded up to a native page on native builds. No job migrates
+is 256 KiB, rounded up to a native page on native builds. No job migrates
 between threads.</p>
 <p><strong>Raises:</strong> bad-state for nested execution or an unsupported
 target, bad-arg for invalid capacity/jobs, allocation/setup causes,
 join-fail for escaping job Errors, or completion-callback and owner-stop
 causes.</p>
+<p>Source: <code>lib/task.x</code></p>
+<p><a id="Task.sleep"></a></p>
+<h4 id="tasksleep"><a class="header" href="#tasksleep">Task.sleep</a></h4>
+<p><code>void Task.sleep(long long ms)</code></p>
+<p>Suspends the current job for the specified milliseconds. Outside a
+task this sleeps the calling thread. Nonpositive intervals return
+immediately.</p>
+<p>Source: <code>lib/task.x</code></p>
+<p><a id="Task.yield"></a></p>
+<h4 id="taskyield"><a class="header" href="#taskyield">Task.yield</a></h4>
+<p><code>void Task.yield(void)</code></p>
+<p>Gives the next runnable job a turn. Outside a batch this yields the
+calling thread to the native scheduler.</p>
 <p>Source: <code>lib/task.x</code></p>
 <h2 id="runtime-internal-callables"><a class="header" href="#runtime-internal-callables">Runtime-internal callables</a></h2>
 <p>These callables connect runtime translation units. They are documented
@@ -267,7 +283,10 @@ for source readers but are not supported as user API.</p>
 <tbody>
 <tr><td><a href="#x2c_task_channel_notify"><code>x2c_task_channel_notify</code></a></td><td>Wakes parked task waiters while the Channel monitor is locked.</td></tr>
 <tr><td><a href="#x2c_task_channel_sleep"><code>x2c_task_channel_sleep</code></a></td><td>Parks the current task and returns with its Channel monitor locked.</td></tr>
+<tr><td><a href="#x2c_task_channel_sleep_until"><code>x2c_task_channel_sleep_until</code></a></td><td>Parks a Channel waiter until notification or a monotonic deadline.</td></tr>
 <tr><td><a href="#x2c_task_current"><code>x2c_task_current</code></a></td><td>Returns the current borrowed task token, or NULL on native execution.</td></tr>
+<tr><td><a href="#x2c_task_poll_fd"><code>x2c_task_poll_fd</code></a></td><td>Waits for descriptor readiness or timeout on the current task.</td></tr>
+<tr><td><a href="#x2c_task_sleep_ns"><code>x2c_task_sleep_ns</code></a></td><td>Sleeps for a positive nanosecond interval using the current scheduler.</td></tr>
 <tr><td><a href="#x2c_task_stopping"><code>x2c_task_stopping</code></a></td><td>Reads a task’s queue-ordered cooperative stop request.</td></tr>
 </tbody>
 </table>
@@ -282,9 +301,22 @@ for source readers but are not supported as user API.</p>
 Channel’s mutex protects this stack-local registration and stop/commit.
 Unregister native Thread before parking, then register again on resume.</p>
 <p>Source: <code>lib/task.x</code></p>
+<h3 id="x2c_task_channel_sleep_until"><a class="header" href="#x2c_task_channel_sleep_until">x2c_task_channel_sleep_until</a></h3>
+<p><code>void x2c_task_channel_sleep_until(X2CChannelMonitor *monitor, Thread *owner, long long deadline)</code></p>
+<p>Parks a Channel waiter until notification or a monotonic deadline.</p>
+<p>Source: <code>lib/task.x</code></p>
 <h3 id="x2c_task_current"><a class="header" href="#x2c_task_current">x2c_task_current</a></h3>
 <p><code>void *x2c_task_current(void)</code></p>
 <p>Returns the current borrowed task token, or NULL on native execution.</p>
+<p>Source: <code>lib/task.x</code></p>
+<h3 id="x2c_task_poll_fd"><a class="header" href="#x2c_task_poll_fd">x2c_task_poll_fd</a></h3>
+<p><code>int x2c_task_poll_fd(int fd, short events, int timeout_ms)</code></p>
+<p>Waits for descriptor readiness or timeout on the current task.
+Returns -1 with ECANCELED when the job stops.</p>
+<p>Source: <code>lib/task.x</code></p>
+<h3 id="x2c_task_sleep_ns"><a class="header" href="#x2c_task_sleep_ns">x2c_task_sleep_ns</a></h3>
+<p><code>void x2c_task_sleep_ns(long long delay)</code></p>
+<p>Sleeps for a positive nanosecond interval using the current scheduler.</p>
 <p>Source: <code>lib/task.x</code></p>
 <h3 id="x2c_task_stopping"><a class="header" href="#x2c_task_stopping">x2c_task_stopping</a></h3>
 <p><code>int x2c_task_stopping(void *value)</code></p>
@@ -308,7 +340,7 @@ Unregister native Thread before parking, then register again on resume.</p>
 <p>Source: <code>lib/task.x</code></p>
 <h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
 <ul>
-<li><a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/examples/power/channel-service.x"><code>power/channel-service</code></a></li>
+<li><a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/examples/power/channel-service.x"><code>power/channel-service</code></a></li>
 </ul>
 
                     </main>
@@ -346,8 +378,8 @@ Unregister native Thread before parking, then register again on resume.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="346d3a8ab7293d8b427159b1d2d50a4a29947382"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Sockets and HTTP - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-82eb4596.js";
+            window.path_to_searchindex_js = "../searchindex-465b84fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4b92af2b.js"></script>
+        <script src="../toc-b3e8ea23.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/networking.html">
         <meta property="og:type" content="website">
@@ -217,14 +217,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="sockets-and-http"><a class="header" href="#sockets-and-http">Sockets and HTTP</a></h1>
-<p>Networking is optional. Include <code>net.x</code> for blocking TCP, or <code>http.x</code> for
-HTTP/1.1 routing and a server. Both modules ship with the runtime; neither
+<p>Networking is optional. Include <code>net.x</code> for TCP streams and cooperative
+byte I/O, or <code>http.x</code> for HTTP/1.1 routing and a server. Both modules ship with the runtime; neither
 enters the implicit prelude or <code>scripting.x</code>. Use the libuv package when an
 application needs an event loop.</p>
 <h2 id="open-a-socket"><a class="header" href="#open-a-socket">Open a socket</a></h2>
 <p>A <code>Socket</code> owns two <code>File</code> streams: <code>input</code> reads and <code>output</code> writes.
 The streams use separate descriptors because a C update stream cannot safely
-switch direction on a socket. Use ordinary <code>File</code> operations for byte I/O.
+switch direction on a socket. Use ordinary <code>File</code> operations for buffered I/O.
 Flush <code>output</code> when a peer must see buffered data.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "net.x"</span>
 </span><span class="line">
@@ -247,6 +247,23 @@ receive and send timeouts in milliseconds. A host I/O failure raises
 <p><code>shutdown_write</code> flushes output and sends EOF in that direction. Reading can
 continue until the peer closes its write side. <code>Socket.close</code> releases both
 streams. <code>Socket</code> adopts <code>Cleanup</code>, so an <code>auto</code> local closes on scope exit.</p>
+<h2 id="read-and-write-bytes-cooperatively"><a class="header" href="#read-and-write-bytes-cooperatively">Read and write bytes cooperatively</a></h2>
+<p>Use <code>Socket.read_some(dst, capacity)</code> and <code>Socket.write_some(src, size)</code>
+when native tasks on one thread must keep running while a peer waits for
+data or for room to send. Pass caller-owned byte storage. Each operation
+returns the number of bytes transferred. Advance by that count after a
+short transfer. A nonempty read returns zero after the peer sends EOF.
+A zero-size operation returns zero. The socket’s receive and send timeouts
+apply; a timeout raises <code>&lt;io-fail&gt;</code> with EAGAIN or EWOULDBLOCK.</p>
+<p>Choose one buffering owner for the connection, including any duplicated
+descriptor. Use these byte operations throughout a cooperative protocol.
+Using its File streams for payload bytes as well can strand read-ahead
+bytes or reorder buffered writes. The socket owns and closes both original
+File streams. <code>Socket.shutdown_write</code> still signals the end of a message
+stream. Keep the socket open for pending operations. The buffering owner
+has exclusive use of the connection’s I/O and descriptor status flags.
+On macOS a cooperative write temporarily sets <code>O_NONBLOCK</code> for the native
+send call. It restores the flags before another task can run.</p>
 <h2 id="accept-connections"><a class="header" href="#accept-connections">Accept connections</a></h2>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "net.x"</span>
 </span><span class="line">
@@ -267,7 +284,9 @@ host supports it. Accepted connections use <code>TCP_NODELAY</code>.</p>
 <p><code>Listener.stop</code> may run on another thread. The accept loop polls every 50 ms
 and returns null after a listener stop. A cooperative <code>Thread.stop</code> instead
 raises the thread cancellation cause. Close the listener only after its
-accepting thread has finished.</p>
+accepting thread has finished. On native targets, a pending accept in
+<code>Task.run</code> lets other jobs in the batch run. Reads and writes on the
+accepted socket use ordinary blocking File streams.</p>
 <p>The first bind or connect ignores <code>SIGPIPE</code> process-wide. A write to a
 closed peer can then report an I/O error instead of terminating the process.
 This also affects other code in the same process.</p>
@@ -322,7 +341,11 @@ failed read ends the connection. Server options include <code>host</code> (defau
 <code>{port: 8080, &lt;idle-ms&gt;: 1000}</code>. The default Logger writes access lines to
 stderr at <code>&lt;info&gt;</code>.</p>
 <p>The acceptor sends descriptors through a bounded <code>Channel</code> to a fixed pool
-of Threads. The channel bounds queued connections; the kernel backlog holds
+of Threads by default. Pass <code>mode: &lt;tasks&gt;</code> to run the acceptor and
+all workers on one OS thread. In that mode each connection uses cooperative
+socket byte operations. Request handlers can use <code>Task.sleep</code> or wait on
+Channels while other requests run. In both modes the channel bounds queued
+connections; the kernel backlog holds
 additional arrivals. A keep-alive connection occupies one worker while it
 waits for another request. Size the pool for the expected persistent clients.</p>
 <p>Each request runs inside an isolated <code>Context</code>, which reclaims its temporary
@@ -348,7 +371,7 @@ served files in a dedicated public directory. File responses are buffered
 in memory.</p>
 <p>Core networking supplies plain TCP, and <code>HttpServer</code> has no TLS hook. Put a
 TLS reverse proxy in front of an HTTP service for deployment.</p>
-<p>The <a href="https://github.com/gwf/x2c/tree/346d3a8ab7293d8b427159b1d2d50a4a29947382/examples/apps/notes">notes service</a>
+<p>The <a href="https://github.com/gwf/x2c/tree/55e67264eb01885aaf1fe1b71c187d6f510673ab/examples/apps/notes">notes service</a>
 serves a page and a JSON API for creating, editing, tagging, and searching
 notes. SQLite preserves its data across restarts. It builds from a source
 checkout. Its README explains setup, API requests, and the external HTTP
@@ -396,8 +419,8 @@ session.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/346d3a8ab7293d8b427159b1d2d50a4a29947382/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>
