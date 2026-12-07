@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="6445da2c4c50aa156414c6065d9762c62e72530b"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Language Reference - The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-465b84fd.js";
+            window.path_to_searchindex_js = "../searchindex-661cb5a6.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b3e8ea23.js"></script>
@@ -1349,12 +1349,13 @@ is part of the protocol’s rules.</p>
 object participants need both directions.</p>
 <p>A forwarding protocol whose defaults use <code>T</code> only as a parameter may need
 only the forward conversion. A default returning <code>T</code> also needs the reverse
-conversion to turn its base result into the participant type. The adapter
-generator does not convert <code>T</code> inside compound parameter or result types, so
-those types are rejected. A missing or unsupported conversion produces an
-error at the adoption, naming the method that needs it. For an ordinary
-protocol, a member the participant implements needs no adapter, so its
-signature may use <code>T</code> inside a compound type, as in <code>int T_area(T *self)</code>.</p>
+conversion to turn its base result into the participant type. A default may
+take <code>const T</code> by value. For <code>const T *</code>, <code>T *</code>, <code>const T &amp;</code>, or <code>T &amp;</code>, the
+adapter passes a temporary base value by pointer or reference. A null pointer
+passes through unchanged. Mutable arguments need the reverse converter for
+write-back after a normal return. Other compound uses of <code>T</code> in generated
+adapters are unsupported. A missing conversion produces an error at the
+adoption. Members the participant implements directly need no adapter.</p>
 <h3 id="operators"><a class="header" href="#operators">Operators</a></h3>
 <p>Operators call the same resolved methods as dot syntax. The mappings include:</p>
 <div class="table-wrapper">
@@ -2963,10 +2964,12 @@ family, computed strings as C string literals, Symbols, identifiers and
 nonempty expression-code Lists. Arrays and Maps are reconstructed as fresh
 runtime collections, including nested collections; cycles and shared mutable
 collections are rejected. Callable values and compiler addresses cannot be
-materialized directly. A parameter or result with no Var form, such as a
-struct, a C <code>bool</code> or a pointer, cannot cross a dollar call. This boundary does
-not limit internal returns to <code>int</code>; see
-<a href="../guide/meta-functions.html#results-compute-or-insert">results</a>.</p>
+materialized directly. A dollar call can pass or return a struct by value
+when its fields have compile-time data representations, including nested
+structs and fixed-size arrays. Raw pointers, unions and standalone C <code>bool</code>
+have no such dollar-call representation. See
+<a href="../guide/meta-functions.html#c-objects-during-compilation">C objects during compilation</a>
+and <a href="../guide/meta-functions.html#results-compute-or-insert">result insertion</a>.</p>
 <p>Compile-time objects belong to the compiler. A file-scope variable that a
 <code>meta</code> body reads is the compiled group’s own instance, initialized from the
 same source initializer; it is never the program’s variable. A <code>meta static</code>
@@ -3845,7 +3848,9 @@ the result is the <code>String</code> that <code>String.add</code> returns, so <
 concatenates.</p>
 <p>A program’s rewrite rule for an operator is tried before the built-in dynamic
 operation; a rule whose pattern names a <code>Var</code> typedef such as <code>Money</code> receives
-only those operands.</p>
+only those operands. Rules also match native prefix and postfix operators
+and assignments to variables or fields. See
+<a href="../guide/generating-code.html#rewriting-statements-and-operators">Rewriting statements and operators</a>.</p>
 <p>Direct runtime calls to <code>Var.binary</code> additionally accept comparisons and eager
 <code>&amp;&amp;</code>/<code>||</code>. The compiler does not use that eager logical path. It converts each
 <code>Var</code> operand at its original C short-circuit position.</p>
@@ -4385,7 +4390,9 @@ after matching, with captures visible, and uses ordinary truth conversion.
 False tries the next arm; errors propagate normally. A successful guard runs
 the body once.</p>
 <p>A program’s rewrite rule for <code>match</code> runs first; a rule for <code>switch</code> does not
-see the <code>switch</code> that <code>match</code> lowering writes.</p>
+see the <code>switch</code> that <code>match</code> lowering writes. Statement rules also match
+<code>if</code>, <code>while</code>, <code>do</code>, <code>for</code>, <code>return</code>, blocks, and expression statements.
+A replacement may include the original statement, which is lowered once.</p>
 <h3 id="pattern-conditions"><a class="header" href="#pattern-conditions">Pattern conditions</a></h3>
 <p><code>subject ~= pattern</code> returns an <code>int</code> indicating whether the subject matches.
 It evaluates the subject once, has equality precedence, and uses the same
@@ -4944,7 +4951,9 @@ the caret width.</p>
 <h3 id="region-warnings"><a class="header" href="#region-warnings">Region warnings</a></h3>
 <p>Three codes come from the region check described in
 <a href="../guide/memory.html#lifetime-warnings">Scopes and Lifetime</a>.
-Each is a warning: translation continues and the program still compiles.</p>
+In ordinary program code these are warnings. Findings in a <code>meta</code> body are
+errors. Pass <code>--strict-regions</code> or put <code>#pragma x2c strict-regions</code> in a
+translation unit to make region findings there errors too.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -4957,17 +4966,17 @@ Each is a warning: translation continues and the program still compiles.</p>
 </tbody>
 </table>
 </div>
-<p>The check analyzes regions lexically and summarizes each function within its
-own unit, so a unit gets the same warnings whatever else is translated with
-it. For calls into another unit, the check uses only a fixed table of runtime
-operations. It does not cover storage from plain <code>malloc</code> or a C library,
-raw pointer arithmetic, values reached through a field of a stack <code>struct</code>,
-callbacks, or <code>Context</code> regions.</p>
-<p>Possible frame escapes through raw pointer stores with unknown destination
-lifetimes are reported only by <code>x2c graph certify</code>, an experimental
-graph subcommand, and as meta-function errors.
-Ordinary translation still checks returned addresses, static stores, known
-retaining storage, and already ended regions, including through helpers.</p>
+<p>The compiler infers summaries from bodies in the current unit. For calls
+across units, it reads public <code>$region.effect</code> contracts from the callee’s
+interface. A contract can describe allocation, release, or where arguments
+flow. A call to an unannotated external function has an empty summary.
+See <a href="../guide/regions.html">The Region Model</a> for contract forms and limits.</p>
+<p>Ordinary translation checks returned addresses, static stores, known
+retaining operations, and tracked releases, including through helpers.
+Strict translation, meta-function checking, and <code>x2c graph certify</code> also
+check raw stores of frame addresses through pointers to parameters or
+unknown destinations. Raw pointer arithmetic, untracked native storage,
+and callbacks can hide lifetimes from the checker.</p>
 
                     </main>
                     <script>
@@ -5004,8 +5013,8 @@ retaining storage, and already ended regions, including through helpers.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/6445da2c4c50aa156414c6065d9762c62e72530b/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/6445da2c4c50aa156414c6065d9762c62e72530b/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

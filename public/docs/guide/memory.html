@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="6445da2c4c50aa156414c6065d9762c62e72530b"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Scopes and Lifetime - The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-465b84fd.js";
+            window.path_to_searchindex_js = "../searchindex-661cb5a6.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b3e8ea23.js"></script>
@@ -404,6 +404,28 @@ cars, and long <code>Atom</code> payloads:</p>
 <p>An unpromoted <code>List</code> dangles after <code>Pool.close</code>. Small amounts of data,
 and values needed for the rest of the process, can stay in the default
 pool.</p>
+<h3 id="allocate-short-lived-objects-together"><a class="header" href="#allocate-short-lived-objects-together">Allocate short-lived objects together</a></h3>
+<p>Use <code>Scope.open_arena()</code> with <code>defer Scope.close();</code> for many small
+allocations that die together. Small allocations without finalizers share
+slabs. Oversized and finalized allocations use the ordinary allocation list.
+Use <code>Scope.new_arena()</code> or <code>Scope.new_arena_named("batch")</code> for a detached
+arena. Destroy it when its work is done.</p>
+<p>Choose an ordinary Scope when individual allocations must move to another
+owner. Cross-scope <code>Scope.move</code> on a slab allocation raises <code>&lt;bad-state&gt;</code>.
+To hand off a whole inactive arena, use <code>Scope.transfer(arena, destination)</code>.
+Its allocations and child scopes keep their addresses. Use a Pool for
+canonical values such as Strings and Lists.</p>
+<pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">Scope.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">open_arena</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span>
+</span><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">defer</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Scope.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">close</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span>
+</span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">counts </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> xcalloc</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">4</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">sizeof</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">counts);</span>
+</span><span class="line"><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF">counts</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">[</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">2</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">]</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">++</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
+</span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">printf</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%d\n</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF">counts</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">[</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">2</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">]);</span>
+</span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">return</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
+</span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
+
+<pre><code class="language-text">1
+</code></pre>
 <h3 id="pools-and-contexts"><a class="header" href="#pools-and-contexts">Pools and Contexts</a></h3>
 <p>A pool bracket frees only canonical values. A <code>Context</code> frees more: one
 open <code>Context</code> owns a <code>Scope</code>, <code>Error</code> state, <code>Match</code> state,
@@ -569,7 +591,7 @@ that region ends. A container’s <code>move_to</code>, <code>Scope.move</code> 
 allocation, <code>Context.export</code>, <code>List.promote</code>, and returning a canonical value
 all follow the rule, because each gives the storage an owner that outlives
 the region.</p>
-<p>Translation warns when code breaks the rule. The warning includes the
+<p>Ordinary translation warns when code breaks the rule. The warning includes the
 value’s name and the way it leaves, and a note gives the line that opened
 the region. A value leaves when it is:</p>
 <ul>
@@ -579,8 +601,8 @@ the region. A value leaves when it is:</p>
 <li>stored into an object that belongs to another region;</li>
 <li>held by a List cell, as in <code>cons(a, rest)</code> or <code>%($a)</code>, or captured by a
 closure that leaves;</li>
-<li>handed to a function in the same unit, or to a runtime operation such as
-<code>Array.push</code>, that stores it in one of those places.</li>
+<li>handed to a function that stores it in one of those places, as shown by
+a local body or a published <code>$region.effect</code> contract.</li>
 </ul>
 <p>The address of a local or parameter is reported the same way when it
 outlives the function. <a href="regions.html">The Region Model</a> gives the limits of
@@ -589,8 +611,8 @@ that check.</p>
 <code>after-free</code> reports a local read after a call freed it, such as
 <code>Scope.free</code>, <code>Array.free</code>, or <code>cleanup</code>. <code>bad-free</code> reports <code>Scope.free</code> or
 <code>Scope.realloc</code> given a literal, a local’s address, or other storage no
-<code>Scope</code> allocator returned. In a <code>meta</code> function, each of these findings is
-an error; see <a href="meta-functions.html">Meta Functions</a>.</p>
+<code>Scope</code> allocator returned. Findings are errors in a <code>meta</code> function or
+under <code>--strict-regions</code>. See <a href="regions.html">The Region Model</a>.</p>
 <p>Code that follows the patterns in this chapter compiles without warnings:</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">typedef</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> struct</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Entry</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> id; } </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">*</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Entry</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) { </span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Scope</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> keep </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF"> NULL</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">; Scope.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">push</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">keep); </span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Entry</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> e </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> adopt</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">keep);</span>
@@ -679,8 +701,8 @@ own scopes.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/6445da2c4c50aa156414c6065d9762c62e72530b/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/6445da2c4c50aa156414c6065d9762c62e72530b/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

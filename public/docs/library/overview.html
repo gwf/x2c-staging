@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="55e67264eb01885aaf1fe1b71c187d6f510673ab"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="6445da2c4c50aa156414c6065d9762c62e72530b"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Standard Library by Task - The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-465b84fd.js";
+            window.path_to_searchindex_js = "../searchindex-661cb5a6.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b3e8ea23.js"></script>
@@ -251,6 +251,9 @@ and collections and iterators never carry it as a payload.</p>
 <tr><td>growing indexed sequence</td><td><a href="modules/array.html">Array</a></td><td>mutable object identity</td></tr>
 <tr><td>growing keyed lookup</td><td><a href="modules/map.html">Map</a></td><td>mutable object identity</td></tr>
 <tr><td>canonical byte text</td><td><a href="modules/string.html">String</a></td><td>interned, NUL-terminated</td></tr>
+<tr><td>packed native elements</td><td><a href="../guide/collections.html#generate-a-packed-array"><code>$array.of</code></a></td><td><code>data()</code> borrows the element storage</td></tr>
+<tr><td>typed lookup or membership</td><td><a href="../guide/collections.html#generate-a-native-map-or-set"><code>$map.of</code> and <code>$set.of</code></a></td><td>native record keys supply hash and equality</td></tr>
+<tr><td>count borrowed text slices</td><td><a href="modules/substring-map.html">MapSubInt</a></td><td>keep source Strings alive while using the keys</td></tr>
 <tr><td>streaming traversal</td><td><a href="modules/iter.html">Iter</a></td><td>caller-owned iterator storage</td></tr>
 </tbody>
 </table>
@@ -280,6 +283,9 @@ For code points, see <a href="#encode-text-and-parse-urls">Encode text and parse
 </span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">  printf</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%s</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, line);</span>
 </span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">input.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">close</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span></span></code></pre>
 
+<p>For non-interning line I/O, use <code>foreach (Buffer line in file)</code> or fill a
+caller-owned Buffer with <code>File.readline_buffer</code>. <code>File.write_buffer</code> writes
+its bytes. See <a href="../guide/scripting.html#stream-lines-without-interning">streaming lines</a>.</p>
 <p>Use <code>File.readline_into</code> and <code>File.read_into</code> for raw bytes with separate
 data, EOF, and error status. Use <code>File.write_all</code> and <code>File.copy_to</code> when a
 partial write must be finished or reported.</p>
@@ -317,6 +323,8 @@ text construction. External resources such as <code>File</code>s still close exp
 through <code>defer</code>.</p>
 <p>Each <code>Scope.close</code> must match a <code>Scope.open</code> on the same active slot. See
 <a href="../guide/memory.html">scopes and lifetime</a>.</p>
+<p>For small, short-lived allocations that can be released together, use
+<a href="../guide/memory.html#allocate-short-lived-objects-together"><code>Scope.open_arena</code></a>.</p>
 <h2 id="bound-temporary-work"><a class="header" href="#bound-temporary-work">Bound temporary work</a></h2>
 <p><a href="modules/context.html">Context</a> combines a <code>Scope</code> lifetime with independent
 <code>Error</code>, cleanup, and <code>Match</code> state. An isolated <code>Context</code> also gives temporary
@@ -406,6 +414,15 @@ file-static binding that lives for the program, so an operation that takes
 ownership of a <code>Func</code>, such as <code>Lisp.bind</code>, leaves it in place. Pointer
 conversions snapshot the pointer in a binding held by the current <code>Scope</code>.
 Call a C function directly when its name is known at compile time.</p>
+<h2 id="own-a-c-handle-or-call-back-into-x2c"><a class="header" href="#own-a-c-handle-or-call-back-into-x2c">Own a C handle or call back into <span class="x2c-wordmark">x2c</span></a></h2>
+<p>Include <a href="modules/ffi.html">ffi.x</a>. <code>$ffi.handle</code> wraps an owned native pointer
+with cleanup. <code>$ffi.callback</code> catches errors in synchronous callbacks so
+the caller can raise them after control returns from C.</p>
+<h2 id="load-functions-into-a-running-program"><a class="header" href="#load-functions-into-a-running-program">Load functions into a running program</a></h2>
+<p>Include <a href="modules/native-module.html">native-module.x</a> in a host built with
+<code>--export-runtime</code>. Use <code>NativeModule.build</code> for source or
+<code>NativeModule.load</code> for a compiled module, then look up public functions
+by name. See <a href="../guide/native-modules.html">Load native functions</a>.</p>
 <h2 id="log-structured-events"><a class="header" href="#log-structured-events">Log structured events</a></h2>
 <p><a href="modules/logger.html">Logger</a> does level filtering and writes to ordered stderr,
 file, memory, and custom sinks. A category labels an event; it never suppresses
@@ -557,8 +574,8 @@ request storage, static files, and shutdown.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/55e67264eb01885aaf1fe1b71c187d6f510673ab/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/6445da2c4c50aa156414c6065d9762c62e72530b/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/6445da2c4c50aa156414c6065d9762c62e72530b/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>
