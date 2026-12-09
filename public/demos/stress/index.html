@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="aea139cc652d5b78b67b6206902baf314bf5b55e"><meta name="robots" content="noindex">
+<head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="9f3e5a7786242309e6567e6b73092fc0241e52c6"><meta name="robots" content="noindex">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Change the drawing workload and measure frame timing in your browser.">
@@ -20,6 +20,7 @@
 <title>x2c stress test</title>
 <style>
   html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
+  html.dark, html.dark body, html.dark #notice { background: #111; color: #eee; }
   canvas { display: block; width: 100vw; height: 100vh; outline: none; }
   #notice { position: fixed; inset: 0; display: none; padding: 24px;
             font: 16px/1.5 system-ui, sans-serif; background: #fff; overflow: auto; }
@@ -37,6 +38,10 @@
   </div>
 </section>
 <noscript>This demo needs JavaScript and WebAssembly.</noscript>
+<script>
+  if (new URLSearchParams(location.search).get("theme") === "dark")
+    document.documentElement.className = "dark";
+</script>
 <script type="module">
   const canvas = document.getElementById("canvas");
   const notice = document.getElementById("notice");
@@ -79,7 +84,26 @@
       notice.style.display = "none";
       canvas.focus();
       canvas.addEventListener("pointerdown", () => canvas.focus());
-      await start({ canvas, print: (line) => console.log(line),
+      // `?page=buttons` shows one gallery page without the sidebar, and
+      // `&theme=dark` draws it dark. The page prints its height and the
+      // wheel no component uses; in a frame, the page around it sizes the
+      // frame and scrolls by that wheel.
+      const search = new URLSearchParams(location.search);
+      const page = search.get("page");
+      const args = page ? ["--page", page] : [];
+      if (page && search.get("theme") === "dark") args.push("--dark");
+      const report = /^(height|wheel) (-?\d+)$/;
+      await start({ canvas, arguments: args,
+                    print: (line) => {
+                      const match = report.exec(line);
+                      if (!match) console.log(line);
+                      else if (parent === window) return;
+                      else if (match[1] === "wheel")
+                        parent.scrollBy({ top: Number(match[2]),
+                                          behavior: "instant" });
+                      else parent.postMessage({ height: Number(match[2]) },
+                                              location.origin);
+                    },
                     printErr: (line) => console.error(line) });
     } catch (error) {
       stop("The program stopped: " + error);

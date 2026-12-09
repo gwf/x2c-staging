@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="aea139cc652d5b78b67b6206902baf314bf5b55e"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="9f3e5a7786242309e6567e6b73092fc0241e52c6"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Errors and Cleanup - The x2c Book</title>
@@ -30,10 +30,10 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../theme/header-33cca984.css">
-        <link rel="stylesheet" href="../theme/x2c-d137ea24.css">
-        <link rel="stylesheet" href="../theme/reading-1e696a37.css">
-        <link rel="stylesheet" href="../theme/footer-e6e71d40.css">
+        <link rel="stylesheet" href="../theme/header-dea3f88f.css">
+        <link rel="stylesheet" href="../theme/x2c-b334b972.css">
+        <link rel="stylesheet" href="../theme/reading-4996068e.css">
+        <link rel="stylesheet" href="../theme/footer-12bc9a14.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-b55e9fc9.js";
+            window.path_to_searchindex_js = "../searchindex-0cbaf329.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-95962d32.js"></script>
@@ -158,13 +158,15 @@
                                 </div>
                             </form>
                         </div>
-                        <nav class="landing-nav" aria-label="x2c website">
+                        <nav class="landing-nav" aria-label="Primary navigation">
                             <div class="landing-site-nav">
                                 <a href="../../#install">install</a>
                                 <a href="../../#packages">packages</a>
+                                <a href="../../cheatsheet/">cheatsheet</a>
                             </div>
                             <div class="landing-reference-nav">
                                 <a href="../../examples/">examples</a>
+                                <a href="../../demos/">demos</a>
                                 <a href="../" aria-current="page">docs</a>
                                 <a href="../../about/">about</a>
                                 <a href="https://github.com/gwf/x2c">source</a>
@@ -367,8 +369,11 @@ causes remain legal and default to <code>&lt;abort&gt;</code>.</p>
 <p>The default <code>Logger</code> registers an observing <code>Error</code> handler. When an
 uncaught <code>Error</code> has the <code>&lt;abort&gt;</code> policy, the handler reports it on one
 line on standard error. The process then aborts:</p>
+<div class="reading-wide">
 <pre><code class="language-text">x2c: uncaught &lt;bad-state&gt; in main (config.x:12): operation load-config, path x.toml
 </code></pre>
+</div>
+
 <p>The line names the cause, the raising function and source line, and the
 detail pairs. An <code>Error</code> raised inside the runtime library shows its detail
 without the runtime’s own source location; the <code>operation</code> detail names the
@@ -407,10 +412,10 @@ statements in a block run last-in, first-out:</p>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> line;</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p>Prefer <code>defer</code> when a block owns a resource but has no handler. The
-release then sits next to the acquisition, so a reader can compare them.
-Keep the deferred statement small. Use <code>finally</code> when cleanup belongs to an
-existing <code>try</code> statement.</p>
+<p>Because <code>File</code> implements <code>Cleanup</code>, the first two statements can also be
+written as <code>auto input = File.open(path, "r");</code>. Use <code>defer</code> for a block
+exit that needs a different action, and <code>finally</code> for cleanup that belongs
+to an existing <code>try</code> statement.</p>
 <p>Use either form to release resources. Recovery belongs in a <code>catch</code>. Keep
 expected absence, exhaustion, and parse outcomes in return values, and let
 <code>Error</code>s propagate.</p>
@@ -434,8 +439,7 @@ that cleanup code can produce inside that cleanup code.</p>
 <p>A <code>return</code> expression is evaluated and saved before cleanup runs. Cleanup then
 executes, and the saved value is returned:</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">static</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> String</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> first_line</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">String</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> path</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
-</span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">  File</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> input </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> File.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">open</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(path, </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"r"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
-</span><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">  defer</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> input.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">close</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span>
+</span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  auto</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> input </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> File.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">open</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(path, </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"r"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> input.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">readline</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
@@ -480,8 +484,7 @@ a <code>try</code> does not convert it into an <code>Error</code>.</li>
 <p>For example, raw <code>File</code> readers separate data from clean EOF in their result,
 while a host read failure raises <code>&lt;io-fail&gt;</code> and transfers:</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Block</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> line </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Block</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
-</span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">File</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> input </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> File</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">open</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"/etc/hosts"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"r"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
-</span><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">defer</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> input.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">close</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span>
+</span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">auto</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> input </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> File</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">open</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"/etc/hosts"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"r"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
 </span><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">try</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> {</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  if</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (input.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">readline_into</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(line) </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">==</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> &lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">eof</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">)</span>
 </span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">    printf</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"empty file</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">\n</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
@@ -538,8 +541,8 @@ The raw <code>Scope</code> leak report runs after all shutdown hooks.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/aea139cc652d5b78b67b6206902baf314bf5b55e/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/aea139cc652d5b78b67b6206902baf314bf5b55e/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/9f3e5a7786242309e6567e6b73092fc0241e52c6/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/9f3e5a7786242309e6567e6b73092fc0241e52c6/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

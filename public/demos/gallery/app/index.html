@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="9f3e5a7786242309e6567e6b73092fc0241e52c6"><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore controls and instruments drawn by x2cui in WebGL 2.">
+        <!-- x2c publication metadata -->
+        <link rel="canonical" href="https://x2c-lang.dev/demos/gallery/app/">
+        <meta property="og:type" content="website">
+        <meta property="og:title" content="x2c component gallery">
+        <meta property="og:description" content="Explore controls and instruments drawn by x2cui in WebGL 2.">
+        <meta property="og:url" content="https://staging.x2c-lang.dev/demos/gallery/app/">
+        <meta property="og:image" content="https://staging.x2c-lang.dev/x2c-social.png">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="x2c component gallery">
+        <meta name="twitter:description" content="Explore controls and instruments drawn by x2cui in WebGL 2.">
+        <meta name="twitter:image" content="https://staging.x2c-lang.dev/x2c-social.png">
+<title>x2c component gallery</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
+  html.dark, html.dark body, html.dark #notice { background: #111; color: #eee; }
+  canvas { display: block; width: 100vw; height: 100vh; outline: none; }
+  #notice { position: fixed; inset: 0; display: none; padding: 24px;
+            font: 16px/1.5 system-ui, sans-serif; background: #fff; overflow: auto; }
+  #preview { max-width: min(100%, 60rem); max-height: 65vh; object-fit: contain; }
+</style>
+</head>
+<body data-program="gallery" data-preview="../../gallery.png">
+<canvas id="canvas" tabindex="0" aria-label="Interactive x2c demo"></canvas>
+<section id="notice">
+  <p id="status" role="status">Loading demo...</p>
+  <div id="fallback" hidden>
+    <img id="preview" hidden alt="">
+    <p>Run this demo from an x2c checkout</p>
+    <pre><code id="command"></code></pre>
+  </div>
+</section>
+<noscript>This demo needs JavaScript and WebAssembly.</noscript>
+<script>
+  if (new URLSearchParams(location.search).get("theme") === "dark")
+    document.documentElement.className = "dark";
+</script>
+<script type="module">
+  const canvas = document.getElementById("canvas");
+  const notice = document.getElementById("notice");
+  notice.style.display = "block";
+  const program = document.body.dataset.program ||
+    (location.search === "?stress" ? "stress" : "gallery");
+  function stop(text) {
+    document.getElementById("status").textContent = text;
+    document.getElementById("command").textContent = "make -C packages/x2cui run-" + program;
+    const preview = document.getElementById("preview");
+    if (document.body.dataset.preview) {
+      preview.src = document.body.dataset.preview;
+      preview.alt = "Off-screen rendering of the " + program + " demo";
+      preview.hidden = false;
+    }
+    document.getElementById("fallback").hidden = false;
+    notice.style.display = "block";
+  }
+  // The program is 64-bit WebAssembly, and its frame loop waits for
+  // input through JavaScript Promise Integration.
+  function memory64() {
+    try {
+      new WebAssembly.Memory({ initial: 1n, maximum: 1n, address: "i64" });
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+  if (typeof WebAssembly !== "object") {
+    stop("This browser does not run WebAssembly.");
+  } else if (!memory64()) {
+    stop("This browser does not support 64-bit WebAssembly memory.");
+  } else if (typeof WebAssembly.Suspending !== "function") {
+    stop("This browser does not support JavaScript Promise Integration.");
+  } else if (!document.createElement("canvas").getContext("webgl2")) {
+    stop("This demo requires WebGL 2.");
+  } else {
+    try {
+      const { default: start } = await import(`./${program}.js`);
+      notice.style.display = "none";
+      canvas.focus();
+      canvas.addEventListener("pointerdown", () => canvas.focus());
+      // `?page=buttons` shows one gallery page without the sidebar, and
+      // `&theme=dark` draws it dark. The page prints its height and the
+      // wheel no component uses; in a frame, the page around it sizes the
+      // frame and scrolls by that wheel.
+      const search = new URLSearchParams(location.search);
+      const page = search.get("page");
+      const args = page ? ["--page", page] : [];
+      if (page && search.get("theme") === "dark") args.push("--dark");
+      const report = /^(height|wheel) (-?\d+)$/;
+      await start({ canvas, arguments: args,
+                    print: (line) => {
+                      const match = report.exec(line);
+                      if (!match) console.log(line);
+                      else if (parent === window) return;
+                      else if (match[1] === "wheel")
+                        parent.scrollBy({ top: Number(match[2]),
+                                          behavior: "instant" });
+                      else parent.postMessage({ height: Number(match[2]) },
+                                              location.origin);
+                    },
+                    printErr: (line) => console.error(line) });
+    } catch (error) {
+      stop("The program stopped: " + error);
+      throw error;
+    }
+  }
+</script>
+</body>
+</html>
