@@ -213,7 +213,7 @@ esac
 version="${version#v}"
 asset="x2c-$version-$platform.tar.gz"
 valid_version "$version" || fail "invalid release version: $version"
-release_tag="${release_tag:-candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1}"
+release_tag="${release_tag:-candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1}"
 if [ -n "$current" ]; then
   comparison="$(compare_versions "$version" "$current")"
   echo "x2c: installed $current at $prefix; selected $version"
@@ -313,4 +313,7 @@ case ":$PATH:" in
      echo "  export PATH=\"$prefix/bin:\$PATH\""
      echo "x2c: add that line to your shell profile to keep it on PATH" ;;
 esac
-echo "x2c: to uninstall, remove $prefix and its PATH line"
+echo "x2c: next steps:"
+echo "  x2c new hello && cd hello && x2c run && x2c test"
+echo "  x2c repl"
+echo "  x2c help"

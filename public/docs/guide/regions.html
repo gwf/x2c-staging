@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="020b67e25bf55cbe18bb603b534c1165a6d4ee03"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>The Region Model - The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-b3250dce.js";
+            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-95962d32.js"></script>
@@ -229,11 +229,27 @@ at, or a static), an object owned by an outer or sibling region, and any
 pointer whose target the compiler cannot identify, including a pointer that
 a called function stores into for the caller.</p>
 <p>A region is an <code>auto</code> block, a <code>Scope.open</code> and <code>Scope.close</code> pair, a
-<code>auto (&amp;slot)</code> push, a <code>Pool.open</code> bracket, a local with initializer <code>auto</code>, the
+<code>auto (&amp;slot)</code> push, a <code>Pool.open</code> bracket, a local with a deferred release, the
 storage of a <code>Scope</code> local that <code>Scope.destroy</code> ends, or the function’s own
 locals and parameters, whose storage ends when the function returns.
 The compiler checks these forms before it lowers them, so a region is the call
 that opens it and the <code>defer</code> beside it that closes it.</p>
+<p>For a handle with a release contract, declaration <code>auto T h = acquire();</code>
+cleans up the value that <code>h</code> holds at block exit. In straight-line code,
+save the value in another local and clear <code>h</code> at the same block depth.
+The checker permits returning the saved value if its allocating Scope
+still lives and no other cleanup owns it.
+Initializer <code>T h = auto acquire();</code> saves the original value for cleanup,
+so clearing <code>h</code> leaves that cleanup armed.</p>
+<p>When a branch assigns to an outer binding, the checker keeps both handles
+as possible cleanup targets. A clear in one arm leaves the old handle
+owned on the other path. Strict mode can reject a return of the old handle
+even when both arms clear or replace it, or when the only arm that kept it
+has already returned.</p>
+<p>A forward <code>goto</code> can skip a clear before its target label. Strict mode can
+reject a return immediately after that clear on the fallthrough path.
+Once the checker reaches all outstanding targets, it recognizes a
+straight-line clear after the label.</p>
 <h2 id="exemptions"><a class="header" href="#exemptions">Exemptions</a></h2>
 <p>The pass exempts these ways of leaving a region.</p>
 <p>A canonical-value pool owns each canonical <code>String</code> and <code>List</code>, so ending a
@@ -313,11 +329,14 @@ pass ends only the local passed to the call, and it reports a free only
 of storage it can see is not from a Scope allocator: a literal, the
 function’s own storage, or a pooled value;</li>
 <li><code>Context</code> regions, which are not modeled;</li>
-<li>Initializer <code>auto</code> and <code>defer</code> cleanups other than the runtime’s own <code>Array</code>, <code>Map</code>,
-<code>Block</code>, <code>Bytes</code>, <code>Buffer</code>, <code>Context</code>, and <code>Scope</code> cleanups;</li>
+<li>deferred cleanup calls whose targets have no declared release contract;</li>
 <li>a release inside a branch, which leaves the region open for the
 statements after that branch.</li>
 </ul>
+<p>The checker also visits statements in source order. A backward jump can
+carry a new cleanup owner to an earlier return without a diagnostic.
+When a <code>?:</code> initializer selects between two handles for cleanup, the checker
+can miss one of those owners.</p>
 <p>Each of these can produce a dangling pointer with no warning. A program
 without warnings is not proven memory safe.</p>
 <h2 id="cross-unit-contracts-regioneffect"><a class="header" href="#cross-unit-contracts-regioneffect">Cross-unit contracts (<code>$region.effect</code>)</a></h2>
@@ -397,7 +416,7 @@ aggregate copy, or unmodeled scope ending is an obstacle, not a compiler
 warning or error. A project may provide explicit native effect contracts to
 the audit; they are assumptions of its result and do not change compilation.
 The optional command and its contract format are described in the
-<a href="https://github.com/gwf/x2c/blob/020b67e25bf55cbe18bb603b534c1165a6d4ee03/commands/graph/README.md#conditional-lifetime-proof">source graph reference</a>.
+<a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/commands/graph/README.md#conditional-lifetime-proof">source graph reference</a>.
 The proof concerns scoped ownership and lifetime. It does not establish
 general C memory safety or correctness of emitted code.</p>
 <h2 id="how-the-check-works"><a class="header" href="#how-the-check-works">How the check works</a></h2>
@@ -500,8 +519,8 @@ ordinary code.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/020b67e25bf55cbe18bb603b534c1165a6d4ee03/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/020b67e25bf55cbe18bb603b534c1165a6d4ee03/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>
