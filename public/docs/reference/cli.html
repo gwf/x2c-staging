@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="9cd7e9ac950575f620daf56a670fed0dcf909e6a"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-22e85c5d624dcac0be3e9e566a2f9831d6efbf65-45200971660-1"><meta name="x2c-site-source" content="020b67e25bf55cbe18bb603b534c1165a6d4ee03"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Command-Line Interface - The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-0cbaf329.js";
+            window.path_to_searchindex_js = "../searchindex-b3250dce.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-95962d32.js"></script>
@@ -224,11 +224,11 @@ compiler as <code>x2c</code>. Every invocation begins with a command, and <code>
 lists every command the compiler has. An installed compiler has <code>translate</code>,
 <code>build</code>, <code>run</code>, <code>new</code>, <code>script</code>, <code>env</code>, <code>install</code>, <code>remove</code>, <code>list</code>, <code>help</code>,
 <code>bind</code>, <code>graph</code>, <code>lint</code>, <code>lsp</code>, <code>package</code>, <code>repl</code>, <code>test</code>, and <code>update</code>.
-The driver runs some of them through
-<a href="#commands">external commands</a>: <code>build</code>, <code>run</code>, and <code>script</code> through
-<code>x2c-build</code>, <code>new</code> through <code>x2c-new</code>, <code>install</code>, <code>remove</code>, <code>list</code>, and
-<code>package</code> through <code>x2c-package</code>, <code>lsp</code> through <code>x2c-lsp</code>, and <code>test</code> through
-<code>x2c-test</code>; <code>update</code> runs through <code>x2c-update</code>.</p>
+The driver runs <code>build</code>, <code>run</code>, and <code>script</code> through <code>x2c-build</code>. It runs
+<code>install</code>, <code>remove</code>, <code>list</code>, and <code>package</code> through <code>x2c-package</code>.
+The other <a href="#commands">external commands</a> each use a program named
+<code>x2c-&lt;command&gt;</code>. These are <code>bind</code>, <code>graph</code>, <code>lint</code>, <code>lsp</code>, <code>new</code>, <code>repl</code>,
+<code>test</code>, and <code>update</code>.</p>
 <p>This chapter has these sections:</p>
 <ul>
 <li><a href="#translate-to-c">Translate to C</a>: generated files, parallel translation,
@@ -492,6 +492,7 @@ input may include another through a directory, as in
 <tr><td>Direct compile-only build</td><td><code>./&lt;input-stem&gt;.o</code> per input</td><td>Temporary unless retained</td></tr>
 <tr><td>Direct static library</td><td><code>./lib&lt;first-input-stem&gt;.a</code></td><td>Temporary unless retained</td></tr>
 <tr><td>Direct meta module</td><td><code>./&lt;first-input-stem&gt;.so</code></td><td>Temporary unless retained</td></tr>
+<tr><td>Direct runtime module (<code>--kind module</code>)</td><td><code>./&lt;first-input-stem&gt;.so</code></td><td>Temporary unless retained</td></tr>
 <tr><td>Direct run</td><td>Executable in the work directory</td><td>Removed after the run unless retained</td></tr>
 <tr><td>Manifest build or run</td><td><code>&lt;project&gt;/.x2c-build/&lt;target-product&gt;</code></td><td>Retained per target</td></tr>
 </tbody>
@@ -642,12 +643,13 @@ such as one found through <code>-Wl,-L</code>, rebuilds the script on every run.
 <code>--rebuild</code> builds regardless.</p>
 <p>Options come before the script file, and every word after it is passed to
 the program unchanged, including <code>--</code> and words that begin with <code>-</code> or <code>@</code>.
-A response file given before the script supplies options. <code>script</code> accepts
-the include options <code>-I</code>, <code>--x-include-dir</code>, <code>--c-include-dir</code>,
+A response file given before the script supplies options. Use <code>--native-module</code>
+to load a compile-time module.
+<code>script</code> accepts the include options <code>-I</code>, <code>--x-include-dir</code>, <code>--c-include-dir</code>,
 <code>--c-system-dir</code>, and <code>--package-dir</code>; the C compiler and linker options of
 <code>run</code>; and <code>-j</code>, <code>--source-map</code>, <code>--no-source-map</code>, <code>--rebuild</code>, <code>--clean</code>, <code>-v</code>, <code>-###</code>,
-<code>--plain</code>, <code>--color</code>, <code>--debug</code>, <code>--max-errors</code>, and <code>--diagnostics-file</code>.
-<code>x2c help script</code> lists them. It does not read a project manifest.</p>
+<code>--plain</code>, <code>--color</code>, <code>--debug</code>, <code>--strict-regions</code>, <code>--max-errors</code>, and
+<code>--diagnostics-file</code>. <code>x2c help script</code> lists them. It does not read a project manifest.</p>
 <p>A successful build prints nothing, so the program’s output is all that
 appears; build diagnostics still print, and a failed build exits with its
 status. <code>-v</code> shows the build actions and the final run action. The program
@@ -960,13 +962,15 @@ command treats <code>-</code> as an ordinary file name in these modes.</p>
 <p><code>x2c test [options] [files-or-directories...]</code> builds and runs project test
 programs. Installed compilers include the command; a checkout builds it with
 <code>make commands</code>. With no operands, it searches below the nearest <code>x2c.toml</code>,
-or the current directory. Discovery selects <code>*_test.x</code>, <code>test_*.x</code>, and <code>.x</code>
-files inside <code>tests/</code>, excluding <code>.x2c-build/</code>. Directory matching is relative to the selected project or
-search root; an ancestor named <code>tests</code> does not select application sources.</p>
+or the current directory. Discovery selects <code>.x</code> and <code>.xp</code> files whose names
+start with <code>test_</code> or whose stems end in <code>_test</code>. It also selects both extensions
+inside <code>tests/</code>, excluding <code>.x2c-build/</code>. Directory matching is relative to the
+selected project or search root; an ancestor named <code>tests</code> does not select application sources.</p>
 <p><code>--manifest-path FILE</code> selects that manifest and <code>--target NAME</code> its
 target, as for <code>build</code>. The selected target’s include and package
 directories are forwarded to each build. The command builds its prerequisite
-libraries and links their archives into each test in dependency order.
+libraries and native modules. It links the archives in dependency order and
+loads the modules when translating each test.
 Concurrent runs print each
 file’s captured output in discovery order. When several files run, a
 <code>Testing &lt;file&gt;</code> line precedes each file’s output, and failure locations
@@ -1253,8 +1257,8 @@ output.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/9cd7e9ac950575f620daf56a670fed0dcf909e6a/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/9cd7e9ac950575f620daf56a670fed0dcf909e6a/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/020b67e25bf55cbe18bb603b534c1165a6d4ee03/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/020b67e25bf55cbe18bb603b534c1165a6d4ee03/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>
