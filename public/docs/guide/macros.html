@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Compile-time Macros - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/macros.html">
         <meta property="og:type" content="website">
@@ -219,17 +219,17 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="compile-time-macros"><a class="header" href="#compile-time-macros">Compile-time Macros</a></h1>
-<p>For using the shipped <code>class</code>, region <code>auto</code>, <code>with</code>, <code>$lock</code>, and initializer
-<code>auto</code> facilities, see <a href="system-macros.html">Classes and System Macros</a>. This
-chapter explains how to author macros, including the ordinary facilities
-those definitions compose.</p>
-<p><span class="x2c-wordmark">x2c</span> macros generate source at compile time using C-like <span class="x2c-wordmark">x2c</span> syntax. They bind
-parsed, typed source rather than preprocessor text. The compiler constructs,
-binds, and types their templates and arguments as it does ordinary source.
-Hygiene keeps generated names from colliding with names in the caller. A
-reusable global macro is invoked explicitly with a <code>$</code> name; a local macro uses
-a bare name inside its defining block. Both declare the syntax kinds they
-accept and produce one declared kind of source.</p>
+<p>An <span class="x2c-wordmark">x2c</span> macro generates source at compile time. You write a template in <span class="x2c-wordmark">x2c</span>
+and declare which kinds of syntax the macro accepts and produces. The
+compiler parses, binds, and checks the types in the template and its
+arguments as it does for ordinary source. Macro arguments are parsed source,
+not fragments of preprocessor text.</p>
+<p>Use a <code>$</code> name to invoke a global macro. Call a local macro by its bare name
+inside the block where you defined it. In both cases, hygiene prevents
+collisions between generated names and names in the caller.</p>
+<p>For the built-in uses of macros, including <code>class</code>, region <code>auto</code>, <code>with</code>,
+<code>$lock</code>, and initializer <code>auto</code>, see <a href="system-macros.html">Classes and System
+Macros</a>.</p>
 <p>Choose according to what the code does:</p>
 <ul>
 <li>a function computes with runtime values;</li>
@@ -300,22 +300,26 @@ See <a href="../reference/language.html#expression-aliases-with-alias">expressio
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">return</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> scaled</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(value);</span>
 </span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p>The definition is visible from that point to the end of the block and through
-nested blocks. An inner definition of <code>scaled</code> temporarily shadows it; a later
-definition in the same block replaces it for following calls. A name the
-body reads without declaring, such as <code>scale</code>, resolves where the macro is
-invoked, as in a global macro, unless the macro lists it with
-<a href="#keep-a-file-scope-name-with-using"><code>using</code></a>. Names the caller writes in
-arguments resolve there too.</p>
-<p>A call spelled <code>scaled(value)</code> selects the local macro before a file
-<code>keyword</code> alias or ordinary function. See
-<a href="#give-macros-local-keyword-spellings">local keyword spellings</a>.
-A use without parentheses is an ordinary identifier, except for a local
-decorator (see <a href="#decorators-transform-one-target">decorators</a>)
-with no explicit parameters. That decorator is applied
-as <code>name TARGET</code>, like a keyword alias. <code>(scaled)(value)</code> explicitly calls a
-function. <code>$scaled(value)</code> uses only a global or imported macro, so local and
-global definitions may share a name.</p>
+<p>You can call <code>scaled</code> from its definition to the end of the block, including
+in nested blocks. An inner definition temporarily hides the outer one. A
+later definition in the same block replaces the earlier one for subsequent
+calls.</p>
+<p>The compiler resolves free names such as <code>scale</code> at the call site, just as
+it does for a global macro, unless you list them with
+<a href="#keep-a-file-scope-name-with-using"><code>using</code></a>. Names in the arguments also
+resolve at the call site.</p>
+<p>The spelling of the call determines which definition the compiler uses.</p>
+<ul>
+<li><code>scaled(value)</code> selects the local macro in preference to a file-level
+<code>keyword</code> alias or an ordinary function.</li>
+<li><code>(scaled)(value)</code> calls a function.</li>
+<li><code>$scaled(value)</code> selects a global or imported macro. A local and a global
+macro can therefore share a name.</li>
+</ul>
+<p>Without parentheses, a bare name is an ordinary identifier. The exception is
+a local <a href="#decorators-transform-one-target">decorator</a> with no explicit
+parameters. Write <code>name TARGET</code>, as you would for a keyword alias. See
+<a href="#give-macros-local-keyword-spellings">local keyword spellings</a>.</p>
 <p>Local expression, statement, field, <code>Map</code>-entry, and enumerator generators keep
 their usual result positions. Local decorators are available when their target
 also occurs inside the block. <code>Unit</code> generators and decorators over functions
@@ -509,9 +513,9 @@ call form also supplies expressions and generated names in their own slots.</p>
 <p>Each invocation receives a compiler-private binding for <code>temporary</code>, so a
 name the body declares never collides with caller source.</p>
 <h3 id="free-names-resolve-where-the-expansion-lands"><a class="header" href="#free-names-resolve-where-the-expansion-lands">Free names resolve where the expansion lands</a></h3>
-<p>A name the body reads without declaring means what it would mean if the
-expansion were written by hand at the call site. A caller’s declaration of
-that spelling supplies it, including a local:</p>
+<p>If a macro body uses a name it doesn’t declare, the compiler looks it up
+where you invoke the macro. The same declaration would apply if you wrote
+the expansion there by hand. That declaration can be a local variable.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">static</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> scale </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 3</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line">
 </span><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">macro</span><span style="--shiki-light:#A15C00;--shiki-light-font-style:italic;--shiki-dark:#FFB454;--shiki-dark-font-style:italic"> Expression</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> $</span><span style="--shiki-light:#6F42C1;--shiki-dark:#FF715A">scaled</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#A15C00;--shiki-light-font-style:italic;--shiki-dark:#FFB454;--shiki-dark-font-style:italic">Expr</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> $</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF">value</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">=&gt;</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> $</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">*</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> scale;</span>
@@ -534,9 +538,9 @@ macro that should reach a caller’s variable by design takes the name as a
 <code>Name</code> argument, as <code>$repeat</code> does in the
 <a href="../reference/language.html#hygiene-and-generated-names">reference</a>.</p>
 <h3 id="keep-a-file-scope-name-with-using"><a class="header" href="#keep-a-file-scope-name-with-using">Keep a file-scope name with <code>using</code></a></h3>
-<p>A macro that must reach a particular file-scope declaration, whatever the
-caller declares, lists that name with <code>using</code>. An <code>Expression</code> macro writes
-the list after its signature. A braced body writes it as its first item:</p>
+<p>To keep a particular file-scope declaration even when the caller uses the
+same name, list the name with <code>using</code>. Put the list after the signature of
+an <code>Expression</code> macro or at the start of a braced body.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">static</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> scale </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 3</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">static</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> bump</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> value</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">=&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">+</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line">
@@ -558,13 +562,14 @@ the list after its signature. A braced body writes it as its first item:</p>
 <pre><code class="language-text">6
 10 1
 </code></pre>
-<p>Each listed name keeps the declaration that file scope supplies where the
-macro is written: a function, object, or enumerator of that file or of a
-header it includes, or a native name such as a C library function. The
-expansion reads that declaration with its type. A caller’s local of the same
-spelling receives a separate generated C spelling, so the expansion still
-reaches the file-scope name. Only names, not types, can be listed; a type
-name in a body always resolves where the expansion lands.</p>
+<p>For each listed name the compiler keeps the declaration and type visible at
+file scope where you defined the macro. You can list a function, object, or
+enumerator declared in that file or an included header. You can also list a
+native name such as a C library function.</p>
+<p>If the caller declares a local with the same name, the compiler gives the
+local a different name in the generated C. The expansion still refers to the
+file-scope declaration. You cannot list a type name. The compiler always
+resolves type names in the body at the expansion site.</p>
 <p>List every helper that a macro calls when the macro is meant for other
 files. A helper reached from another translation unit must be nonstatic, or
 <code>module</code> within a module unit, because a <code>static</code> function is private to
@@ -661,12 +666,12 @@ braces, so the production still determines scope and control flow.</p>
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">==</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 42</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> ?</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> :</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p>Expression decorators bind like a prefix unary operator. They capture the
-following primary/postfix, unary, or cast expression before surrounding
-binary, conditional, assignment, or comma operators. Parenthesize a larger
-target: <code>$project.checked() value + 1</code> checks <code>value</code>, while
-<code>$project.checked() (value + 1)</code> checks the complete addition. Chained
-expression decorators remain closest-first.</p>
+<p>An expression decorator has the precedence of a prefix unary operator. For
+example, <code>$project.checked() value + 1</code> checks only <code>value</code>. To check the
+sum, write <code>$project.checked() (value + 1)</code>.</p>
+<p>The target can be a primary, postfix, unary, or cast expression. Surrounding
+binary, conditional, assignment, and comma operators fall outside it. If you
+chain decorators, the one closest to the expression applies first.</p>
 <h3 id="call-a-types-macros-with-method-syntax"><a class="header" href="#call-a-types-macros-with-method-syntax">Call a type’s macros with method syntax</a></h3>
 <p>A decorator or Expression macro named after a type, as <code>$Panel.section</code> is,
 can be called on a receiver of that type. The receiver becomes the first
@@ -886,7 +891,7 @@ compiler operations, see <a href="../reference/language.html#compile-time-macros
 reference</a>.</p>
 <h2 id="where-to-go-next"><a class="header" href="#where-to-go-next">Where to go next</a></h2>
 <ul>
-<li><a href="meta-functions.html">Meta Functions</a> runs <span class="x2c-wordmark">x2c</span> code during translation.</li>
+<li><a href="meta-functions.html">Meta Functions</a> shows how to run <span class="x2c-wordmark">x2c</span> during translation.</li>
 </ul>
 
                     </main>
@@ -924,8 +929,8 @@ reference</a>.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

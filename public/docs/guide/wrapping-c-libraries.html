@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Wrapping a C Library - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/wrapping-c-libraries.html">
         <meta property="og:type" content="website">
@@ -221,11 +221,10 @@
                         <h1 id="wrapping-a-c-library"><a class="header" href="#wrapping-a-c-library">Wrapping a C Library</a></h1>
 <p>Once you know how to <a href="packages.html">build and import a package</a>, you can design
 an <span class="x2c-wordmark">x2c</span> API around a C library.</p>
-<p>Provide an <span class="x2c-wordmark">x2c</span> API for ordinary use, with strings, collections, indexing,
-iteration, <code>defer</code>, and <code>Error</code> where they simplify the caller’s work. Keep the
-pinned C API available under its own names for features the wrapper does not
-expose. The raw header exposes every C function; the wrapper adds <span class="x2c-wordmark">x2c</span> types
-and keeps the C names recognizable.</p>
+<p>For common tasks, use <span class="x2c-wordmark">x2c</span> strings, collections, indexing, iteration,
+<code>defer</code>, and <code>Error</code> where they simplify the caller’s work. Keep the C names
+recognizable when you add <span class="x2c-wordmark">x2c</span> types. Publish the pinned C header so callers
+can still use every C function by its original name.</p>
 <p>PCRE2 and yyjson illustrate the choices. Their packages are in
 <code>packages/pcre2/</code> and <code>packages/yyjson/</code>.</p>
 <h2 id="the-library-we-are-wrapping"><a class="header" href="#the-library-we-are-wrapping">The library we are wrapping</a></h2>
@@ -320,10 +319,10 @@ functions.</p>
 #error "this package pins feedparse 1.4"
 #endif
 </code></pre>
-<p>Pin it under a versioned name. The generated header for a package unit is named
-after that unit, so a package called <code>feedparse</code> already produces
-<code>feedparse.h</code>; a vendored header of the same name beside it would be
-unreachable. <code>pcre2-8.h</code> and <code>yyjson-0.12.h</code> are the two spellings here.</p>
+<p>Give the header a versioned name, such as <code>pcre2-8.h</code> or <code>yyjson-0.12.h</code>.
+The compiler already generates a header named after each package unit. For
+example, the <code>feedparse</code> unit produces <code>feedparse.h</code>, which would hide a
+vendored header of the same name beside it.</p>
 <p>Publish the shim when a public method takes one of the library’s own types.
 The generated header needs that foreign declaration before it can publish a
 wrapper type that uses it.</p>
@@ -378,12 +377,14 @@ caller clear their handle in the same expression.</p>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
 <p><code>Regexp.free</code> and <code>JsonDocument.free</code> are both shaped this way.</p>
-<p><code>Scope</code> owns the small <span class="x2c-wordmark">x2c</span> record. With <code>Scope.calloc</code> it releases the <code>struct Feed</code> when its scope ends and does not call <code>feed_close</code>, so the caller must
-release the native resource. With <code>Scope.malloc_finalized</code> the record carries
-a finalizer that calls <code>feed_close</code> when the scope reclaims it, so unnamed
-temporaries, such as the results of operator expressions, are released with
-the region. Keep the explicit <code>free</code> method either way: it clears the native
-field, so after an early release the finalizer does nothing. See <a href="memory.html#attaching-a-finalizer">attaching a
+<p>The <code>Scope</code> owns the <span class="x2c-wordmark">x2c</span> record. How you allocate the <code>Feed</code> record
+determines who closes the native parser.</p>
+<p>With <code>Scope.calloc</code>, ending the scope frees the <code>struct Feed</code>. The caller
+must arrange to call <code>feed_close</code> separately. With <code>Scope.malloc_finalized</code>,
+a finalizer calls <code>feed_close</code> when the scope reclaims the record. This also
+works for unnamed temporaries such as the results of operator expressions.</p>
+<p>Keep the explicit <code>free</code> method in both cases. It clears the native field,
+so the finalizer does nothing after an early release. See <a href="memory.html#attaching-a-finalizer">attaching a
 finalizer</a>.</p>
 <p>For a record that owns one native pointer, include <code>ffi.x</code> and write
 <code>$ffi.handle(FeedParser, feed_parser *, feed_close);</code>. Calling
@@ -441,10 +442,12 @@ acquisition:</p>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> feed.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">titles</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">().</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">len</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p>A <code>defer</code> in a function that returns the handle closes it before the caller
-receives it. The release belongs to whoever will finish with it. A handle
-whose operations reuse internal state is not reentrant: state that in the
-README. One <code>Regexp</code> cannot be shared across threads for this reason.</p>
+<p>If your function returns a handle, leave the release to whoever finishes
+using it. A <code>defer</code> inside the function would close the handle before the
+caller receives it.</p>
+<p>If the handle’s operations reuse internal state, document in the README that
+the handle is not reentrant. This is why two threads cannot share one
+<code>Regexp</code>.</p>
 <h2 id="copy-borrow-convert-or-stay-raw"><a class="header" href="#copy-borrow-convert-or-stay-raw">Copy, borrow, convert, or stay raw</a></h2>
 <h3 id="copy-results-a-later-call-invalidates"><a class="header" href="#copy-results-a-later-call-invalidates">Copy results a later call invalidates</a></h3>
 <p>Copy a result that another native call will invalidate, or retain a
@@ -556,10 +559,10 @@ one documented cause with the text under <code>(message ...)</code> and no <code
 <p>An error helper shared by several callers must take the operation name as an
 argument. Otherwise a failed file write, for example, could be reported as a
 failed string conversion.</p>
-<p>Expected absence is not a failure. No match, exhausted iteration, a missing
-key, and a timeout’s “no event yet” all stay on the return value. <code>feed_next</code>
-returning 0 above ends the loop instead of raising, and <code>Regexp.match</code> returns
-an empty result instead of an error.</p>
+<p>Use a return value for expected absences such as a missing key, the end of
+an iteration, a timeout with no event, or a search with no match. In the
+example above, <code>feed_next</code> returns 0 to end the loop. Similarly,
+<code>Regexp.match</code> returns an empty result when the pattern does not match.</p>
 <p>For synchronous callbacks on the calling thread, create a <code>FfiBoundary</code>
 with <code>FfiBoundary.begin()</code> before the native call. Inside the callback,
 <code>$ffi.callback(boundary, failure_status, { ... });</code> saves the first error
@@ -697,9 +700,9 @@ upstream’s own test suite. For the fictional <code>feedparse</code> package, t
 would run with:</p>
 <pre><code class="language-sh">make -C packages/feedparse test
 </code></pre>
-<p>A test must check the effect rather than a round trip. Writing a document with
-a pretty-print flag and then re-reading and re-serializing it compactly passes
-identically with the flag absent. Assert on the bytes in between.</p>
+<p>Check the bytes that the pretty-printer writes. If you read them back and
+serialize the document in compact form before comparing, the test will pass
+even if you omit the pretty-print flag.</p>
 <h2 id="completion-checklist"><a class="header" href="#completion-checklist">Completion checklist</a></h2>
 <ul>
 <li>The imported <span class="x2c-wordmark">x2c</span> API supports every task on your list.</li>
@@ -751,8 +754,8 @@ examples of package documentation.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

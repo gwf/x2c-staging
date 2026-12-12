@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Deriving Record Mappings - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/deriving-records.html">
         <meta property="og:type" content="website">
@@ -283,15 +283,14 @@ Map. <code>from_map</code> reads every field, raising <code>&lt;bad-arg&gt;</cod
 <code>(operation "from_map") (field NAME) (reason "missing")</code> for an absent key without a default.
 Wrong value types raise the conversion’s <code>&lt;no-convert&gt;</code> error.
 Extra Map keys are ignored.</p>
-<p><code>write_json</code> appends compact JSON to a caller-owned Buffer. Field names
-appear in byte order. A nested record with a JSON derivation streams its
-fields directly. A nested record with a Map derivation supplies its Map.
-<code>json</code> returns the same bytes as a String. <code>from_json</code> reads an object with
-<code>Json.parse</code> and passes its Map to <code>from_map</code>. JSON writes Symbol fields as
-Strings and List fields as arrays. Parsing
-returns Strings and Arrays, so records with Symbol or List fields do not
-round-trip through these JSON methods. Use the Map methods to preserve
-those field types.</p>
+<p>Use <code>write_json</code> to append compact JSON to a caller-owned <code>Buffer</code>, or
+<code>json</code> to get the same bytes as a <code>String</code>. Field names appear in byte
+order. A nested record with a JSON derivation writes its fields directly.
+One with a map derivation supplies its map.</p>
+<p><code>from_json</code> parses the object with <code>Json.parse</code> and passes the resulting map
+to <code>from_map</code>. The JSON methods write symbols as strings and lists as
+arrays. Parsing gives you <code>String</code> and <code>Array</code> values, so use the map
+methods if you need to recover the original <code>Symbol</code> and <code>List</code> fields.</p>
 <p><code>equal</code> compares numbers and Symbols with <code>==</code>, Strings with <code>String.equal</code>,
 and Array, List, and Map fields with <code>Var.equal</code> when derived alone.
 A nested struct uses its
@@ -344,15 +343,16 @@ as <code>from_map</code>. Nested structs are rejected for <code>&lt;row&gt;</cod
 <pre><code class="language-text">("station" "value")
 north 1.5
 </code></pre>
-<p>These methods depend only on List, so database packages can consume them
-without a dependency from the runtime to a database. For example,
-<code>insert.bind(@(reading.row()))</code> binds the record’s fields to SQLite parameters.
-The explicit <code>@(...)</code> splice passes each row value as one parameter.
-Select columns in declaration order before passing a returned row to
+<p>For example, <code>insert.bind(@(reading.row()))</code> binds each field to a separate
+SQLite parameter. The <code>@(...)</code> splice supplies one argument per field. When
+you read a row back, select the columns in declaration order before calling
 <code>Reading.from_row</code>.</p>
+<p>The row methods rely only on <code>List</code>, so database packages can use them
+without making the runtime depend on a database.</p>
 <h2 id="boxing-a-record"><a class="header" href="#boxing-a-record">Boxing a record</a></h2>
-<p>Derivation does not adopt a protocol. Choose the runtime tag and the
-unboxing policy explicitly when a record needs <code>Var</code> participation:</p>
+<p>Derivation adopts <code>Var</code> when you request <code>&lt;var&gt;</code>. To choose a different
+runtime tag or unboxing policy, derive the other methods and define the
+<code>Var</code> conversion explicitly:</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "derive.x"</span>
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">typedef</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> struct</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Reading { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> count; </span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">String</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> label; } Reading;</span>
 </span><span class="line boring"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">$</span><span style="--shiki-light:#6F42C1;--shiki-dark:#FF715A">derive</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(Reading, </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">map</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">equal</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">repr</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
@@ -369,10 +369,6 @@ unboxing policy explicitly when a record needs <code>Var</code> participation:</
 <p>This policy boxes a new Map snapshot and reads that Map when unboxing.
 The <a href="protocols.html">protocol chapter</a> describes descriptor behavior and
 alternative representations.</p>
-<h2 id="where-to-go-next"><a class="header" href="#where-to-go-next">Where to go next</a></h2>
-<ul>
-<li><a href="testing.html">Testing Your Project</a> writes and runs tests.</li>
-</ul>
 <h2 id="defaults-comparison-and-boxed-records"><a class="header" href="#defaults-comparison-and-boxed-records">Defaults, comparison, and boxed records</a></h2>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "derive.x"</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">typedef</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> struct</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Reading { </span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">String</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> unit; </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">double</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value; } Reading;</span>
@@ -394,11 +390,15 @@ produces a compile-time diagnostic.</p>
 copy and supplies <code>&lt;equal&gt;</code> and <code>&lt;hash&gt;</code> automatically. Records with
 derived hashing compare Array and Map fields by handle identity. A record
 stays usable as a Map key when those containers change. A Var field uses
-its tag when comparing numeric keys, so <code>7</code> and <code>7.0</code> are distinct.
-Built-in mutable containers and custom handles that hash by identity also
+its tag when comparing numeric keys, so <code>7</code> and <code>7.0</code> are distinct.</p>
+<p>Built-in mutable containers and custom handles that hash by identity also
 compare by identity in a Var field. With <code>&lt;export&gt;</code>,
 <code>Context.export</code> exports the fields and allocates the resulting box in the
 destination scope.</p>
+<h2 id="where-to-go-next"><a class="header" href="#where-to-go-next">Where to go next</a></h2>
+<ul>
+<li><a href="testing.html">Testing Your Project</a> shows how to write and run tests.</li>
+</ul>
 
                     </main>
                     <script>
@@ -435,8 +435,8 @@ destination scope.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

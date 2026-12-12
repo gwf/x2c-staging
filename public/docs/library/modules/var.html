@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Var - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-95962d32.js"></script>
+        <script src="../../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/var.html">
         <meta property="og:type" content="website">
@@ -238,7 +238,7 @@
 <tr><td><a href="#Var.block"><code>Var.block</code></a></td><td>Extracts the <code>Block</code> payload of <code>value</code>.</td></tr>
 <tr><td><a href="#Var.buffer"><code>Var.buffer</code></a></td><td>Extracts the <code>Buffer</code> payload of <code>value</code>.</td></tr>
 <tr><td><a href="#Var.bytes"><code>Var.bytes</code></a></td><td>Extracts the <code>Bytes</code> payload of <code>value</code>.</td></tr>
-<tr><td><a href="#Var.convert"><code>Var.convert</code></a></td><td>Converts <code>value</code> to a numeric <code>target</code>, or returns exact-tag identity.</td></tr>
+<tr><td><a href="#Var.convert"><code>Var.convert</code></a></td><td>Converts <code>value</code> to a numeric <code>target</code> or returns the original value if the tags match.</td></tr>
 <tr><td><a href="#Var.div"><code>Var.div</code></a></td><td>Divides dynamic values through numeric or registered <code>div</code> behavior.</td></tr>
 <tr><td><a href="#Var.file"><code>Var.file</code></a></td><td>Extracts the <code>File</code> payload of <code>value</code>.</td></tr>
 <tr><td><a href="#Var.is"><code>Var.is</code></a></td><td>Reports whether <code>var</code> has the requested runtime tag.</td></tr>
@@ -264,7 +264,7 @@
 <tr><td><a href="#Var.string"><code>Var.string</code></a></td><td>Extracts the <code>String</code> payload of <code>value</code>.</td></tr>
 <tr><td><a href="#Var.sub"><code>Var.sub</code></a></td><td>Subtracts dynamic values through numeric or registered <code>sub</code> behavior.</td></tr>
 <tr><td><a href="#Var.tag"><code>Var.tag</code></a></td><td>Returns the <code>Symbol</code> naming the exact family of <code>v</code>’s payload.</td></tr>
-<tr><td><a href="#Var.truth"><code>Var.truth</code></a></td><td>Returns dynamic truthiness through registered dispatch or built-in rules.</td></tr>
+<tr><td><a href="#Var.truth"><code>Var.truth</code></a></td><td>Returns the truth value from a registered callback or the built-in rules.</td></tr>
 <tr><td><a href="#Var.update"><code>Var.update</code></a></td><td>Applies a failure-atomic dynamic compound update and returns the new value.</td></tr>
 </tbody>
 </table>
@@ -341,14 +341,13 @@ NULL without raising.</p>
 <p><a id="Var.convert"></a></p>
 <h4 id="varconvert"><a class="header" href="#varconvert">Var.convert</a></h4>
 <p><code>meta native Var Var.convert(Var value, Symbol target)</code></p>
-<p>Converts <code>value</code> to a numeric <code>target</code>, or returns exact-tag identity.
-All fifteen numeric families cross through the rules in this module.
-Integer narrowing keeps low bits, floating-to-integer truncates toward
-zero with a range check, and floating results follow host conversion.
-Identity returns the original <code>Var</code> and preserves its ownership; a newly
-boxed wide numeric result belongs to the active <code>Scope</code>. Converting a
-discrete <code>&lt;nan&gt;</code>, <code>&lt;-inf&gt;</code>, or <code>&lt;+inf&gt;</code> value to <code>&lt;f64&gt;</code> also returns the
-original <code>Var</code>, preserving its discrete tag.</p>
+<p>Converts <code>value</code> to a numeric <code>target</code> or returns the original value if the
+tags match. All fifteen numeric families follow these rules. Narrowing an
+integer keeps the low bits. Floating-to-integer conversion truncates toward
+zero and checks the range. Floating results follow host conversion rules.
+An exact tag match preserves ownership. A newly boxed wide result belongs
+to the active <code>Scope</code>. Converting a discrete <code>&lt;nan&gt;</code>, <code>&lt;-inf&gt;</code>, or <code>&lt;+inf&gt;</code>
+to <code>&lt;f64&gt;</code> also returns the original <code>Var</code> with its discrete tag intact.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-enc&gt;</code> for invalid <code>Var</code> bits, <code>&lt;void-op&gt;</code> for <code>void</code>,
 <code>&lt;bad-target&gt;</code> for an unsupported target, <code>&lt;no-convert&gt;</code> for a nonnumeric
 source, <code>&lt;conv-range&gt;</code> when the result does not fit, or <code>&lt;alloc-fail&gt;</code>
@@ -442,16 +441,16 @@ True for the builtin classes such as <code>String</code>, <code>List</code>, <co
 <p><a id="Var.is_void"></a></p>
 <h4 id="varis_void"><a class="header" href="#varis_void">Var.is_void</a></h4>
 <p><code>int Var.is_void(Var v)</code></p>
-<p>Reports whether <code>v</code> is the absence sentinel <code>void</code>.
-An API returns <code>void</code> to say there is nothing here. It is excluded from
-every collection and iterator value domain: it cannot be pushed into an
-<code>Array</code> or stored in a <code>Map</code>. Equality and identity still inspect it. Two
-sentinels compare equal and identical, while one sentinel and one
-ordinary value compare unequal. Truthiness, hashing, ordering, conversion,
-and iteration on <code>void</code> raise to a matching catch or terminate.</p>
-<p><code>Null</code> is the all-zero <code>Var</code>: legal collection data and false in a
-condition. A <code>void</code> result may mean missing, exhausted, or invalid;
-each API documents its meaning.</p>
+<p>Reports whether <code>v</code> is the absence sentinel <code>void</code>. Collections and
+iterators exclude <code>void</code> from their values. For example, you cannot push it
+into an <code>Array</code> or store it in a <code>Map</code>. Equality and identity tests accept
+<code>void</code>. Two sentinels are equal and identical. A sentinel and an ordinary
+value compare unequal. Using <code>void</code> for a truth test, hash, ordering,
+conversion, or iteration raises an error. Control transfers to a matching
+catch or the program terminates.</p>
+<p>Each API defines what a <code>void</code> result means, such as a missing value, an
+exhausted iterator, or invalid input. <code>Null</code>, the all-zero <code>Var</code>, is legal
+collection data and tests false in a condition.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> raw </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) { .u64 </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> };</span>
 </span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">printf</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"null: void=</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%d</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> null=</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%d\n</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, raw </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">is</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF"> void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, raw.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">is_null</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">());</span>
 </span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">printf</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"void: void=</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%d</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> null=</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%d\n</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> is</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF"> void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">is_null</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">());</span></span></code></pre>
@@ -564,10 +563,10 @@ path here to <code>&lt;f32&gt;</code>.</p>
 surrounding whitespace. Malformed input, trailing text, a value outside
 the native reader’s range, or an <code>&lt;int&gt;</code> outside <code>int</code> range returns
 <code>void</code>, so a parsed numeric zero remains distinguishable from failure.</p>
-<p><code>&lt;symbol&gt;</code> accepts the leading atom or <code>&lt;...&gt;</code> <code>Symbol</code> literal and ignores
-trailing text; no recognized leading <code>Symbol</code> produces the zero <code>Symbol</code>. A
-kind this function does not handle returns <code>void</code>, and a bad character
-literal gives <code>&lt;i32&gt;</code> -1.</p>
+<p>For <code>&lt;symbol&gt;</code>, the parser reads a leading atom or <code>&lt;...&gt;</code> <code>Symbol</code> literal
+and ignores trailing text. If it recognizes no leading <code>Symbol</code>, the result
+is the zero <code>Symbol</code>. An unsupported kind returns <code>void</code>. A bad character
+literal yields <code>&lt;i32&gt;</code> -1.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> count </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">parse</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"42"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">int</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
 </span><span class="line boring"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> broken </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">parse</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"abc"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">int</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
 </span><span class="line boring"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> refused </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">parse</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"3"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">u8</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
@@ -623,12 +622,13 @@ as <code>&lt;f64&gt;</code>, since the shifted double range covers everything le
 <p><a id="Var.truth"></a></p>
 <h4 id="vartruth"><a class="header" href="#vartruth">Var.truth</a></h4>
 <p><code>meta native int Var.truth(Var value)</code></p>
-<p>Returns dynamic truthiness through registered dispatch or built-in rules.
-Numeric and <code>Symbol</code> zero and null unhandled pointer-bearing values are
-false; their nonzero or nonnull counterparts are true. A registered truth
-callback supplies its own result, including for a custom object, so it may
-return false independently of object state. The call does not retain
-<code>value</code> or inspect the contents of an iterator itself.</p>
+<p>Returns the truth value from a registered callback or the built-in rules. A
+registered callback supplies its own result, even for a custom object, and
+can return false regardless of the object’s state. Under the built-in
+rules, numeric and <code>Symbol</code> zeros are false and nonzero values are true.
+For unhandled pointer-bearing values, null is false and nonnull is true.
+The call neither retains <code>value</code> nor inspects the contents of an iterator
+itself.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-enc&gt;</code> for invalid <code>Var</code> bits, <code>&lt;void-op&gt;</code> for <code>void</code>, or
 <code>&lt;bad-types&gt;</code> when no truthiness rule exists, plus any cause raised by a
 selected descriptor callback.</p>
@@ -684,11 +684,11 @@ unchanged.</p>
 <tr><td><a href="#Var.box_ulong_long"><code>Var.box_ulong_long</code></a></td><td>Boxes a native unsigned long-long value without losing precision.</td></tr>
 <tr><td><a href="#Var.encoding_valid"><code>Var.encoding_valid</code></a></td><td>Reports whether <code>value</code> has a valid structural <code>Var</code> encoding.</td></tr>
 <tr><td><a href="#Var.fallback_truth"><code>Var.fallback_truth</code></a></td><td>Returns built-in truthiness without consulting a registered descriptor.</td></tr>
-<tr><td><a href="#Var.floating"><code>Var.floating</code></a></td><td>Returns <code>v</code>’s payload as a <code>double</code> when its tag is floating, or 0.0.</td></tr>
+<tr><td><a href="#Var.floating"><code>Var.floating</code></a></td><td>Returns the floating-point payload as a <code>double</code>, or 0.0 for an unhandled tag.</td></tr>
 <tr><td><a href="#Var.integer"><code>Var.integer</code></a></td><td>Returns <code>v</code>’s payload as a <code>long</code> when its tag is integral, or 0.</td></tr>
 <tr><td><a href="#Var.integer_box"><code>Var.integer_box</code></a></td><td>Boxes the low target-width bits of <code>raw</code> using integer <code>target</code>.</td></tr>
 <tr><td><a href="#Var.integer_compare"><code>Var.integer_compare</code></a></td><td>Orders the integer payloads of <code>a</code> and <code>b</code>, returning -1, 0, or 1.</td></tr>
-<tr><td><a href="#Var.integer_floating_compare"><code>Var.integer_floating_compare</code></a></td><td>Orders an integer-kinded <code>integer</code> against a floating <code>floating</code>.</td></tr>
+<tr><td><a href="#Var.integer_floating_compare"><code>Var.integer_floating_compare</code></a></td><td>Compares an integer with a floating-point value.</td></tr>
 <tr><td><a href="#Var.integer_tag"><code>Var.integer_tag</code></a></td><td>Returns the integer tag selected by <code>rank</code> and signedness.</td></tr>
 <tr><td><a href="#Var.known_tag"><code>Var.known_tag</code></a></td><td>Reports whether <code>tag</code> has a built-in encoding or declared custom class.</td></tr>
 <tr><td><a href="#Var.long_at"><code>Var.long_at</code></a></td><td>Returns <code>value</code> as a native <code>long</code> under the <code>Var.convert</code> rules.</td></tr>
@@ -700,7 +700,7 @@ unchanged.</p>
 <tr><td><a href="#Var.numeric_decode"><code>Var.numeric_decode</code></a></td><td>Decodes a numeric <code>value</code> into caller-owned <code>out</code> storage.</td></tr>
 <tr><td><a href="#Var.numeric_info"><code>Var.numeric_info</code></a></td><td>Writes numeric-family metadata for <code>tag</code> and returns nonzero.</td></tr>
 <tr><td><a href="#Var.pointer"><code>Var.pointer</code></a></td><td>Returns the raw address stored in <code>v</code>, or NULL if it holds no address.</td></tr>
-<tr><td><a href="#Var.register_object_tag"><code>Var.register_object_tag</code></a></td><td>Declares custom boxed-object <code>tag</code> and returns 0.</td></tr>
+<tr><td><a href="#Var.register_object_tag"><code>Var.register_object_tag</code></a></td><td>Declares a custom boxed-object <code>tag</code>.</td></tr>
 <tr><td><a href="#Var.signed_from_bits"><code>Var.signed_from_bits</code></a></td><td>Interprets the low <code>bits</code> of <code>raw</code> as a two’s-complement signed value.</td></tr>
 <tr><td><a href="#Var.tag_bottom"><code>Var.tag_bottom</code></a></td><td>Returns the bottom encoding field of built-in <code>tag</code>.</td></tr>
 <tr><td><a href="#Var.tag_top"><code>Var.tag_top</code></a></td><td>Returns the top encoding field of built-in <code>tag</code>.</td></tr>
@@ -711,7 +711,7 @@ unchanged.</p>
 <tr><td><a href="#Var.wide_compare"><code>Var.wide_compare</code></a></td><td>Orders two wide boxes carrying the same tag, returning -1, 0, or 1.</td></tr>
 <tr><td><a href="#Var.wide_equal"><code>Var.wide_equal</code></a></td><td>Reports content equality for supported wide scalar boxes.</td></tr>
 <tr><td><a href="#Var.wide_hash"><code>Var.wide_hash</code></a></td><td>Returns a supported wide scalar box’s content hash, excluding ABI padding, or 0 otherwise.</td></tr>
-<tr><td><a href="#Var.width_mask"><code>Var.width_mask</code></a></td><td>Returns a mask containing the low <code>bits</code> bits.</td></tr>
+<tr><td><a href="#Var.width_mask"><code>Var.width_mask</code></a></td><td>Returns a mask with the requested number of low bits set.</td></tr>
 <tr><td><a href="#X2CVarNumeric.f32"><code>X2CVarNumeric.f32</code></a></td><td>Converts a decoded numeric value to native <code>float</code> without boxing.</td></tr>
 <tr><td><a href="#X2CVarNumeric.f64"><code>X2CVarNumeric.f64</code></a></td><td>Converts a decoded numeric value to native <code>double</code> without boxing.</td></tr>
 <tr><td><a href="#X2CVarNumeric.ldouble"><code>X2CVarNumeric.ldouble</code></a></td><td>Converts a decoded numeric value to native <code>long double</code> without boxing.</td></tr>
@@ -1036,17 +1036,15 @@ supported built-ins are true. Container-specific truth comes from dispatch.</p>
 <p><a id="Var.floating"></a></p>
 <h4 id="varfloating"><a class="header" href="#varfloating">Var.floating</a></h4>
 <p><code>meta native double Var.floating(Var v)</code></p>
-<p>Returns <code>v</code>’s payload as a <code>double</code> when its tag is floating, or 0.0.
-Handles <code>&lt;f32&gt;</code>, <code>&lt;f64&gt;</code>, and <code>&lt;ldouble&gt;</code>, and reconstructs NaN,
-<code>+Inf</code>, and <code>-Inf</code> from their discrete tags. An <code>&lt;ldouble&gt;</code> payload is
-narrowed to <code>double</code>; call <code>Var.long_double_value</code> to keep the full
+<p>Returns the floating-point payload as a <code>double</code>, or 0.0 for an unhandled
+tag. The call reads <code>&lt;f32&gt;</code>, <code>&lt;f64&gt;</code>, and <code>&lt;ldouble&gt;</code> and reconstructs NaN,
+<code>+Inf</code>, and <code>-Inf</code> from their discrete tags. It narrows an <code>&lt;ldouble&gt;</code>
+payload to <code>double</code>. Use <code>Var.long_double_value</code> to keep the full
 precision.</p>
-<p>Like the other raw payload readers this one is silent. An integer, a
-<code>String</code>, or <code>void</code> reads as 0.0, and nothing distinguishes that from a
-stored zero. When the tag is not already known, convert with
-<code>Var.convert</code> in <code>lib/var/conversion.x</code>, which raises a conversion failure;
-the scalar-named readers such as <code>Var.double</code> do this for you.</p>
-<p>An unhandled tag yields 0.0.</p>
+<p>An integer, a <code>String</code>, or <code>void</code> gives the same result as a stored zero,
+with no error. If you do not know the tag, use <code>Var.convert</code> in
+<code>lib/var/conversion.x</code>. That operation raises on conversion failure. Scalar
+readers such as <code>Var.double</code> call it for you.</p>
 <p>Source: <code>lib/var/numbers.x</code></p>
 <p><a id="Var.integer"></a></p>
 <h4 id="varinteger"><a class="header" href="#varinteger">Var.integer</a></h4>
@@ -1094,7 +1092,7 @@ the kinds are not known.</p>
 <p><a id="Var.integer_floating_compare"></a></p>
 <h4 id="varinteger_floating_compare"><a class="header" href="#varinteger_floating_compare">Var.integer_floating_compare</a></h4>
 <p><code>int Var.integer_floating_compare(Var integer, Var floating)</code></p>
-<p>Orders an integer-kinded <code>integer</code> against a floating <code>floating</code>.
+<p>Compares an integer with a floating-point value.
 Returns -1, 0, or 1 for less, equal, and greater. The integer is never
 converted to floating point, so a large <code>&lt;ullong&gt;</code> and a nearby <code>double</code>
 order by their true values. A floating value with a fractional part is
@@ -1140,10 +1138,9 @@ invalidly encoded.</p>
 <h4 id="varlong_double_value"><a class="header" href="#varlong_double_value">Var.long_double_value</a></h4>
 <p><code>meta native long double Var.long_double_value(Var v)</code></p>
 <p>Returns the payload of an <code>&lt;ldouble&gt;</code> box, or 0.0 if <code>v</code> has another tag.
-This is the only reader that preserves a <code>long double</code>. Every other
-floating tag, <code>&lt;f64&gt;</code> included, yields 0.0 here instead of being widened.
-<code>Var.floating</code> is the general floating reader.</p>
-<p>A tag mismatch yields 0.0.</p>
+Only this reader preserves a <code>long double</code>. Every other floating tag,
+including <code>&lt;f64&gt;</code>, yields 0.0 without widening. Use <code>Var.floating</code> for the
+general floating-point reader.</p>
 <p>Source: <code>lib/var/numbers.x</code></p>
 <p><a id="Var.long_long_at"></a></p>
 <h4 id="varlong_long_at"><a class="header" href="#varlong_long_at">Var.long_long_at</a></h4>
@@ -1161,10 +1158,9 @@ Like <code>Var.long_at</code>, it never boxes and records <code>site</code> on f
 <h4 id="varlong_value"><a class="header" href="#varlong_value">Var.long_value</a></h4>
 <p><code>meta native long Var.long_value(Var v)</code></p>
 <p>Returns the payload of a <code>&lt;long&gt;</code> box, or 0 if <code>v</code> has a different tag.
-The test is on the tag, so a <code>&lt;ulong&gt;</code>, <code>&lt;llong&gt;</code>, or <code>&lt;i32&gt;</code> value
-reads as 0 with no complaint. <code>Var.integer</code> accepts any integer family;
-use this one when the tag is known and the payload must survive intact.</p>
-<p>A tag mismatch yields 0.</p>
+Even <code>&lt;ulong&gt;</code>, <code>&lt;llong&gt;</code>, and <code>&lt;i32&gt;</code> values return 0 without an error.
+Use this reader when you know the tag and need the full payload.
+<code>Var.integer</code> accepts every integer family.</p>
 <p>Source: <code>lib/var/numbers.x</code></p>
 <p><a id="Var.numeric_decode"></a></p>
 <h4 id="varnumeric_decode"><a class="header" href="#varnumeric_decode">Var.numeric_decode</a></h4>
@@ -1204,12 +1200,11 @@ external bits with <code>Var.encoding_valid</code>, then confirm the family with
 <p><a id="Var.register_object_tag"></a></p>
 <h4 id="varregister_object_tag"><a class="header" href="#varregister_object_tag">Var.register_object_tag</a></h4>
 <p><code>int Var.register_object_tag(Symbol tag)</code></p>
-<p>Declares custom boxed-object <code>tag</code> and returns 0.
-Declaring spends no <code>Var</code> row; the first box of a value assigns one.
-Declaring a tag again returns 0; NULL or a built-in tag returns -1 without
-changing the registry. Declaration must finish before the first successful
-<code>Thread.start</code>; afterward it raises <code>&lt;bad-state&gt;</code>. Native registry-mutex
-failure aborts.</p>
+<p>Declares a custom boxed-object <code>tag</code>. A new or repeated declaration returns
+0. Only the first boxing of a value assigns a <code>Var</code> row. NULL or a built-in
+tag returns -1 without changing the registry. Complete registration before
+the first successful <code>Thread.start</code>. Later declarations raise
+<code>&lt;bad-state&gt;</code>. A native registry-mutex failure aborts.</p>
 <p>Source: <code>lib/var/classes.x</code></p>
 <p><a id="Var.signed_from_bits"></a></p>
 <h4 id="varsigned_from_bits"><a class="header" href="#varsigned_from_bits">Var.signed_from_bits</a></h4>
@@ -1251,12 +1246,10 @@ Like <code>Var.long_at</code>, it never boxes and records <code>site</code> on f
 <h4 id="varulong_value"><a class="header" href="#varulong_value">Var.ulong_value</a></h4>
 <p><code>meta native unsigned long Var.ulong_value(Var v)</code></p>
 <p>Returns the payload of a <code>&lt;ulong&gt;</code> box, or 0 if <code>v</code> has a different tag.
-Prefer this to <code>Var.integer</code> for a <code>&lt;ulong&gt;</code>: the general reader casts the
-payload to <code>long</code>, which reinterprets anything above <code>LONG_MAX</code> as
-negative, while this reader returns the unsigned value. A tag that is
-not <code>&lt;ulong&gt;</code> yields 0 silently, so test with <code>Var.is</code> when the tag is in
-doubt.</p>
-<p>A tag mismatch yields 0.</p>
+Prefer this reader for a <code>&lt;ulong&gt;</code> because it preserves the unsigned value.
+<code>Var.integer</code> casts the payload to <code>long</code>, so values above <code>LONG_MAX</code>
+become negative. A tag other than <code>&lt;ulong&gt;</code> produces no error. If you are
+unsure of the tag, check it first with <code>Var.is</code>.</p>
 <p>Source: <code>lib/var/numbers.x</code></p>
 <p><a id="Var.wide_compare"></a></p>
 <h4 id="varwide_compare"><a class="header" href="#varwide_compare">Var.wide_compare</a></h4>
@@ -1293,9 +1286,9 @@ or 0 otherwise.</p>
 <p><a id="Var.width_mask"></a></p>
 <h4 id="varwidth_mask"><a class="header" href="#varwidth_mask">Var.width_mask</a></h4>
 <p><code>unsigned long long Var.width_mask(int bits)</code></p>
-<p>Returns a mask containing the low <code>bits</code> bits.
-Zero yields zero and a width at least <code>unsigned long long</code> yields
-<code>ULLONG_MAX</code>; <code>bits</code> must not be negative.</p>
+<p>Returns a mask with the requested number of low bits set. The width <code>bits</code>
+must be nonnegative. Zero returns zero. A width at least as large as that
+of <code>unsigned long long</code> returns <code>ULLONG_MAX</code>.</p>
 <p>Source: <code>lib/var/conversion.x</code></p>
 <h3 id="x2cvarnumeric"><a class="header" href="#x2cvarnumeric"><code>X2CVarNumeric</code></a></h3>
 <p><a id="X2CVarNumeric.f32"></a></p>
@@ -1479,8 +1472,8 @@ value-bearing protocols.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Lisp - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-95962d32.js"></script>
+        <script src="../../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/lisp.html">
         <meta property="og:type" content="website">
@@ -244,14 +244,14 @@
 <tr><td><a href="#lisp_string_strip"><code>lisp_string_strip</code></a></td><td>Trims the bytes in <code>chars</code>, using whitespace when omitted or nil.</td></tr>
 <tr><td><a href="#lisp_truth"><code>lisp_truth</code></a></td><td>Returns Lisp true for every value except nil and <code>void</code>.</td></tr>
 <tr><td><a href="#lisp_values"><code>lisp_values</code></a></td><td>Returns the values in the Map’s traversal order.</td></tr>
-<tr><td><a href="#Lisp.adopt"><code>Lisp.adopt</code></a></td><td>Makes <code>lisp</code> read <code>parent</code>’s definitions for names it does not bind.</td></tr>
+<tr><td><a href="#Lisp.adopt"><code>Lisp.adopt</code></a></td><td>Looks up names in <code>parent</code> when <code>lisp</code> has no binding of its own.</td></tr>
 <tr><td><a href="#Lisp.apply"><code>Lisp.apply</code></a></td><td>Applies <code>callable</code> to already evaluated <code>values</code>.</td></tr>
 <tr><td><a href="#Lisp.bind"><code>Lisp.bind</code></a></td><td>Installs <code>function</code> as <code>name</code> and transfers its storage to <code>lisp</code>.</td></tr>
-<tr><td><a href="#Lisp.call_budget"><code>Lisp.call_budget</code></a></td><td>Sets how many calls one evaluation of <code>lisp</code> may make before it is stopped.</td></tr>
+<tr><td><a href="#Lisp.call_budget"><code>Lisp.call_budget</code></a></td><td>Sets the maximum number of calls per Lisp evaluation.</td></tr>
 <tr><td><a href="#Lisp.eval"><code>Lisp.eval</code></a></td><td>Evaluates one Lisp form in <code>lisp</code>.</td></tr>
 <tr><td><a href="#Lisp.eval_file"><code>Lisp.eval_file</code></a></td><td>Reads and evaluates every form from <code>source</code>.</td></tr>
 <tr><td><a href="#Lisp.eval_string"><code>Lisp.eval_string</code></a></td><td>Reads and evaluates every form in <code>source</code>.</td></tr>
-<tr><td><a href="#Lisp.freeze"><code>Lisp.freeze</code></a></td><td>Marks <code>lisp</code> complete, so nothing produced later may reach it.</td></tr>
+<tr><td><a href="#Lisp.freeze"><code>Lisp.freeze</code></a></td><td>Prevents later definitions and global assignments from changing <code>lisp</code>.</td></tr>
 <tr><td><a href="#Lisp.kernel"><code>Lisp.kernel</code></a></td><td>Creates an isolated embedded <code>Lisp</code> session with only evaluator primitives.</td></tr>
 <tr><td><a href="#Lisp.new"><code>Lisp.new</code></a></td><td>Creates an isolated session with the standard Lisp environment loaded.</td></tr>
 <tr><td><a href="#Lisp.own"><code>Lisp.own</code></a></td><td>Transfers a live Scope allocation to the session.</td></tr>
@@ -293,10 +293,11 @@ A nonlist operand raises <code>&lt;bad-types&gt;</code>.</p>
 <p>Source: <code>lib/lisp/primitives.x</code></p>
 <h4 id="lisp_match_replace"><a class="header" href="#lisp_match_replace">lisp_match_replace</a></h4>
 <p><code>Var lisp_match_replace(List input, Var pat, Var template)</code></p>
-<p>Returns the instantiated <code>template</code> when <code>input</code> matches <code>pat</code>.
-<code>List.match_replace</code> returns a <code>List</code>, so a template that is a bare binder
-loses a scalar result. Lisp sees the replacement itself. A miss, malformed
-pattern, cache pressure, or machine error returns <code>input</code> unchanged.</p>
+<p>Returns the instantiated <code>template</code> when <code>input</code> matches <code>pat</code>. If the
+template is a bare binder, the replacement can be a scalar. This operation
+returns the replacement itself. The <code>List</code> result of <code>List.match_replace</code>
+cannot represent a scalar. A miss, malformed pattern, cache pressure, or
+machine error returns <code>input</code> unchanged.</p>
 <p>Source: <code>lib/lisp/primitives.x</code></p>
 <h4 id="lisp_reverse"><a class="header" href="#lisp_reverse">lisp_reverse</a></h4>
 <p><code>Var lisp_reverse(Var value)</code></p>
@@ -326,17 +327,17 @@ pattern, cache pressure, or machine error returns <code>input</code> unchanged.<
 <p><a id="Lisp.adopt"></a></p>
 <h4 id="lispadopt"><a class="header" href="#lispadopt">Lisp.adopt</a></h4>
 <p><code>void Lisp.adopt(Lisp lisp, Lisp parent)</code></p>
-<p>Makes <code>lisp</code> read <code>parent</code>’s definitions for names it does not bind.</p>
-<p>Lisp definitions cannot replace names supplied by an ancestor.
-<code>Lisp.set_global</code> may shadow them in the child. Child writes never
-reach the parent or another child. The child also takes the parent’s
-special forms in place of its own, because
-the evaluator recognizes a special form by the identity of the <code>Func</code> a
-name resolves to, and the child resolves reserved names in the parent.</p>
-<p>The caller keeps <code>parent</code> alive for as long as any child names it, and
-freezes it with <code>Lisp.freeze</code> before the first child runs: a child’s
-values belong to a narrower <code>Context</code> than the parent’s, so nothing a
-child produces may become reachable from the parent.</p>
+<p>Looks up names in <code>parent</code> when <code>lisp</code> has no binding of its own.</p>
+<p>A Lisp definition cannot replace a name supplied by an ancestor. Use
+<code>Lisp.set_global</code> to shadow that name in the child. Writes in one child
+leave the parent and other children unchanged.
+The child uses the parent’s special forms in place of its own. The
+evaluator identifies a special form by its <code>Func</code>, and the child resolves
+reserved names in the parent.</p>
+<p>Keep <code>parent</code> alive for as long as any child refers to it. Call
+<code>Lisp.freeze</code> on the parent before the first child runs. A child’s values
+belong to a narrower <code>Context</code>, so nothing a child produces may become
+reachable from the parent.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for a null session or parent, or <code>&lt;alloc-fail&gt;</code> or
 <code>&lt;size-limit&gt;</code> while creating the child’s reserved <code>Map</code>.</p>
 <p>Source: <code>lib/lisp/sessions.x</code></p>
@@ -373,14 +374,13 @@ canonicalizing the name or growing the global <code>Map</code>.</p>
 <p><a id="Lisp.call_budget"></a></p>
 <h4 id="lispcall_budget"><a class="header" href="#lispcall_budget">Lisp.call_budget</a></h4>
 <p><code>void Lisp.call_budget(Lisp lisp, long budget)</code></p>
-<p>Sets how many calls one evaluation of <code>lisp</code> may make before it is
-stopped. <code>lisp</code> must be a live session and <code>budget</code> must be positive.
-The default is <code>LISP_CALL_STEP_MAX</code>, which is large enough that only a
-computation that does not end reaches it; a test sets a small one to
-reach it quickly.</p>
-<p>The budget belongs to the public entry. <code>Lisp.eval</code>, <code>Lisp.apply</code>, and
-<code>Lisp.eval_string</code> each open one, and a call that runs it out does not
-renew it, so one entry reports a runaway once however many calls follow.</p>
+<p>Sets the maximum number of calls per Lisp evaluation. The session <code>lisp</code>
+must be live and <code>budget</code> must be positive. The default,
+<code>LISP_CALL_STEP_MAX</code>, is large enough for ordinary evaluations. Tests can
+set a smaller budget to reach the limit quickly.</p>
+<p>Each call to <code>Lisp.eval</code>, <code>Lisp.apply</code>, or <code>Lisp.eval_string</code> starts a
+fresh budget. Once that budget runs out, later calls within the same
+evaluation cannot renew it. The evaluation reports the runaway only once.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for a null session or a budget that is not positive.</p>
 <p>Source: <code>lib/lisp/evaluate.x</code></p>
 <p><a id="Lisp.eval"></a></p>
@@ -423,10 +423,9 @@ while reading, or any cause from <code>Lisp.eval</code>.</p>
 <p><a id="Lisp.freeze"></a></p>
 <h4 id="lispfreeze"><a class="header" href="#lispfreeze">Lisp.freeze</a></h4>
 <p><code>void Lisp.freeze(Lisp lisp)</code></p>
-<p>Marks <code>lisp</code> complete, so nothing produced later may reach it.</p>
-<p>A frozen session rejects <code>def</code> and <code>Lisp.set_global</code>: a value produced
-while a narrower <code>Context</code> is current would leave the session holding
-values that die with that <code>Context</code>.</p>
+<p>Prevents later definitions and global assignments from changing <code>lisp</code>.
+A frozen session rejects <code>def</code> and <code>Lisp.set_global</code>. Otherwise, a session
+could retain a value after the narrower <code>Context</code> that owns it ends.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for a null session.</p>
 <p>Source: <code>lib/lisp/sessions.x</code></p>
 <p><a id="Lisp.kernel"></a></p>
@@ -507,17 +506,15 @@ Destroying its still-active <code>Scope</code> raises <code>&lt;bad-state&gt;</c
 <p><a id="Lisp.read"></a></p>
 <h4 id="lispread"><a class="header" href="#lispread">Lisp.read</a></h4>
 <p><code>Symbol Lisp.read(Lisp lisp, String source, unsigned &amp;?cursor, Var &amp;?out)</code></p>
-<p>Reads one Lisp form and returns <code>&lt;value&gt;</code> or <code>&lt;eof&gt;</code>.
-A nonnull <code>out</code> receives the form only for <code>&lt;value&gt;</code>; it is otherwise
-unchanged. New result storage uses the caller’s active <code>Scope</code> and
-canonical pools, not the temporary token <code>Scope</code>, and remains valid
-until those owners are released. On success <code>cursor</code> advances past the
-form, at EOF it becomes the source length, and on a reader error it
-identifies the failing form’s first token. A null source or cursor
-returns <code>&lt;eof&gt;</code> without raising. A nonnull cursor must initially hold a
-byte offset no greater than the source length. Reading needs no session:
-<code>lisp</code> is not consulted and may be null, including before any session has
-been constructed.</p>
+<p>Reads one Lisp form and returns <code>&lt;value&gt;</code> or <code>&lt;eof&gt;</code>. Only <code>&lt;value&gt;</code> writes
+the form to a nonnull <code>out</code>. New result storage belongs to the caller’s
+active <code>Scope</code> and canonical pools and stays valid until those owners are
+released. Releasing the temporary token <code>Scope</code> leaves the result intact. A
+nonnull <code>cursor</code> must start at a byte offset no greater than the source
+length. On success it advances past the form. At EOF it becomes the source
+length. On a reader error it identifies the first token of the failing
+form. A null source or cursor returns <code>&lt;eof&gt;</code> without raising. You can read
+before creating a session. The call ignores <code>lisp</code>, which may be null.</p>
 <p><strong>Raises:</strong> <code>&lt;incomplete&gt;</code> for a truncated form, <code>&lt;malformed&gt;</code> for invalid
 reader syntax, or <code>&lt;alloc-fail&gt;</code>, <code>&lt;size-limit&gt;</code>, or <code>&lt;bad-enc&gt;</code> while
 tokenizing, constructing, interning, or boxing the form.</p>
@@ -761,10 +758,10 @@ an empty file.</p>
 <p><a id="Lisp"></a></p>
 <h3 id="lisp-4"><a class="header" href="#lisp-4">Lisp</a></h3>
 <p><code>typedef struct Lisp *Lisp</code></p>
-<p>Represents one isolated embedded <code>Lisp</code> session.
-Create it with <code>Lisp.new</code> or <code>Lisp.kernel</code> and end it with
-<code>Lisp.destroy</code>. The module header describes its owned and borrowed state.
-A session is mutable and requires caller serialization.</p>
+<p>Represents one isolated embedded <code>Lisp</code> session. Create a session with
+<code>Lisp.new</code> or <code>Lisp.kernel</code> and end it with <code>Lisp.destroy</code>. A session is
+mutable. Callers must serialize access to it. See the module header for
+details of the state each session owns or borrows.</p>
 <p>Source: <code>lib/lisp/lisp.x</code></p>
 <h2 id="design-notes"><a class="header" href="#design-notes">Design notes</a></h2>
 <p><code>Lisp</code> provides a reader and evaluator for embedded sessions. Each
@@ -815,8 +812,8 @@ returned.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

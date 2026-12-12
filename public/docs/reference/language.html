@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Language Reference - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/reference/language.html">
         <meta property="og:type" content="website">
@@ -220,13 +220,12 @@
                     <main>
                         <h1 id="language-reference"><a class="header" href="#language-reference">Language Reference</a></h1>
 <p>This chapter specifies <span class="x2c-wordmark">x2c</span>’s syntax, behavior, and current limitations.</p>
-<p>The runtime API is described in the <a href="../library/overview.html">standard library
-overview</a>, and advice about which construct to use is
-in <a href="../guide/idioms.html">idioms</a>. Flags and the dump options that expose each
-phase are in <a href="cli.html">compiler options</a>. If you have not built the compiler
-yet, <a href="../guide/installation.html">Install a Native Compiler</a> is the quickest
-route, and <a href="../internals/building.html">building the compiler</a> covers the
-self-host stages behind it.</p>
+<p>For help choosing a construct, see <a href="../guide/idioms.html">idioms</a>. For the
+runtime API, see the <a href="../library/overview.html">standard library overview</a>. The
+<a href="cli.html">compiler options</a> include flags to dump the results of each phase.</p>
+<p>If you need a compiler, start with <a href="../guide/installation.html">Install a Native
+Compiler</a>. To learn how <span class="x2c-wordmark">x2c</span> builds itself in
+stages, see <a href="../internals/building.html">building the compiler</a>.</p>
 <p>The <a href="syntax/index.html">syntax specifications</a> catalog the source rules and
 provide an extracted EBNF grammar and lexical transition specification.</p>
 <p>How this reference is organized:</p>
@@ -277,12 +276,14 @@ its prototype to the generated header, or its whole body when inline. A public
 object has one definition in the generated C and an <code>extern</code> declaration in
 the header. An object of an anonymous <code>struct</code>, <code>union</code>, or <code>enum</code> type has no
 repeatable declaration to publish.</p>
-<p>A public <code>inline</code> function’s body cannot name a <code>static</code> function or object
-of its unit, because an includer would reach another unit’s definition or
-none. That use is a compile error at the statement holding it. A
-<code>static inline</code> function has no such limit. Helpers that the compiler
-generates for a public inline body, such as the one behind a <code>switch</code> on a
-<code>String</code>, have external linkage, so an includer links to them.</p>
+<p>A public <code>inline</code> function cannot refer to a <code>static</code> function or object in
+its own unit. In a unit that includes the header, the same name could refer
+to a different definition or have no definition at all. The compiler reports
+the error at the statement that uses the name. This restriction does not
+apply to a <code>static inline</code> function.</p>
+<p>When the compiler generates a helper for a public inline body, it gives the
+helper external linkage so other units can link to it. One example is the
+helper for a <code>switch</code> on a <code>String</code>.</p>
 <p>The compiler names private file-scope declarations <code>__0</code>, <code>__1</code>, and so on.
 Inside functions it uses <code>_0</code>, <code>_1</code>, and so on. Support shared across
 translations uses a stable number. Both numeric forms are reserved in <span class="x2c-wordmark">x2c</span>
@@ -332,14 +333,16 @@ the semantic environment or generated runtime dependency.</p>
 explicit source include, such as <code>#include "typed-array.x"</code>. Third-party code
 uses the package <code>import</code> described below.</p>
 <h3 id="contextual-keywords"><a class="header" href="#contextual-keywords">Contextual keywords</a></h3>
-<p>C keywords are reserved. <span class="x2c-wordmark">x2c</span>’s <code>defer</code> is reserved in expressions: an
-object or function named <code>defer</code> can be declared, but a read or call of it
-is rejected, and <code>defer(f());</code> at statement start schedules cleanup. A field
-named <code>defer</code> remains usable. The <span class="x2c-wordmark">x2c</span> words <code>associated</code>,
-<code>catch</code>, <code>delegate</code>, <code>finally</code>, <code>import</code>, <code>protocol</code>, <code>raise</code>, <code>threaded</code>, and
-<code>try</code> are contextual. They can name objects, functions, parameters, fields,
-typedefs, and labels outside their keyword forms. C’s <code>thread_local</code> and
-<code>_Thread_local</code> remain storage specifiers.</p>
+<p>C keywords are reserved. C’s <code>thread_local</code> and <code>_Thread_local</code> remain
+storage specifiers.</p>
+<p><span class="x2c-wordmark">x2c</span> reserves <code>defer</code> in expressions. You can declare an object or function
+named <code>defer</code>, but the compiler rejects attempts to read the object or call
+the function. At the start of a statement, <code>defer(f());</code> schedules cleanup.
+You can still use a field named <code>defer</code>.</p>
+<p>The words <code>associated</code>, <code>catch</code>, <code>delegate</code>, <code>finally</code>, <code>import</code>, <code>protocol</code>,
+<code>raise</code>, <code>threaded</code>, and <code>try</code> are contextual. Outside their keyword forms,
+you can use them as names for objects, functions, parameters, fields,
+typedefs, and labels.</p>
 <p>Each construct recognizes its word at its grammar position. Where an ordinary
 expression or declaration can continue the same prefix, a visible ordinary
 binding wins. Visibility follows normal <span class="x2c-wordmark">x2c</span> lookup, including collected
@@ -401,21 +404,24 @@ unit.</p>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">module</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> counter </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 2</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">module</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> helper</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> value</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">return</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">+</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> counter; }</span></span></code></pre>
 
-<p>The block is <code>module {</code>, comma-separated string paths with an optional
-trailing comma, and <code>}</code>, with no final semicolon. It appears at file scope,
-once per file. Before a file-scope declaration <code>module</code> is a storage class,
-described below. Elsewhere it is an ordinary identifier, and
-<code>struct module {</code> declares a tag. Each path is relative to the file that holds
-the block. Members may be siblings, descendants, or files elsewhere; no
-same-named companion directory is required. A member that is already being
-spliced, an unreadable member, a malformed block, or a second block is a driver
-error at the block.</p>
-<p>The block is spliced before the unit is collected. Write the block and its
-member paths directly; C macro expansion does not discover module members,
-even with <code>--cpp</code>. The limited directive scan can skip an impossible arm
-such as <code>#if 0</code>. Other conditional arms count, so blocks in both arms of
-<code>#ifdef __APPLE__</code> and <code>#else</code> are a second block. The spliced text, including
-each member’s own directives, reaches C as one unit in splice order.</p>
+<p>A file may contain one module block at file scope. Begin the block with
+<code>module {</code>, list the paths as comma-separated strings, and end with <code>}</code>. The
+trailing comma is optional. Do not put a semicolon after the block.</p>
+<p>Each path is relative to the file that contains the block. Members may be
+siblings, descendants, or files elsewhere. The directory need not have the
+same name as the entry file. The driver reports an error at the block if the
+block is malformed, if the file has a second block, or if a member is
+unreadable or already being spliced.</p>
+<p>Before a file-scope declaration, <code>module</code> is a storage class, as described
+below. Elsewhere it is an ordinary identifier. For example, <code>struct module {</code>
+declares a tag.</p>
+<p>The compiler splices the block into the file before collecting the unit.
+Write the block and its paths directly. Even with <code>--cpp</code>, the compiler does
+not expand C macros to find module members.</p>
+<p>The directive scan can skip an impossible branch such as <code>#if 0</code>. It counts
+blocks in all other branches. For example, a block under <code>#ifdef __APPLE__</code>
+and another under <code>#else</code> count as two blocks. The compiler emits the spliced
+text, including each member’s own directives, as one C unit in splice order.</p>
 <p>The entry’s syntax mode applies to all spliced text. In a <code>.xp</code> entry every
 member is read with indentation layout, and in a <code>.x</code> entry with braces, so
 a member must use its entry’s syntax.</p>
@@ -438,41 +444,42 @@ by those names. The declaration parses as if <code>static</code> were written. T
 object and function are <code>static</code> in the generated C, the type stays private,
 and the unit’s header and interface publish none of them. Outside a module
 unit <code>module</code> means <code>static</code>.</p>
-<p>Inside a module unit, <code>static</code> keeps its C meaning: the name is visible in the
-file that declares it and in no other file of the unit. That holds for
-objects, functions, <code>static typedef</code>, <code>static class</code>, and the <code>struct</code>,
-<code>union</code>, or <code>enum</code> tag such a typedef declares. Two members may each declare
-<code>static int counter</code> or <code>static typedef struct Node { ... } Node</code>, and each
-name is visible only in its declaring file. Enumerators of a
-<code>static typedef enum</code> have the same visibility. The
-enumerators of an enum declared without a typedef stay unit-wide, even under
-<code>static</code>. A later declaration without <code>static</code> refers to the file’s static, as
-in C. Examples are the definition after a <code>static</code> prototype and a block-scope
-<code>extern</code> declaration or prototype. To form the prefix for a file’s static
-names, take its path relative to the entry’s directory and drop the extension.
-Replace characters that cannot continue a C identifier with <code>_</code>. If the
-normalized path starts with a digit, prepend <code>x</code> before measuring its length.
-The prefix is <code>f</code>, the length, <code>_</code>, the normalized path, then <code>___</code>. Under the
-entry <code>parser/parser.x</code>, a static <code>advance</code> in
-<code>parser/statements/loops.x</code> emits as <code>f16_statements_loops___advance</code>, and one
-in the entry itself as <code>f6_parser___advance</code>. Trailing <code>_</code> of the path’s
-spelling are dropped first, so <code>a.x</code> and <code>a-.x</code> give one prefix. A package
-prefix ends in <code>__</code>, so a package entry’s statics stay apart from the
-package’s public names. Generated names are compiler details; source never
-spells them, and <code>--dump-definitions</code> displays the source name. A static type
-adopted as a class keeps its short name as its Var tag and descriptor name, so
-two files of one unit cannot each adopt a class under the same short name.
-Compile-time declarations, <code>static macro</code>, <code>static protocol</code>, and <code>meta</code>
-functions, keep their unit-wide behavior. Macro free names follow
-<a href="#hygiene-and-generated-names">hygiene</a>.</p>
-<p>Three cases are errors. Two files whose paths give one prefix, such as
-<code>a_b.x</code> and <code>a/b.x</code>, or a member named like its entry, are a driver error
-at the block. A <code>static</code> object, function, typedef, or tag whose name is a
-<code>module</code> name of the same C namespace, in either order of declaration, is a
-parse error at the later declaration, because a <code>module</code> name means one
-thing in every file. Two files adopting a class under one short name is a
-parse error at the second. A file-scope typedef named <code>module</code> keeps that
-word an identifier.</p>
+<p>Within a module unit, <code>static</code> restricts a name to the file that declares it.
+This applies to objects, functions, <code>static typedef</code>, <code>static class</code>, and any
+<code>struct</code>, <code>union</code>, or <code>enum</code> tag declared by such a typedef. Two members can
+each declare <code>static int counter</code> or <code>static typedef struct Node { ... } Node</code>. Each file sees only its own declaration.</p>
+<p>The enumerators of a <code>static typedef enum</code> also have file scope. If you
+declare an enum without a typedef, its enumerators remain visible throughout
+the unit, even under <code>static</code>.</p>
+<p>As in C, a later declaration without <code>static</code> refers to the file’s static
+name. Examples include a definition after a <code>static</code> prototype and a
+block-scope <code>extern</code> declaration or prototype.</p>
+<p>The compiler derives a prefix for static names from the file’s path relative
+to the entry’s directory. It drops the extension, replaces each character
+that cannot continue a C identifier with <code>_</code>, and drops trailing <code>_</code>
+characters. Thus <code>a.x</code> and <code>a-.x</code> yield the same prefix. If the normalized
+path begins with a digit, the compiler prepends <code>x</code> before measuring the
+length.</p>
+<p>The prefix consists of <code>f</code>, the length, <code>_</code>, the normalized path, and <code>___</code>.
+For the entry <code>parser/parser.x</code>, the compiler emits a static <code>advance</code> in
+<code>parser/statements/loops.x</code> as <code>f16_statements_loops___advance</code>. In the entry
+itself, the same name becomes <code>f6_parser___advance</code>. A package prefix ends in
+<code>__</code>, which distinguishes the package’s public names from the entry’s static
+names. Always use the source name in <span class="x2c-wordmark">x2c</span> code. The generated names are
+compiler details, and <code>--dump-definitions</code> shows the source name.</p>
+<p>A static type adopted as a class keeps its short name as its Var tag and
+descriptor name. Two files in one unit therefore cannot adopt classes under
+the same short name. Compile-time declarations, including <code>static macro</code>,
+<code>static protocol</code>, and <code>meta</code> functions, still apply throughout the unit.
+Macro free names follow <a href="#hygiene-and-generated-names">hygiene</a>.</p>
+<p>If two files yield the same prefix, the driver reports an error at the block.
+This happens with <code>a_b.x</code> and <code>a/b.x</code> or with a member named like its entry.</p>
+<p>Within one C namespace, a <code>static</code> object, function, typedef, or tag cannot
+share a name with a <code>module</code> declaration. The module name must mean the same
+thing in every file. Whichever declaration comes second causes a parse error.
+The parser also reports an error at the second adoption if two files adopt a
+class under the same short name.</p>
+<p>A file-scope typedef named <code>module</code> keeps that word an identifier.</p>
 <p>A quoted include of a file beside the member includes that file, in
 collection and in the generated C. Any other include resolves as it
 would at the block’s position in the entry.</p>
@@ -500,9 +507,9 @@ initialized ones such as <code>int count = 0;</code>, stay at file scope and <co
 runs. Adding a shebang line turns a program into a script.</li>
 <li><strong>Without <code>main</code></strong>, its top-level statements run in order as the program.</li>
 </ul>
-<p>A script unit that defines <code>main</code> and also has a top-level statement, such
-as an expression, control flow, a <code>with</code> statement, or a statement macro, is
-an error.</p>
+<p>If a script defines <code>main</code>, it cannot also contain a top-level statement.
+This includes expressions, control flow, <code>with</code> statements, and statement
+macros.</p>
 <p>In the second form these top-level forms stay at file scope:</p>
 <ul>
 <li>preprocessor lines, <code>import</code>, and protocol declarations and adoptions;</li>
@@ -516,15 +523,15 @@ assertions;</li>
 <li>function definitions, including expression-bodied ones, and prototypes,
 meaning declarations that end with a parameter list.</li>
 </ul>
-<p>Every other top-level form is a statement, including declarations with an
-initializer or none, such as <code>int total = 0;</code> or <code>Point p;</code>. The statements,
-in source order, become the body of a function that the generated <code>main</code>
-calls with <code>argc</code>, <code>argv</code>, and <code>args</code>, a <code>List</code> of the argument <code>String</code>s
-after <code>argv[0]</code>. Statements can call the script’s functions wherever they
-are defined, and those functions can call one another. The declarations
-among the statements are locals of that body, so functions cannot refer to
-them. Lambdas capture them as usual. Write <code>static</code> for a variable that
-functions share.</p>
+<p>The compiler treats every other top-level form as a statement. This includes
+declarations with or without an initializer, such as <code>int total = 0;</code> and
+<code>Point p;</code>. In source order, these statements form the body of a function.
+The generated <code>main</code> calls it with <code>argc</code>, <code>argv</code>, and <code>args</code>. The last
+argument is a <code>List</code> of the argument <code>String</code>s after <code>argv[0]</code>.</p>
+<p>Statements can call functions defined anywhere in the script. Those functions
+can call one another, but they cannot refer to variables local to the script
+body. Lambdas can capture those locals as usual. Use <code>static</code> for a variable
+that functions share.</p>
 <p>A script exits with status 0 when it reaches the end of its statements. An
 explicit <code>return</code> sets the exit status. For an uncaught <code>&lt;cmd-fail&gt;</code>, the script
 prints the command and its status on standard error and exits with that status.
@@ -673,15 +680,16 @@ default <code>Var</code> tag is the compact <code>Symbol</code> for the lowercas
 <code>$var.tag(Vec)</code> yields that tag. A package’s own sources write all of these
 bare and let the compiler add the prefix. Only a <code>Symbol</code>
 literal, a global interned identity, is written out in full.</p>
-<p>A package may publish a method on a type it does not define, such as
-<code>Var.json</code>, or on a type its own vendored header defines. Imported methods
-take part in <a href="#dot-call-lookup">dot-call lookup</a>. The receiverless form
-<code>Type.member(...)</code> and protocol punctuation resolve through the same imported
-names, so a package that adopts one of its own protocols for a foreign type
-gives the consumer that operator. One imported match is callable. More than
-one is an error at the call, with the packages listed by name; imports that
-are never called do not conflict. An alias-qualified function call such as
-<code>json.Var_json(value)</code> selects one package explicitly.</p>
+<p>A package can publish a method on a type defined elsewhere, as in <code>Var.json</code>,
+or on a type defined in a header the package supplies. Imported methods
+participate in <a href="#dot-call-lookup">dot-call lookup</a>. The compiler searches the
+same imported names for receiverless calls such as <code>Type.member(...)</code> and for
+protocol operators. If a package adopts one of its protocols for a foreign
+type, consumers can use that operator on the type.</p>
+<p>A call can use a single imported match. If several packages match, the
+compiler lists them in an error at the call. Unused imports do not conflict.
+To select a package explicitly, qualify the function call with its alias, as
+in <code>json.Var_json(value)</code>.</p>
 <p>A package’s own sources are <code>&lt;dir&gt;/src/**</code> and the single-file
 <code>&lt;dir&gt;/&lt;name&gt;.x</code>. Other files in the package directory, including its tests
 and examples, are ordinary consumers that reach it through <code>import</code>.</p>
@@ -721,16 +729,16 @@ features for new <span class="x2c-wordmark">x2c</span> code. C macro expansion i
 bridge for existing C, enabled with <code>--cpp</code>; it is off by default. A macro
 left to the C compiler stays text, which does not follow renamed or
 file-private bindings. See <a href="#preprocessing">Preprocessing</a>.</p>
-<p>Member access uses <code>.</code> wherever <span class="x2c-wordmark">x2c</span> parsed the struct, whether the receiver is
-a value or a pointer, and whether the declaration came from <span class="x2c-wordmark">x2c</span> source or from
-a C header <span class="x2c-wordmark">x2c</span> reads. <code>-&gt;</code> remains accepted. It is required in two places.
-One is a pointer to a struct whose layout <span class="x2c-wordmark">x2c</span> does not read, such as one from
-a system header or an unresolved third-party header. The other is the body
-of a macro that <span class="x2c-wordmark">x2c</span> leaves to the C compiler. A member of an anonymous union
-or struct belongs to its enclosing
-aggregate, and <code>.</code> reaches it through a pointer like any other member. <code>.</code>
-reaches through one pointer level, so a pointer to a pointer typedef keeps
-<code>(*pointer).field</code>.</p>
+<p>When <span class="x2c-wordmark">x2c</span> has parsed a struct definition, you can use <code>.</code> on either a value or
+a pointer. The definition can come from <span class="x2c-wordmark">x2c</span> source or a C header that <span class="x2c-wordmark">x2c</span>
+reads. A member of an anonymous union or struct belongs to its enclosing
+aggregate. You can access it through a pointer with <code>.</code> like any other
+member. The operator follows one pointer level, so for a pointer to a pointer
+typedef, write <code>(*pointer).field</code>.</p>
+<p>You can still use <code>-&gt;</code> for pointers. Two cases require it. Use <code>-&gt;</code> for a
+pointer to a struct whose layout <span class="x2c-wordmark">x2c</span> has not read, as can happen with a
+system header or an unresolved third-party header. Also use it in the body of
+a macro that <span class="x2c-wordmark">x2c</span> leaves to the C compiler.</p>
 <h3 id="methods-and-self"><a class="header" href="#methods-and-self">Methods and <code>Self</code></a></h3>
 <p><span class="x2c-wordmark">x2c</span> also recognizes method-style calls such as <code>list.len()</code>. The namespaced
 function is selected from the static receiver type. When that function
@@ -793,12 +801,13 @@ the ordinary rules for <code>return</code> in a <code>void</code> function. Use 
 a function needs declarations, several statements, or a comment inside the
 body.</p>
 <h3 id="statement-expressions"><a class="header" href="#statement-expressions">Statement expressions</a></h3>
-<p><span class="x2c-wordmark">x2c</span> accepts the GNU statement expression, which generated C already requires
-a GNU-compatible compiler to compile. <code>(</code> followed by <code>{</code> begins one when a
-<code>;</code> stands at the top level of the braces, outside any nested parentheses,
-brackets, or braces; otherwise the brace keeps its meaning as a braced
-initializer or a Map literal, so <code>({})</code>, <code>({1})</code>, and <code>({a: 1})</code> are
-unchanged:</p>
+<p><span class="x2c-wordmark">x2c</span> accepts GNU statement expressions. Compiling the generated C already
+requires a GNU-compatible compiler.</p>
+<p>When <code>(</code> precedes <code>{</code>, the parser looks for a <code>;</code> at the top level inside the
+braces. A semicolon inside nested parentheses, brackets, or braces does not
+count. A top-level semicolon marks a statement expression. Otherwise the
+braces still denote a braced initializer or Map literal, as in <code>({})</code>,
+<code>({1})</code>, and <code>({a: 1})</code>.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> area </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> ({ </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> width </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 6</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">; width </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">*</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 7</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">; });</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">  String</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> name </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> ({ </span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">String</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> first </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "Ada"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">; first </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">+</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> " Lovelace"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">; });</span>
@@ -897,13 +906,14 @@ value, and <code>Func.apply</code> pairs those values into the Map; native and L
 callers pass <code>key, value</code> pairs the same way. A key without a value raises
 <code>&lt;bad-arity&gt;</code>. Generated C receives the fixed parameters followed by one
 ordinary <code>Map</code>.</p>
-<p>The packed Map is a fresh mutable Map owned by the <code>Scope</code> active at the call,
-as a <code>{...}</code> literal written in that argument position would be. It outlives
-the callee’s return and is freed when that Scope ends, so the callee may
-read, change, or return it, and a change never reaches a spliced Map. Entry
-values are shared, not copied. A call allocates its Map even for an empty
-tail; repeated calls in a long-lived Scope accumulate one Map each until an
-<code>auto</code> block or <code>Scope.close</code> ends their region.</p>
+<p>Each call allocates a fresh mutable Map in the <code>Scope</code> active at the call,
+just as a <code>{...}</code> literal in that argument position would. The Map survives
+the return and is freed when that Scope ends. The callee can read, change, or
+return the Map. Changes to its entries leave the spliced Maps intact,
+although the Maps share the values in those entries.</p>
+<p>Even a call with no trailing arguments allocates a Map. Repeated calls in a
+long-lived Scope accumulate one Map per call until an <code>auto</code> block or
+<code>Scope.close</code> ends the region.</p>
 <h3 id="reference-parameters"><a class="header" href="#reference-parameters">Reference parameters</a></h3>
 <p>A function parameter declared <code>T &amp;name</code> aliases an addressable <code>T</code> supplied by
 the caller. The parameter name is an ordinary <code>T</code> lvalue inside the function,
@@ -938,15 +948,17 @@ writing its object:</p>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value;</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p>A direct test is the parameter itself, its negation, or its comparison with
-<code>NULL</code> or <code>0</code>. A condition joins direct tests with <code>!</code>, <code>&amp;&amp;</code>, <code>||</code>, and
-parentheses. It proves each parameter whose test its outcome requires: a true
-<code>&amp;&amp;</code> requires both operands’ tests, and a false <code>||</code> requires both operands’
-tests. Other outcomes prove nothing, because either operand alone can decide
-them.</p>
-<p>A condition proves its parameters nonnull in the matching arm of an <code>if</code> or
-<code>?:</code>, after an <code>if</code> whose other arm returns or raises, and in the right operand
-of <code>&amp;&amp;</code> or <code>||</code> when it is the left operand:</p>
+<p>To test a parameter directly, use the parameter itself, negate it, or compare
+it with <code>NULL</code> or <code>0</code>. You can combine tests with <code>!</code>, <code>&amp;&amp;</code>, <code>||</code>, and
+parentheses.</p>
+<p>The compiler infers only what the outcome of the condition requires. If <code>&amp;&amp;</code>
+is true, both operands are true. If <code>||</code> is false, both operands are false.
+Neither of the other outcomes proves a parameter nonnull because either
+operand alone can decide the result.</p>
+<p>When a condition proves a parameter nonnull, you can use its value in the
+corresponding arm of an <code>if</code> or <code>?:</code>. The proof also holds after an <code>if</code> if
+the other arm returns or raises. In <code>&amp;&amp;</code> and <code>||</code>, a test on the left can
+establish that a parameter is nonnull whenever the right operand runs.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">static</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> positive</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> &amp;?</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">value) </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">=&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">&amp;&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">&gt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">static</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> is_unset_or_zero</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> &amp;?</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">value) </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">=&gt;</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> !</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">||</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">==</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">static</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> read_or</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> &amp;?</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">value, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> fallback) </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">=&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">?</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">:</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> fallback;</span>
@@ -990,14 +1002,14 @@ receiver expression occurs once. Pointer and value fields follow the ordinary
 rules for <code>.</code> or <code>-&gt;</code>, addressability, qualifiers, conversions, and null
 values. Delegation emits the field access and direct call; it adds no wrapper,
 temporary, runtime check, symbol, or dispatch table.</p>
-<p>Ordinary <a href="#dot-call-lookup">dot-call lookup</a> runs first. Delegate fields are
-searched only if those lookups fail, and a member
-<a href="../library/modules/rewrite.html">rewrite rule</a> that a program registers for the
-receiver’s own type is tried before them. The search runs only when the
-receiver’s aggregate declares a delegate field. It visits marked
-fields in source order to produce consistent diagnostics. One resolving path
-is used; two or more are an ambiguity error, regardless of field order. An
-explicit outer method therefore resolves an otherwise ambiguous pair.</p>
+<p>The compiler first tries ordinary <a href="#dot-call-lookup">dot-call lookup</a> and any
+member <a href="../library/modules/rewrite.html">rewrite rule</a> registered for the
+receiver’s own type. Only if those fail does it search the aggregate’s
+delegate fields.</p>
+<p>The compiler visits marked fields in source order for consistent diagnostics.
+Exactly one path must resolve the call. If two or more paths resolve it, the
+call is ambiguous regardless of field order. To resolve the ambiguity, define
+an explicit method on the outer type.</p>
 <p>Delegate fields may chain without a numeric depth limit. Lookup tracks the
 aggregate types on the current field path. A cycle is reported only when lookup
 needs that path and finds no valid candidate. One valid path is used even if
@@ -1058,17 +1070,17 @@ emitted with the aggregate definition. The native compiler rejects a false or
 nonconstant assertion. Translation and source analysis alone do not perform
 that check.</p>
 <h3 id="type-of-an-operand"><a class="header" href="#type-of-an-operand">Type of an operand</a></h3>
-<p><code>typeof (operand)</code>, C23’s spelling, and GNU C’s <code>__typeof__</code> and <code>__typeof</code>
-name a type by an operand in any position that takes a type specifier, as a
-GNU macro body such as <code>({ __typeof__(a) _a = (a); ... })</code> uses them. A type
-operand names that type, and an expression operand <span class="x2c-wordmark">x2c</span> types names the
-expression’s type, so <code>typeof(name) copy = name;</code> declares <code>copy</code> with the
-type of <code>name</code>. An operand that only C can type, such as a system header’s
-macro, gives a type <span class="x2c-wordmark">x2c</span> does not resolve; the generated C spells it
-<code>__typeof__(operand)</code>, and C types it. <code>typeof_unqual</code> names the same type
-without its qualifiers. In a macro body, an operand that holds a hole is
-typed where the macro expands, so <code>typeof($value) copy = $value;</code> declares
-<code>copy</code> with the argument’s type and <code>copy.method()</code> resolves.</p>
+<p>Wherever a type specifier is allowed, you can use C23’s <code>typeof (operand)</code> or
+GNU C’s <code>__typeof__</code> and <code>__typeof</code>. A typical GNU macro body uses this
+syntax in <code>({ __typeof__(a) _a = (a); ... })</code>.</p>
+<p>A type operand names the type itself. For an expression, <span class="x2c-wordmark">x2c</span> uses the
+expression’s type if it can determine it. For example, <code>typeof(name) copy = name;</code> declares <code>copy</code> with the type of <code>name</code>. If only the C compiler can
+determine the type, as with some system header macros, <span class="x2c-wordmark">x2c</span> emits
+<code>__typeof__(operand)</code> and leaves the type unresolved. Use <code>typeof_unqual</code> for
+the same type without qualifiers.</p>
+<p>If the operand contains a macro hole, the compiler determines its type where
+the macro expands. Thus <code>typeof($value) copy = $value;</code> gives <code>copy</code> the
+argument’s type, so the compiler can resolve <code>copy.method()</code>.</p>
 <h3 id="alignment-atomic-and-complex-types"><a class="header" href="#alignment-atomic-and-complex-types">Alignment, atomic, and complex types</a></h3>
 <p>C11’s alignment specifier, <code>_Alignas(constant)</code> or <code>_Alignas(type)</code>, is a
 declaration specifier. Write it with the storage class, before the type.
@@ -1238,16 +1250,19 @@ interface gives the same result. A byte-identical repeat has no effect, and
 a conflicting declaration is an error at its location. A fully public native
 adoption emits its aliases in the header; a local one keeps them in the
 participant’s C file.</p>
-<p>Participation must be declared; conversion names and matching typedefs do not
-imply it. The compiler then determines the adoption’s visibility. An adoption
-resolves in the unit that contains it, so the protocol, participant, required
-converters, native targets, and constraining participant members must be
-visible there. A unit that includes it reuses that conformance from the
-declaring unit’s interface; members visible only to the including unit do not
-change it. When no current interface exists, collection resolves the adoption
-from the declaring unit’s own declarations, so the result does not depend on
-build order. A declaring unit that imports a package records no conformance. A
-unit that includes it resolves those adoptions from its own visible
+<p>Declare participation explicitly. The compiler cannot infer it from
+conversion names or matching typedefs.</p>
+<p>The compiler determines an adoption’s visibility and resolves it in the
+declaring unit. That unit must have access to the protocol, participant,
+required converters, native targets, and any participant members that
+constrain the adoption.</p>
+<p>An including unit normally reuses the conformance recorded in the declaring
+unit’s interface. Members visible only in the including unit have no effect.
+If the interface is missing or out of date, the compiler resolves the
+adoption from the declaring unit’s own declarations. Build order therefore
+makes no difference.</p>
+<p>If the declaring unit imports a package, it records no conformance. In that
+case, each including unit resolves the adoptions from its own visible
 declarations.</p>
 <p>A typedef descendant with no exact adoption may use the nearest visible
 ancestor’s resolved conformance. It reuses the ancestor’s methods, associated
@@ -1316,15 +1331,15 @@ default applies only when no declared member constrains the name.</p>
 the generated thunk converts each exactly once. Direct calls keep the
 participant’s static signature.</p>
 <h3 id="dot-call-lookup"><a class="header" href="#dot-call-lookup">Dot-call lookup</a></h3>
-<p>A dot call visits the receiver’s static type, then each typedef parent. At
-each type it tries the type’s ordinary method, then a method an imported
-package adds to that type, then the member that the type’s protocol
-conformance selects. When the nearest adopted conformance, exact or
-inherited, resolves the member as anything other than <code>implemented</code>, the
-conformance’s member is used, and the type’s own method with that name is
-not. When that conformance is inherited from an ancestor, a call that the
-type’s own method would otherwise handle is an error: adopt the protocol for
-that type so its own method is selected.</p>
+<p>For a dot call, the compiler searches the receiver’s static type and then
+each typedef parent. At each type, it tries the type’s own method, then a
+method added by an imported package, then the member selected by protocol
+conformance.</p>
+<p>The nearest adopted conformance may be exact or inherited. If it resolves the
+member as anything other than <code>implemented</code>, its selection takes precedence
+over the type’s own method. If the conformance is inherited and the type’s
+own method would otherwise handle the call, the compiler reports an error.
+Adopt the protocol explicitly for that type to select its own method.</p>
 <h3 id="conversions-required-by-adapters"><a class="header" href="#conversions-required-by-adapters">Conversions required by adapters</a></h3>
 <p>The selected methods determine which conversions an adoption needs. The
 compiler generates adapters for those methods and requires only the
@@ -1391,35 +1406,38 @@ splices macro syntax; <code>@</code> and <code>@=</code> are not arithmetic oper
 participant that implements the operator; <code>images - MEAN</code> with
 <code>#define MEAN 0.1307</code> is a compile-time type error in default mode. Cast the
 macro, <code>(double) MEAN</code>, or bind its value to a typed local.</p>
-<p>A protocol may declare <code>void Self.discard(Self)</code>, which its participant
-implements as <code>void T.discard(T)</code>. The compiler calls it on
-an unnamed temporary it made for one operator, such as the product in
-<code>a * b + c</code> or the converted <code>2.0</code> in <code>2.0 * x</code>, immediately after the
-operator that consumes the temporary returns. A value bound to a name is
-never discarded. A handle type whose values own native storage uses this to
-release each intermediate of a long operator chain before the enclosing
-scope ends; a value type needs no such member.</p>
+<p>A protocol can declare <code>void Self.discard(Self)</code>. The participant implements
+it as <code>void T.discard(T)</code>.</p>
+<p>Consider the product in <code>a * b + c</code> or the converted <code>2.0</code> in <code>2.0 * x</code>. Each
+is an unnamed temporary the compiler creates for an operator. As soon as the
+operator that consumes the temporary returns, the compiler calls the discard
+method on the temporary. It never discards a value bound to a name.</p>
+<p>A handle type that owns native storage can use this method to release each
+intermediate result in a long operator chain before the enclosing scope ends.
+A value type needs no such method.</p>
 <p>A method or function returning a scalar or <code>void</code> also discards such arguments
 after the call. An ordinary call returning a pointer or aggregate may borrow
 its input, return an interior pointer, or contain a borrowed handle. Unless
 the callee is a known fresh operator or numeric converter, its temporary
 arguments remain alive in their enclosing scope. A temporary argument does not
 make the call’s result fresh.</p>
-<p>An implemented or native member is eligible. An ordinary base default is also
-eligible because it is an inherited member reached through a total view. An
-empty <code>Var</code> descriptor slot is not a resolved static member. If no eligible
-member exists, valid native C behavior still applies; otherwise the compiler
-reports the ordinary operator error. When exactly one operand of a binary
-operator is a struct or union participant with the member, or a handle typedef
-pointing at one, the other operand converts to that type through its declared
-converter, so <code>meters + 2.0</code> and <code>10.0 - meters</code> resolve when <code>double.meters</code>
-exists. A member whose operand parameter is not the participant, such as <code>long</code>
-in <code>T T.add(T, long)</code>, takes the other operand as an ordinary argument, as a
-direct update does. Scalar pointers and numeric participants keep native C
-behavior for a mixed operand, so <code>text + 1</code> remains pointer arithmetic. The
-runtime uses the same rows itself: <code>String.add</code> implements <code>add</code> for
-<code>protocol Var(String)</code>, so <code>String</code> <code>+</code> and <code>+=</code> are ordinary resolved
-punctuation.</p>
+<p>An implemented or native member can implement an operator. An ordinary base
+default also qualifies because the participant inherits it through a total
+view. An empty <code>Var</code> descriptor slot supplies no static member. If no member
+qualifies, the compiler uses native C behavior where valid and reports the
+ordinary operator error elsewhere.</p>
+<p>Suppose exactly one operand of a binary operator is a struct or union
+participant with that member, or a handle typedef pointing to one. The
+compiler converts the other operand to the participant type using its
+declared converter. For example, <code>double.meters</code> permits both <code>meters + 2.0</code>
+and <code>10.0 - meters</code>. If the member takes a different operand type, such as
+<code>long</code> in <code>T T.add(T, long)</code>, the compiler treats the other operand as an
+ordinary argument, just as for a direct update.</p>
+<p>Scalar pointers and numeric participants retain native C behavior for mixed
+operands. For example, <code>text + 1</code> is still pointer arithmetic.</p>
+<p>The same rules apply in the runtime. For <code>protocol Var(String)</code>, <code>String.add</code>
+implements <code>add</code>. The compiler therefore resolves <code>String</code> <code>+</code> and <code>+=</code> like
+other protocol operators.</p>
 <p>Logical operators preserve C short-circuit evaluation: each operand’s <code>truth</code>
 method runs only when C would evaluate that operand. Indexed compound and
 postfix operations evaluate the receiver, key, and value once, then call the
@@ -1463,19 +1481,19 @@ with <code>$hole</code> markers:</p>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p>Global definitions are top-level items. A compound statement may instead
-contain a local definition whose name has no <code>$</code>. Both forms emit no runtime
-declaration. <code>macro</code> is a contextual introducer only when the surrounding
-grammar accepts a definition and a result kind and macro name follow it. It
-remains legal as an ordinary typedef, variable, parameter, field, or function
-name everywhere else. A braced definition places <code>{ ... }</code> directly after the
-signature. An expression definition places <code>=&gt; expression;</code> after it,
-including the trailing semicolon. A <code>Stmt</code> macro may also use the expression
-form; its body is then one statement. That statement is an invocation of a
-<code>Stmt</code> macro or a statement decorator, such as <code>=&gt; $other(args);</code>, or else
-the expression statement <code>expression;</code>. When that expression is a <code>meta</code>
-call, the call may return a statement, as described under
-<a href="#macro-visible-syntax">Macro-visible syntax</a>.</p>
+<p>Define a global macro at the top level. Inside a compound statement, you can
+define a local macro whose name contains no <code>$</code>. Neither form emits a runtime
+declaration.</p>
+<p>The compiler treats <code>macro</code> as a keyword only where the grammar permits a
+definition and a result kind and macro name follow. Elsewhere you can use it
+as a typedef, variable, parameter, field, or function name.</p>
+<p>After the signature, write either a braced body <code>{ ... }</code> or an expression
+body <code>=&gt; expression;</code>. The expression form requires the trailing semicolon.</p>
+<p>For a <code>Stmt</code> macro, the expression form supplies a single statement. You can
+invoke a <code>Stmt</code> macro or statement decorator, as in <code>=&gt; $other(args);</code>, or
+supply an expression statement <code>expression;</code>. If the expression is a <code>meta</code>
+call, it can return a statement. See <a href="#macro-visible-syntax">Macro-visible
+syntax</a>.</p>
 <p>Here <code>guarded</code> returns an <code>if</code> statement, which an expression position
 would reject:</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "meta.x"</span>
@@ -1529,14 +1547,15 @@ it for following source. Reserved C keywords and <code>defer</code> cannot be lo
 macro names. The contextual words above can be local macro names; <code>with</code>
 remains unavailable as a local macro name because it introduces
 <a href="#temporary-assignments-with-with">temporary assignments</a>.</p>
-<p>A bare <code>name(...)</code> selects the innermost local macro before a file-local
-<code>keyword</code> alias or an ordinary call or typedef-style cast. A bare <code>name</code>
-without parentheses remains an ordinary identifier. <code>(name)(arguments)</code> is an
-explicit ordinary call, while <code>$name(arguments)</code> selects only a global macro
-or a <code>meta</code> function. A local and global definition may therefore share a name
-without ambiguity. A local decorator with no explicit parameters follows the
-<a href="#keyword-aliases"><code>keyword</code> alias</a> spelling instead: <code>name TARGET</code>, with no
-parentheses, so <code>name() { ... }</code> reads <code>()</code> as its target.</p>
+<p>For <code>name(...)</code>, the compiler looks for the innermost local macro before
+considering a file-local <code>keyword</code> alias, an ordinary call, or a
+typedef-style cast. A bare <code>name</code> without parentheses remains an ordinary
+identifier. To force an ordinary call, write <code>(name)(arguments)</code>. To select a
+global macro or a <code>meta</code> function, write <code>$name(arguments)</code>. A local and a
+global definition can therefore share a name.</p>
+<p>A local decorator with no explicit parameters uses the <a href="#keyword-aliases"><code>keyword</code>
+alias</a> syntax. Write <code>name TARGET</code> without parentheses. In
+<code>name() { ... }</code>, the parser takes <code>()</code> as the target.</p>
 <p>A local definition follows the <a href="#hygiene-and-generated-names">hygiene</a> rules
 of every macro. <code>scale</code> above reads the parameter of <code>scaled_sum</code>, where the
 expansion lands.</p>
@@ -1548,11 +1567,10 @@ rejected. Their invocation positions are outside that lifetime. A
 macro-generated local definition is published at block position with the same
 visibility and shadowing behavior as a direct one.</p>
 <h3 id="holes-and-sequences"><a class="header" href="#holes-and-sequences">Holes and sequences</a></h3>
-<p>A hole binds parsed syntax, not source tokens. Its kind is normally inferred
-from every position where it appears in the body: an operand needs an
-expression, a cast needs a type, and a declarator needs a name. If those uses
-do not imply exactly one kind, the definition must annotate it in the
-invocation pattern.</p>
+<p>A hole binds parsed syntax, not individual source tokens. The compiler infers
+its kind from all its uses in the body. An operand requires an expression, a
+cast requires a type, and a declarator requires a name. If the uses do not
+identify exactly one kind, specify the kind in the invocation pattern.</p>
 <p>Hole kinds, result kinds, and decorator targets are one vocabulary of
 syntactic categories. Each name below selects the same category wherever it
 appears, spellings match without regard to case, and <code>Expression</code> and
@@ -1650,13 +1668,13 @@ type, and every expansion produces separately typed declarations and
 definitions. There is no runtime type argument, erased element representation,
 or parameterized type spelling such as <code>Box&lt;T&gt;</code>. A macro generates named
 concrete families such as <code>IntValue</code> and <code>DoubleValue</code>.</p>
-<p>During shallow symbol collection, every file-scope <code>Unit</code> macro must expand.
-Collection applies preceding top-level definitions before expanding that
-producer. Its result is retained for the full parse, which binds the
-retained function bodies without running the producer again. Static generated
-declarations stay in their owner; public declarations and protocol rows reach
-includers. A public function definition can follow its prototype inside the
-same expansion.</p>
+<p>During shallow symbol collection, the compiler expands every file-scope
+<code>Unit</code> macro after applying the preceding top-level definitions. It saves the
+expansion for the full parse, when it binds the function bodies without
+running the macro again.</p>
+<p>Generated static declarations stay with their original owner. Including units
+receive the public declarations and protocol rows. A single expansion can
+contain both a public function prototype and its subsequent definition.</p>
 <p>A local <code>Unit</code> macro must expand during collection if it contains protocol or
 adoption rows. Other local <code>Unit</code> macros are tried. A failed attempt contributes
 nothing, and the full parse reports its errors at the invocation.</p>
@@ -1670,11 +1688,10 @@ the functions visible to later code. Collection discards private declarations
 with generated bodies,
 so a private converter needed only within the defining unit can be generated
 before the adoption.</p>
-<p><code>@name</code> is a sequence hole. It captures zero or more arguments of one
-element kind, must be the final argument, and <code>@name</code> in the body is the
-splice point. One exception: a final <code>Entry @rows</code> hole may follow it. The
-sequence then takes the arguments before the first <code>key: value</code> row, and
-the <code>Entry</code> hole takes the rows:</p>
+<p>A sequence hole <code>@name</code> captures zero or more arguments of the same kind. In
+the body, write <code>@name</code> where you want to splice those arguments.</p>
+<p>The sequence hole must come last unless a final <code>Entry @rows</code> hole follows
+it. In that case the sequence captures the arguments before the first <code>key: value</code> row. The <code>Entry</code> hole captures the rows.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "x2c.x"</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> scaled</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> a</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> b</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Map</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> @</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF">options</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">=&gt;</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">  (a </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">+</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> b) </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">*</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> options.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">getdefault</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">scale</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">).</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">integer</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span>
@@ -1775,16 +1792,16 @@ the rows when the template is expanded.</p>
 </tbody>
 </table>
 </div>
-<p>The result kind is required between <code>macro</code> and the <code>$</code> name. An arrow body
-requires <code>Expression</code> or <code>Stmt</code>. An anonymous macro’s arrow body omits that
-statement’s final <code>;</code>, as in <code>macro Stmt(Expr $v) =&gt; $again() $hit($v)</code>.
-Braced bodies require <code>Stmt</code>, <code>Field</code>, <code>Entry</code>, <code>Enumerator</code>, <code>Unit</code>, or
-<code>Declaration</code>. Inside a compound statement, a <code>Stmt</code> macro may produce zero or
-more block items. Where the grammar requires one statement, such as an <code>if</code>,
-<code>else</code>, or loop body, the expansion must contain exactly one statement. An
-explicit <code>{ ... }</code> or <code>do { ... } while (0)</code> in the production satisfies that
-requirement; the compiler does not add braces. The invocation must occur in
-the matching position:</p>
+<p>Write the result kind between <code>macro</code> and the <code>$</code> name. For an arrow body,
+use <code>Expression</code> or <code>Stmt</code>. In an anonymous macro, omit the final <code>;</code> of the
+statement in an arrow body, as in <code>macro Stmt(Expr $v) =&gt; $again() $hit($v)</code>.
+A braced body requires <code>Stmt</code>, <code>Field</code>, <code>Entry</code>, <code>Enumerator</code>, <code>Unit</code>, or
+<code>Declaration</code>.</p>
+<p>Invoke the macro in a position that accepts its result. Inside a compound
+statement, a <code>Stmt</code> macro can produce zero or more block items. An <code>if</code>,
+<code>else</code>, or loop body requires exactly one statement. To group several
+statements there, supply an explicit <code>{ ... }</code> or <code>do { ... } while (0)</code> in
+the expansion. The compiler does not add braces.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "meta.x"</span>
 </span><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">meta</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> static</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> List</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> swap_type</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">TypeInfo</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> type</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">=&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> type.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">assoc</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">type</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
 </span><span class="line">
@@ -1899,11 +1916,11 @@ decorator appears where one statement is required, its production must
 likewise yield exactly one statement. A compound statement may contain the
 captured target plus any additional block items without requiring braces at
 the invocation.</p>
-<p>A <code>Stmt</code> decorator standing before a file-scope function definition decorates
-that function’s body. The body is parsed as usual, and the decorator’s
-production replaces it. The same function is then rebuilt around the result.
-Therefore parameters resolve inside the produced items, and a <code>return</code> from
-within the body runs the decorator’s deferred cleanup before leaving:</p>
+<p>A <code>Stmt</code> decorator before a file-scope function definition applies to the
+function body. The compiler parses the body as usual, applies the decorator,
+and uses the result as the new body of the same function. The generated
+statements can refer to the parameters. A <code>return</code> in the body runs the
+decorator’s deferred cleanup before leaving.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "x2c.x"</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">auto</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> static</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> total</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">List</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> values</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> bias</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> sum </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> bias;</span>
@@ -1914,11 +1931,10 @@ within the body runs the decorator’s deferred cleanup before leaving:</p>
 
 <p>An expression body works the same way. A decorator written this way before a
 declaration that is not a function definition is rejected.</p>
-<p>Block items the production places <em>after</em> the captured target are ordinary
-statements, so a body that returns or that a cause transfers out of never
-reaches them. A decorator with work to do once the body is finished puts that
-work in a <code>defer</code> written before the target; <code>$scope</code>, <code>$lock</code>, and <code>$time</code>
-are all written this way.</p>
+<p>Statements that a decorator places <em>after</em> the captured target run only if
+control reaches them. A <code>return</code> or an error transfer out of the body skips
+them. To run cleanup on exit, place a <code>defer</code> before the target, as <code>$scope</code>,
+<code>$lock</code>, and <code>$time</code> do.</p>
 <p>An <code>Expr</code> decorator has an arrow-expression body and is parsed as a prefix
 unary form. Its target is the following C cast expression, including primary
 and postfix expressions, unary expressions, and casts. It therefore binds
@@ -2009,13 +2025,13 @@ result positions.
 <code>Decorator</code> aliases retain their captured <code>Expr</code>, <code>Function</code>, <code>Stmt</code>,
 <code>Field</code>, <code>Unit</code>, <code>NamedType</code>, or <code>Macro</code> target. An invocation in the wrong
 position receives the same result or target diagnostic as its direct spelling.</p>
-<p>Aliases do not globally reserve their identifiers. A macro or a decorator with
-explicit arguments is recognized only when the next significant token is <code>(</code>.
-The same spelling remains available as a type, declaration, field, label, or
-function name, but a direct call or typedef-style cast has the invocation shape
-and is claimed by the alias. A zero-explicit-argument decorator has no
-parenthesized delimiter. Therefore its spelling is claimed at each parser
-position that fits its target kind:</p>
+<p>An alias does not reserve its name globally. You can still use the name for a
+type, declaration, field, label, or function.</p>
+<p>For a macro or a decorator with explicit arguments, the parser recognizes the
+alias only if the next significant token is <code>(</code>. This includes what would
+otherwise be a direct call or a typedef-style cast.</p>
+<p>A decorator with no explicit arguments has no parentheses to mark its use.
+The parser treats the name as a decorator wherever its target kind can occur.</p>
 <ul>
 <li>A bare expression decorator can capture a read of a same-named expression.</li>
 <li>A bare block or function decorator can overlap a declaration that begins
@@ -2030,13 +2046,15 @@ an earlier template. Generated <code>List</code>s and strings are not reparsed a
 alias-bearing source.</p>
 <p>An alias adds only a spelling.</p>
 <h3 id="mapping-rows-with-expand"><a class="header" href="#mapping-rows-with-expand">Mapping rows with <code>expand</code></a></h3>
-<p><code>expand</code> decorates its following expression, then returns a decorator that
-captures the following macro. The expression must produce a compile-time
-<code>List</code>. Each non-List item supplies one argument; each List supplies an
-argument row. A List passed as one argument needs an enclosing one-element
-row. Empty input produces no applications; an empty row invokes a
-zero-argument macro. A trailing sequence parameter receives the row’s
-remaining arguments. Incorrect row arity is an error.</p>
+<p><code>expand</code> takes an expression followed by a macro. It decorates the expression
+and returns a decorator that captures the macro. The expression must evaluate
+to a compile-time <code>List</code>.</p>
+<p>If an item is itself a List, its elements supply one row of arguments. Any
+other item supplies a single argument. To pass a List as one argument,
+enclose it in a one-element row. A trailing sequence parameter receives the
+remaining arguments of each row. An incorrect argument count is an error.</p>
+<p>Empty input produces no applications. An empty row invokes a zero-argument
+macro.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> total </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  expand</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> %</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">((</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">2</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 3</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) (</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">4</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 5</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">))</span>
@@ -2188,14 +2206,14 @@ same following target as in source; its target is a statement. The
 arguments of a form recognized this way are read as a call’s arguments:
 expressions, <code>key: value</code> entries, and splices, with a sequence hole taking
 the rest.</p>
-<p>A <code>RECEIVER.NAME(...)</code> call written in <code>$T.NAME</code>’s own template is the
-method <code>T.NAME</code>, so a macro can wrap the method it shadows. The rule
-follows where the call is written, not what is expanding. A target or
-argument passed into <code>$T.NAME</code>, and the template of any other macro that
-its expansion invokes, still use <code>$T.NAME</code>: a template may nest
-<code>$ui.row (...) { $ui.row (...) $body }</code>. Two macros whose templates use
-each other’s method forms therefore recurse until the macro expansion
-depth limit reports it.</p>
+<p>The location of the call determines which definition the compiler uses.
+Inside the template of <code>$T.NAME</code> itself, <code>RECEIVER.NAME(...)</code> calls the
+method <code>T.NAME</code>. This lets the macro wrap the method it shadows.</p>
+<p>Calls in a target or argument passed to <code>$T.NAME</code> still invoke <code>$T.NAME</code>. So
+do calls written in another macro’s template, even if the first macro invokes
+that other macro. For example, a template can nest <code>$ui.row (...) { $ui.row (...) $body }</code>. If two templates use each other’s method forms, they recurse
+until the compiler reports that they have reached the macro expansion depth
+limit.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> &lt;stdio.h&gt;</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">typedef</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> struct</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Meter { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> scale; } Meter;</span>
 </span><span class="line">
@@ -2258,10 +2276,11 @@ source spelling <code>$Ui.row</code>. A method form looks for <code>$T.NAME</cod
 receiver type’s generated name and then under its source name, so the
 package’s macros apply in the package and in every importing file. Method
 forms are recognized only with <code>.</code>.</p>
-<p>At file scope, a method-form decorator stands where a <code>$T.NAME(receiver, ...)</code> application does, before the same targets. A file-scope item is one
-when it begins with a variable, not a type; its postfix chain ends in
-<code>.NAME(ARGUMENTS)</code>; a target follows; and some macro is named <code>$T.NAME</code>.
-Any other item is read as a declaration, as before:</p>
+<p>At file scope, you can put a method-form decorator before the same targets as
+<code>$T.NAME(receiver, ...)</code>. The compiler recognizes this form if the item
+begins with a variable rather than a type, its postfix chain ends in
+<code>.NAME(ARGUMENTS)</code>, a target follows, and a macro named <code>$T.NAME</code> exists.
+Otherwise the compiler reads the item as a declaration.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "x2c.x"</span>
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "meta.x"</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">typedef</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> struct</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> App { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> routes; } App;</span>
@@ -2328,18 +2347,19 @@ binding and that the member has the binding’s source spelling. This also
 recognizes a local that another macro renamed for hygiene. A different
 same-spelled binding or a different member does not match. The case captures
 the original binding syntax.</p>
-<p>A template can call a <code>meta</code> function in a slot and pass it a sequence hole
-written with <code>$name</code>; the function receives the captured items as one <code>List</code>.
-Written <code>@name</code> for a <code>List @rest</code> parameter, the items are separate
-arguments, as <code>$count(@args)</code> passes each captured argument.
-Applying a macro value with one <code>List</code> of syntax as the last argument passes
-that List as the whole trailing sequence, so <code>outer(head, items)</code> and
-<code>outer(head, a, b)</code> build the same code. A <code>List</code> of numbers or Strings, such
-as <code>%(1 2 3)</code>, passes the whole sequence too, and each item becomes its
-literal. A <code>case</code> on a macro value captures what a spliced slot built. The
-capture is bound to the slot’s sequence hole, with one element per statement.
-Each element can then be recognized with a <code>case</code> on the macro that built it.
-The pattern a literal macro value derives is prepared once per process.</p>
+<p>When a template calls a <code>meta</code> function in a slot, write <code>$name</code> to pass the
+captured sequence as one <code>List</code>. Write <code>@name</code> to pass separate arguments to
+a <code>List @rest</code> parameter. For example, <code>$count(@args)</code> passes each captured
+argument separately.</p>
+<p>When applying a macro value, you can supply the entire trailing sequence as
+one final <code>List</code> of syntax. If <code>items</code> contains <code>a</code> and <code>b</code>, then
+<code>outer(head, items)</code> and <code>outer(head, a, b)</code> build the same code. A <code>List</code> of
+numbers or Strings, such as <code>%(1 2 3)</code>, also supplies the entire sequence.
+Each item becomes a literal.</p>
+<p>A <code>case</code> on a macro value captures the result of a spliced slot in the slot’s
+sequence hole, one element per statement. You can then recognize each element
+with a <code>case</code> on the macro that built it. The compiler prepares the pattern
+derived from a literal macro value once per process.</p>
 <p>You can use a pattern derived from a macro wherever a pattern is accepted. In a
 <code>case</code>,
 <code>$($name(P, ...))</code> is the pattern of code <code>$name</code> builds with each argument
@@ -2378,48 +2398,48 @@ captures the expression’s type:</p>
 invocations. One with a nested pattern among its arguments, such as
 <code>case $add(?left, $neg(?right)):</code>, uses the derived pattern.</p>
 <h3 id="quotations"><a class="header" href="#quotations">Quotations</a></h3>
-<p>A quotation is an anonymous macro applied where it is written: <code>$!( expression )</code> for an expression, <code>$!{ items }</code> for statements, and <code>$!Kind{ ... }</code> for
-another category, such as <code>$!Unit{ ... }</code>. Each <code>$name</code> in its body refers to
-the visible local <code>name</code>. Its first use declares a hole, and the hole’s
-position sets its kind. The quotation applies to the locals’ values in that
-order. <code>@name</code> is a sequence. A local declared <code>Type</code>, which <code>lib/meta.x</code>
-declares as a <code>List</code> of type syntax such as <code>%(double)</code>, fills a type hole, so
-<code>$!{ $type value = $initial; }</code> declares <code>value</code> with the type the local
-holds. Type syntax spells C type keywords and <code>*</code> as Symbols and every other
-type name as a String, as in <code>%(unsigned long)</code>, <code>%("String")</code>, and <code>%(* "Point")</code>. A type whose name is a Symbol, such as <code>%(String)</code>, is an error
-where it fills a type. A <code>String</code> local fills an expression hole as a string
-literal and an <code>int</code> local as an integer literal. A <code>$name</code> that matches no
-local is a macro invocation or a <code>meta</code> call, as in a template, so
-<code>@rows($items)</code> splices a <code>meta</code> function’s result where the quotation
-expands.</p>
+<p>A quotation is an anonymous macro applied where you write it. Use <code>$!( expression )</code> for an expression, <code>$!{ items }</code> for statements, and <code>$!Kind{ ... }</code> for another category, as in <code>$!Unit{ ... }</code>.</p>
+<p>Within the quotation, <code>$name</code> refers to a visible local <code>name</code>. Its first
+occurrence declares a hole, and the position determines the kind of hole. The
+quotation takes the locals’ values in order of first use. A sequence uses
+<code>@name</code>.</p>
+<p>A local of type <code>Type</code> fills a type hole. For example, <code>$!{ $type value = $initial; }</code> declares <code>value</code> with the type stored in the local. In
+<code>lib/meta.x</code>, <code>Type</code> is a <code>List</code> of type syntax, such as <code>%(double)</code>. Use
+Symbols for C type keywords and <code>*</code>, and Strings for all other type names.
+Examples include <code>%(unsigned long)</code>, <code>%("String")</code>, and <code>%(* "Point")</code>.
+Supplying a Symbol such as <code>%(String)</code> where the type name requires a String
+is an error.</p>
+<p>In an expression hole, a <code>String</code> local supplies a string literal and an
+<code>int</code> local supplies an integer literal. If no local matches <code>$name</code>, the
+compiler reads a macro invocation or a <code>meta</code> call, as in a template. For
+example, <code>@rows($items)</code> splices a <code>meta</code> function’s result where the
+quotation expands.</p>
 <p>The quotation receives its referenced locals’ values when it is built.
 Straight syntax and sequence splices can be constructed at that point.
 Binding free names and making private names still happen where the code is
 inserted. Construction preserves supplied code and its stage; it does not
 bind or lower those children again.</p>
-<p>A <code>$(expression)</code>, with <code>(</code> directly after <code>$</code>, is a hole whose value
-is an expression of the function that contains the quotation. It means the
-same as a local declared just before the quotation and named with <code>$</code>. The
-function evaluates each such expression once, where the quotation is written,
-in the order the holes are written, before the quotation builds its code.
-Names in the parentheses resolve at the quotation; names the body declares are
-not visible there. The expression’s declared type gives the hole its kind, as a
-local’s type does: a <code>Type</code> fills a type, a <code>String</code>, <code>int</code>, or <code>Symbol</code>
-inserts a literal, and a <code>List</code> inserts its syntax. <code>@(expression)</code> splices a
-<code>List</code>. Each <code>$(...)</code> or <code>@(...)</code> is a separate hole and belongs to the
-innermost quotation, so <code>$($!( ... ))</code> inserts a quotation built first. Inside
-a <code>%(...)</code>, <code>%[...]</code>, <code>%{...}</code>, or <code>%"..."</code> literal in the body, <code>$(...)</code>
-keeps its literal meaning and inserts when the built code runs;
-<code>$($(expression))</code> there inserts a value computed at the quotation. For a
-template Array, <code>%[$(@(items))]</code> splices a sequence computed while the
-quotation is built. It does not add runtime Array splicing. In a List,
-<code>@(expression)</code> retains runtime splicing and does not evaluate during template
-construction. Literal strings such as <code>"$ @"</code>, percent strings such as <code>%"\$ @"</code> or <code>%"$$ @"</code>, and quoted atom escapes such as <code>%(\$ \@)</code> preserve sigils
-as data. After <code>case</code>, <code>$($name(...))</code> is still a macro pattern. These holes
-exist only in quotations; in a named template’s code, <code>$(a, b)</code> is an
-evaluated List in the generated code. In a quotation’s code, <code>${key: value}</code>
-is an evaluated Map in the generated code, not a hole, and a generated List of
-runtime values is written <code>%( $(a) $(b) )</code>. See <a href="../guide/generating-code.html#quoting-code-with-">Quoting
+<p>In a quotation, write <code>$(expression)</code> with no space between <code>$</code> and <code>(</code> to
+take the value of an expression in the enclosing function. This has the same
+effect as declaring a local just before the quotation and referring to it
+with <code>$</code>. The function evaluates these expressions once each, in source
+order, before building the code. Names inside the parentheses resolve where
+you write the quotation. Names declared in its body are out of scope there.</p>
+<p>The expression’s declared type determines the kind of hole. A <code>Type</code> supplies
+a type. A <code>String</code>, <code>int</code>, or <code>Symbol</code> supplies a literal. A <code>List</code> supplies
+syntax. Use <code>@(expression)</code> to splice a <code>List</code>. Each <code>$(...)</code> or <code>@(...)</code> is
+a separate hole in the innermost quotation. For example, <code>$($!( ... ))</code>
+builds the inner quotation first and inserts the result.</p>
+<p>Inside a <code>%(...)</code>, <code>%[...]</code>, <code>%{...}</code>, or <code>%"..."</code> literal in the body,
+<code>$(...)</code> inserts a value when the generated code runs. To compute a value
+while building the quotation, write <code>$($(expression))</code>. In a template Array,
+<code>%[$(@(items))]</code> splices a sequence during construction. Arrays have no
+corresponding runtime splice. In a List, <code>@(expression)</code> still splices at
+runtime.</p>
+<p>Literal strings such as <code>"$ @"</code>, percent strings such as <code>%"\$ @"</code> or <code>%"$$ @"</code>, and quoted atom escapes such as <code>%(\$ \@)</code> preserve sigils as data.
+After <code>case</code>, <code>$($name(...))</code> remains a macro pattern.</p>
+<p>These expression holes are specific to quotations. In a named template, <code>$(a, b)</code> produces an evaluated List in the generated code. In a quotation, <code>${key: value}</code> produces an evaluated Map in the generated code. To generate a List
+of runtime values in a quotation, write <code>%( $(a) $(b) )</code>. See <a href="../guide/generating-code.html#quoting-code-with-">Quoting
 code</a> for an example.</p>
 <p>An inferred <code>Type</code> can contain <code>%(unqual "T")</code>, an unqualified-value
 projection of typedef <code>T</code>. It retains <code>T</code> for method and protocol selection
@@ -2486,19 +2506,16 @@ file-scope declaration with external or no linkage also names its unit’s file
 name and the outermost invocation, so units that include one another can
 expand the same macro. A field keeps its spelling, because C scopes it to its
 aggregate, and an anonymous aggregate is a distinct type in each expansion.</p>
-<p>A literal name that a body passes to a nested macro’s <code>Name</code> hole is also
-the body’s own name. A declaration the nested macro makes from it belongs to
-this expansion, and the body’s other references to that spelling reach it.
-A reference that no such declaration reaches resolves where the expansion
-lands. A local macro or an anonymous macro written inside a body shares the
-body’s names the same way: its literal reference reaches a private
-declaration of the enclosing body.</p>
-<p>A name the body reads without declaring resolves where the expansion lands,
-like any name written there: a caller’s declaration of that spelling
-supplies it, including a local, and a local macro reads the locals around
-it. A name that nothing declares anywhere is left to C, as a native macro
-such as <code>errno</code> is. To read a caller’s binding of a name by design, take the
-name as a <code>Name</code> argument.</p>
+<p>If the body passes a literal name to a nested macro’s <code>Name</code> hole, a
+declaration the nested macro makes with that name belongs to the enclosing
+expansion. Other references in the body to that spelling refer to the
+declaration where it is in scope. A local or anonymous macro defined inside
+the body can likewise refer directly to a private declaration in the
+enclosing body.</p>
+<p>A free name resolves where the expansion lands. It can refer to a caller’s
+local, and a local macro can read surrounding locals. If <span class="x2c-wordmark">x2c</span> finds no
+declaration, it leaves the name to C, as it does for a native macro such as
+<code>errno</code>. To request a caller’s binding explicitly, take a <code>Name</code> argument.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">macro</span><span style="--shiki-light:#A15C00;--shiki-light-font-style:italic;--shiki-dark:#FFB454;--shiki-dark-font-style:italic"> Stmt</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> $</span><span style="--shiki-light:#6F42C1;--shiki-dark:#FF715A">repeat</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#A15C00;--shiki-light-font-style:italic;--shiki-dark:#FFB454;--shiki-dark-font-style:italic">Name</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> $</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF">i</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#A15C00;--shiki-light-font-style:italic;--shiki-dark:#FFB454;--shiki-dark-font-style:italic">Expr</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> $</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF">count</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#A15C00;--shiki-light-font-style:italic;--shiki-dark:#FFB454;--shiki-dark-font-style:italic">Expr</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> $</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF">value</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#A15C00;--shiki-light-font-style:italic;--shiki-dark:#FFB454;--shiki-dark-font-style:italic">Name</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> $</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF">sum</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  for</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> $</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">i </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">; </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">$</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">i </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">&lt;</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> $</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">count; </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">$</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">i</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">++</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">$</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">sum </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">+=</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> $</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">value;</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span>
@@ -2546,23 +2563,23 @@ must:</p>
 
 <pre><code class="language-text">6 20 10
 </code></pre>
-<p>Each listed name is a function, object, or enumerator. A file-scope
-declaration in the macro’s file or a header it includes supplies it. A listed
-name may also be a native name, such as a C library function, that no <span class="x2c-wordmark">x2c</span>
-declaration supplies. File scope is the whole file, so the declaration may
-follow the macro. The expansion reads the declaration with its type. A
-caller’s local of the same spelling receives a separate generated C
-spelling, so the expansion still reaches the file-scope name. Only the
-locals visible where the expansion lands are respelled; locals of other
-scopes keep their C spellings for the native macros that name them. A listed
-name resolves to that declaration in every unit that applies the macro,
-including through a <code>Macro</code> value. A name with internal linkage, such as a
-<code>static</code> function, is reachable only from its own unit, so a macro applied
-in other units lists nonstatic names, or <code>module</code> names within a module
-unit. Type names cannot be listed; a type name in a body resolves where the
-expansion lands, in a declaration, a cast, <code>sizeof</code>, and <code>_Alignof</code> alike.</p>
-<p><code>using name</code> keeps a declaration; <code>using $name</code> (below) creates a fresh
-private name; a lambda’s <code>using &amp;name</code> shares a captured local by reference.</p>
+<p>You can list functions, objects, and enumerators. Each name refers to a
+file-scope declaration in the macro’s file or a header it includes. The
+declaration can follow the macro. You can also list native names, such as C
+library functions, that have no declaration in <span class="x2c-wordmark">x2c</span>.</p>
+<p>Every unit that applies the macro uses the same declaration and its type,
+even when applying a <code>Macro</code> value. If a caller’s local would hide the
+declaration, the compiler gives the local a different C spelling. Only locals
+visible where the expansion lands can be renamed this way. Locals in other
+scopes keep their C spellings so native macros can still refer to them.</p>
+<p>Names with internal linkage, such as <code>static</code> functions, are available only
+in their own unit. For a macro used in other units, list nonstatic names.
+Within a module unit you can list <code>module</code> names. You cannot list type names.
+They resolve where the expansion lands, whether in a declaration, a cast,
+<code>sizeof</code>, or <code>_Alignof</code>.</p>
+<p>Use <code>using name</code> to retain a declaration and <code>using $name</code> to create a fresh
+private name, as described below. In a lambda, <code>using &amp;name</code> shares a
+captured local by reference.</p>
 <p>An anonymous macro keeps one kind of value from where it is written: a
 <code>Macro</code> value that its body applies. Templates compose by value, so a later
 application applies the same children.</p>
@@ -2597,22 +2614,21 @@ within one expansion receives the same binding, while different expansions
 receive different bindings. A generated name may not duplicate an argument
 hole or another generated name and takes no kind annotation or <code>@</code> prefix. The
 directives must precede all other body items.</p>
-<p>A body marks an exact public spelling with a call such as
-<code>$x2c_ident("Frame")</code>, which <code>meta.x</code> declares. A body that declares a public
-parameter writes the call at the declaration and at each reference, as in
-<code>int $function(int *$x2c_ident("values"))</code> with
-<code>$x2c_ident("values")[0]</code> in its body. In a
-declarator slot that spelling creates a declaration and is normally rejected if
-it is already bound in the same target scope. The one completion case is a
-function definition produced by a <code>Unit</code> macro after a same-scope prototype,
-including one earlier in that expansion. Canonical return and parameter types,
-qualifiers, linkage, and any method owner/member identity must match exactly.
-The definition reuses that prototype’s binding once; a mismatch, a second
-definition, or a collision with another binding kind is rejected at the
-invocation. A nested scope may still shadow an outer declaration normally. In
-an identifier expression the spelling resolves to the existing declaration,
-with its type, and an unknown one is rejected. A bare <code>String</code>
-does not become a name when returned into a name-capable position.</p>
+<p>To specify an exact public spelling, call <code>$x2c_ident("Frame")</code> or its
+equivalent for the desired name. The declaration is in <code>meta.x</code>. For a public
+parameter, call it both where you declare the parameter and wherever you use
+it. For example, a function declared with <code>int $function(int *$x2c_ident("values"))</code> uses <code>$x2c_ident("values")[0]</code> in its body.</p>
+<p>In a declarator, the spelling declares a name. A nested scope can shadow an
+outer declaration as usual. In the same scope, the only permitted reuse of a
+binding is a function definition produced by a <code>Unit</code> macro after a
+prototype. The prototype can appear earlier in the same expansion.</p>
+<p>The canonical return and parameter types, qualifiers, linkage, and any method
+owner and member identity must match exactly. The definition reuses the
+prototype’s binding once. The compiler rejects a mismatch, a second
+definition, or a collision with another kind of binding at the invocation.</p>
+<p>In an identifier expression the spelling refers to an existing declaration
+and retains its type. An unknown name is an error. Returning a bare <code>String</code>
+in a position that accepts a name does not turn it into a name.</p>
 <p>The compiler parses and types arguments before expanding a macro. It then
 matches syntax, runs its <code>meta</code> calls, and binds the generated syntax.
 Generated declarations become visible to following source only if expansion
@@ -2740,22 +2756,23 @@ return the caller’s <span class="x2c-wordmark">x2c</span> source location whil
 Lines and columns are one-based. For an included macro, they still give the
 caller’s location. For example, <code>$x2c_invocation_line()</code> produces an integer
 expression for the invocation line.</p>
-<p><code>Code.name</code>, <code>Code.parameter</code>, and <code>Code.body</code> inspect a decorator’s captured
-function. <code>name</code> returns its free-function or dotted method name as written
-in source, <code>parameter</code> resolves a named parameter to bound identifier syntax,
-and <code>body</code> returns the block-item sequence for an explicit <code>@</code> splice. Use
-<code>Code.type</code> on a resolved parameter when its canonical <code>Type</code> is needed.
-<code>Code.native_signature</code> returns the <code>Func</code> signature of the function a
-definition defines or an expression names, in the form <code>Func.new</code> takes, such
-as <code>((func ("Var")) "Var")</code>.
-<code>Code.arguments</code> accepts either a <code>(params ...)</code> node or a <code>List</code> of
-parameter nodes and returns their bound identifier expressions.
-<code>Code.named_parameters</code> accepts function or prototype syntax, a captured
-identifier or binding, an <code>x2c_ident</code>, or a function name <code>String</code>, and
-returns <code>((NAME TYPE) ...)</code> pairs for each parameter in source order. Unnamed
-parameters and <code>...</code> use <code>""</code> as their name; a <code>(void)</code> parameter list or
-unknown/non-function target returns <code>nil</code>. These operations do not construct
-or mutate functions.</p>
+<p>Use <code>Code.name</code>, <code>Code.parameter</code>, and <code>Code.body</code> to inspect a function
+captured by a decorator. The <code>name</code> method returns the free-function or
+dotted method name as written. The <code>parameter</code> method resolves a named
+parameter to bound identifier syntax. Apply <code>Code.type</code> to the result for its
+canonical <code>Type</code>. The <code>body</code> method returns the sequence of block items for
+an explicit <code>@</code> splice.</p>
+<p>Pass a function definition or an expression that names a function to
+<code>Code.native_signature</code>. It returns the function’s <code>Func</code> signature in the
+form accepted by <code>Func.new</code>, such as <code>((func ("Var")) "Var")</code>.</p>
+<p><code>Code.arguments</code> accepts a <code>(params ...)</code> node or a <code>List</code> of parameter nodes
+and returns their bound identifier expressions.</p>
+<p><code>Code.named_parameters</code> accepts function or prototype syntax, a captured
+identifier or binding, an <code>x2c_ident</code>, or a function name <code>String</code>. It
+returns <code>((NAME TYPE) ...)</code> pairs in parameter order. Unnamed parameters and
+<code>...</code> use <code>""</code> as their name. A <code>(void)</code> parameter list, an unknown target,
+or a target other than a function yields <code>nil</code>.</p>
+<p>None of these operations constructs or modifies a function.</p>
 <p><code>x2c_header_declarations</code> returns the collected declarations from included
 files whose path matches <code>header_suffix</code> (either the full path or after a <code>/</code>
 segment boundary), in deterministic <code>(KIND NAME TYPE)</code> order where <code>KIND</code> is
@@ -2803,18 +2820,21 @@ or walk.</li>
 is rejected.</p>
 <p><code>x2c_diagnostic_warn</code> reports a macro warning at the invocation with <code>String</code>
 notes and returns, so expansion continues.</p>
-<p><code>x2c_enclosing</code> returns the innermost syntax of one kind around the
-invocation, or <code>nil</code> when there is none. <code>&lt;declarator&gt;</code> is the initialized
-declarator whose initializer directly holds the invocation, returned as its
-one-declarator declaration <code>(declare BASE (bindings (bind NAME MODIFIERS)))</code>;
-<code>BASE</code> keeps the storage class, and <code>Code.type</code> reads its declared
-type. A block item begun inside that initializer, as in a statement
-expression, hides the declarator. <code>&lt;statement&gt;</code> is the enclosing block item,
-returned as its origin anchor <code>(at N (seq))</code>, which <code>x2c_diagnostic_fail_at</code>
-reports at. <code>&lt;function&gt;</code> is the enclosing function definition with the empty
-body <code>(seq)</code>, which <code>Code.name</code>, <code>Code.parameter</code>, and <code>Code.body</code> read.
-<code>&lt;unit&gt;</code> is a <code>String</code> expression holding the unit’s path. Another kind is
-rejected.</p>
+<p><code>x2c_enclosing</code> returns the innermost construct of the requested kind that
+surrounds the invocation. It returns <code>nil</code> if none exists and rejects any
+kind other than the four below.</p>
+<p><code>&lt;declarator&gt;</code> selects the declarator whose initializer directly contains the
+invocation. A block item inside that initializer, as in a statement
+expression, hides the declarator. The result is a declaration with one
+declarator, <code>(declare BASE (bindings (bind NAME MODIFIERS)))</code>. The storage
+class stays in <code>BASE</code>. Use <code>Code.type</code> to read the declared type.</p>
+<p><code>&lt;statement&gt;</code> returns the origin anchor <code>(at N (seq))</code> of the enclosing block
+item. Use <code>x2c_diagnostic_fail_at</code> with this anchor to report an error at
+that item.</p>
+<p><code>&lt;function&gt;</code> returns the enclosing function definition with an empty body
+<code>(seq)</code>. You can inspect the result with <code>Code.name</code>, <code>Code.parameter</code>, and
+<code>Code.body</code>.</p>
+<p><code>&lt;unit&gt;</code> returns a <code>String</code> expression containing the unit’s path.</p>
 <p><code>x2c_place</code> contributes code beyond the expansion’s result and returns.
 It applies under the expansion’s semantic transaction, as the effects of a
 code-value carrier do. Placed code that declares a name the result uses
@@ -2908,17 +2928,17 @@ a protocol adoption.
 Everywhere else it is an ordinary identifier, including as a file-scope name,
 an assignment target, and a struct field. Types need no marker: compile-time
 code can use any type visible to the compiler.</p>
-<p>A bodyless <code>meta</code> prototype declares a native function that the compiler
-itself links, such as <code>meta double sin(double);</code>. Compile-time code then
-calls the compiler’s copy. The declared signature must match that function
-exactly. A <code>macro Unit</code> expansion may emit bodyless <code>meta</code> prototypes at file
-scope, which register the same way in ordinary collection, interfaces, direct
-<code>$</code> calls, and project <code>meta</code> helpers. A function the compiler does not link
-can come from a loaded <a href="../guide/meta-functions.html#native-modules">native module</a>.
-A prototype for a function that neither supplies is accepted, and compile-time
-code that calls it is diagnosed. <code>meta native</code> before a function definition
-declares that function native in the same way, and its body is compiled only
-for the program. See
+<p>A bodyless <code>meta</code> prototype such as <code>meta double sin(double);</code> lets
+compile-time code call a native function linked into the compiler. The
+prototype must match the function’s signature exactly. A <a href="../guide/meta-functions.html#native-modules">native
+module</a> can supply a function the
+compiler does not link. If neither supplies it, the compiler accepts the
+prototype but reports an error at a compile-time call.</p>
+<p>A <code>macro Unit</code> expansion can emit bodyless <code>meta</code> prototypes at file scope.
+They register just like handwritten prototypes in ordinary collection,
+interfaces, direct <code>$</code> calls, and project <code>meta</code> helpers.</p>
+<p>Writing <code>meta native</code> before a function definition declares the same kind of
+native function. The compiler builds the body only for the program. See
 <a href="../guide/meta-functions.html#native-c-functions">native C functions</a>.</p>
 <p>A <code>meta</code> protocol adoption, such as <code>meta protocol Iter(List);</code>, adopts the
 protocol and declares each of that conformance’s witnesses the way a bodyless
@@ -2977,14 +2997,13 @@ structs and fixed-size arrays. Raw pointers, unions and standalone C <code>bool<
 have no such dollar-call representation. See
 <a href="../guide/meta-functions.html#c-objects-during-compilation">C objects during compilation</a>
 and <a href="../guide/meta-functions.html#results-compute-or-insert">result insertion</a>.</p>
-<p>Compile-time objects belong to the compiler. A file-scope variable that a
-<code>meta</code> body reads is the compiled group’s own instance, initialized from the
-same source initializer; it is never the program’s variable. A <code>meta static</code>
-value lives in its provider’s compiled group, and the helper re-initializes
-it for each translation unit, as described below.
-The project helper runs mutable <code>meta static</code> initializers when a compile-time
-call first reaches their provider in each translation unit. Including an
-unused provider does not run those initializers.</p>
+<p>When a <code>meta</code> function reads a file-scope variable, it reads the compiled
+group’s own instance. The compiler initializes that instance from the same
+source initializer as the program’s separate instance.</p>
+<p>A <code>meta static</code> value belongs to its provider’s compiled group. The project
+helper initializes it afresh for each translation unit. For mutable <code>meta static</code> values, the helper runs the initializers when a compile-time call
+first reaches the provider in that unit. Including a provider without using
+it runs none of those initializers.</p>
 <p>A <code>meta</code> body runs as native code, with these consequences:</p>
 <ul>
 <li>A <code>meta</code> function defined by a macro expansion or a <code>$</code> call is an
@@ -3033,28 +3052,31 @@ that chapter do not introduce additional source syntax.</p>
 <code>Type</code>s remain <code>List</code>s. Binding records are visible so syntax can be preserved
 and compared, but their numeric IDs are opaque and must not be forged. Use
 <code>Code.binding_spelling</code> when text is required.</p>
-<p>The compiler records where syntax was written separately from its AST value.
-<code>Code.source_text</code> reads it, as described above. Diagnostics retain the
-definition, invocation, import, and generated ancestry even after a macro
-returns a new <code>List</code>. Returned syntax must be valid for its expression, field,
-enumerator, block-item, or translation-unit position. A <code>meta</code> call written as
-a whole expression statement holds that statement’s block-item or statement
-position, so it may return a statement as well as an expression. This holds in
-an ordinary function and in an expansion alike, such as the body of <code>macro Stmt $same(Stmt $code) =&gt; $same_of($code);</code>. A <code>meta</code> call inside a larger
-expression holds an expression position. Inside an expansion every <code>List</code>
-result is code. Elsewhere a <code>List</code> result is code when it is an expression
-node, a macro application, a quotation, or an identifier; any other <code>List</code>
-remains a runtime value. Protocol declarations, macro definitions, preprocessor
-nodes, and other compile-time-only source items are retained at
-translation-unit position and apply their source-order effect. The compiler
-rejects forms that are malformed or invalid in that position. A <code>meta</code> function
-may construct canonical AST <code>List</code>s directly, including static declarations.
-The compiler accepts a valid structure whether it came from the parser, a
-<code>Match</code> capture, a template, or a handwritten <code>%(...)</code> literal. It does not
-verify every type or binding annotation in a constructed <code>List</code> or reject it
-because of its origin. Like C pointer operations, this metaprogramming is
-unchecked. Prefer literal templates and the contextual <code>x2c_*</code> operations when
-you want the compiler to construct syntax for you.</p>
+<p>The compiler records source locations separately from AST values. Use
+<code>Code.source_text</code> to read the original spelling. Even if a macro returns a
+new <code>List</code>, the compiler retains the history of definitions, invocations,
+imports, and generated code for diagnostics.</p>
+<p>The returned syntax must fit its position as an expression, field,
+enumerator, block item, or translation-unit item. A <code>meta</code> call that occupies
+a whole expression statement can return either an expression or a statement.
+This rule applies both in ordinary functions and in macro expansions, as in
+<code>macro Stmt $same(Stmt $code) =&gt; $same_of($code);</code>. A <code>meta</code> call inside a
+larger expression must supply an expression.</p>
+<p>Inside a macro expansion, the compiler treats every <code>List</code> result as code.
+Elsewhere it treats only expression nodes, macro applications, quotations,
+and identifiers as code. Any other <code>List</code> remains a runtime value.</p>
+<p>At translation-unit scope, the compiler retains protocol declarations, macro
+definitions, preprocessor nodes, and other compile-time-only items and
+applies their effects in source order. It rejects malformed forms and forms
+invalid at that position.</p>
+<p>A <code>meta</code> function can construct canonical AST <code>List</code>s directly, including
+static declarations. The compiler accepts the same structure whether it comes
+from the parser, a <code>Match</code> capture, a template, or a handwritten <code>%(...)</code>
+literal. The compiler does not verify every type or binding annotation in a
+constructed <code>List</code> or reject it because of its origin. Like C pointer
+operations, this form of metaprogramming is unchecked. If you want the
+compiler to construct the syntax, use literal templates and the contextual
+<code>x2c_*</code> operations.</p>
 <h3 id="named-types-and-declaration-production"><a class="header" href="#named-types-and-declaration-production">Named types and declaration production</a></h3>
 <p><code>NamedType</code> captures <code>NAME TYPE;</code> or the forward form <code>NAME;</code>. The name comes
 first, with no equals sign. <code>{ FIELDS }</code> abbreviates a value struct; <code>{ FIELDS } *</code> declares a pointer representation, with <code>struct</code> optional before the
@@ -3122,17 +3144,21 @@ initializers:</p>
 receiver;</li>
 <li><code>void T.init(T, ...)</code> or <code>int T.init(T, ...)</code> for a heap pointer.</li>
 </ul>
-<p>That <code>new</code> takes the parameters after the receiver. It calls <code>init</code> on
-zero-initialized storage, which a heap class obtains from its replaceable
-<code>T.alloc</code>. A zero result from an <code>int</code> initializer releases that storage and
-makes <code>new</code> return NULL. Otherwise flat value fields produce positional
-constructors in declaration order, with unnamed bitfield padding omitted, and
-non-flat or resource-containing aggregates require <code>init</code>. Heap defaults
-allocate through Scope and provide early <code>free</code>, which accepts NULL and calls
-<code>void T.drop(T)</code> first when the class defines it; they do not otherwise own
-fields. Scalar and derived aliases retain their ordinary Var representation.
-Heap classes box identity; aggregate values box a Scope-owned copy and require
-compatible equal/hash operations, generated for supported value fields.</p>
+<p>The generated <code>new</code> takes the parameters that follow the receiver. It calls
+<code>init</code> on zero-initialized storage. A heap class obtains this storage from
+its replaceable <code>T.alloc</code>. If an <code>int</code> initializer returns zero, the
+constructor releases the storage and returns NULL.</p>
+<p>Without an explicit initializer, flat value fields give the class a
+positional constructor in declaration order. Unnamed bitfield padding is
+omitted. Non-flat aggregates and aggregates containing resources require
+<code>init</code>.</p>
+<p>The heap defaults allocate through Scope and supply a <code>free</code> method for early
+release. It accepts NULL and calls <code>void T.drop(T)</code> first if the class
+defines that method. The defaults otherwise assume no ownership of fields.</p>
+<p>Scalar and derived aliases keep their ordinary Var representation. Boxing
+preserves a heap object’s identity. For an aggregate value, boxing makes a
+Scope-owned copy and requires compatible equal and hash operations. The
+compiler generates those operations for supported value fields.</p>
 <p><code>str</code> and <code>repr</code> are independently replaceable. Aggregate value str delegates
 to repr; heap str prints identity. Generated repr traverses printable fields
 and uses addresses for opaque pointers and fixed arrays. Repeated identities
@@ -3162,60 +3188,76 @@ boundaries. <code>$scope()</code> and <code>$scope(pointer)</code> are the decor
 and the <code>$scope</code> decorator follows the ordinary macro collision rules. Variable
 declaration <code>auto</code> and initializer <code>auto</code> keep their distinct meanings below.</p>
 <h3 id="managed-declarations-and-initializers"><a class="header" href="#managed-declarations-and-initializers">Managed declarations and initializers</a></h3>
-<p>Declaration <code>auto</code> arranges cleanup of the variable’s value at block exit:</p>
+<p>For types that participate in <code>Cleanup</code>, the position of <code>auto</code> determines
+which value the runtime cleans up at block exit.</p>
+<ul>
+<li><strong>Declaration</strong> <code>auto T name = expression;</code> cleans up the value of
+<code>name</code> at block exit. Reassigning <code>name</code> changes which value the runtime
+will clean up.</li>
+<li><strong>Initializer</strong> <code>T name = auto expression;</code> saves the initial value of
+<code>name</code>. The runtime cleans up that saved value even if the program
+later assigns a different value to <code>name</code>.</li>
+</ul>
+<p>Neither form releases a value on reassignment. Returning or storing an
+alias does not cancel cleanup.</p>
+<p>Declaration <code>auto</code> permits a program to fill a <code>Scope</code> slot after declaring
+it, or to clear a staging buffer after transferring ownership. In this
+example, cleanup uses the value of <code>work</code> when the function returns.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">auto</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Scope</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> work </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF"> NULL</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">auto</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">work) { </span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Array</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> items </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> []</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">; items.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">push</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">); }</span>
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p>With no explicit type, <code>auto name = expression</code> infers the initializer’s
-value type and uses the same variable cleanup. Inference requires one plain
-name and an initializer with a known non-void type. Arrays and functions decay
-to pointers; outer value qualifiers are removed, declaration qualifiers are
-applied, and pointee qualifiers remain. Integer types are not promoted.
-The declared name cannot occur in its own inferred initializer.</p>
-<p>Inference also removes outer qualifiers hidden by a typedef, while retaining
-that typedef’s methods and Cleanup participation. A typedef of a const pointer
-therefore produces a mutable pointer variable; a pointer to const data keeps
-its pointee qualification.</p>
-<p>An <code>auto</code> immediately after <code>=</code> instead manages the acquired value. For
-example, <code>Buffer buffer = auto Buffer.new();</code> has the same meaning as
-<code>Buffer buffer = $auto(Buffer.new());</code>. The keyword covers the complete
-initializer; it is not accepted inside an operator or call argument.
-Declaration <code>auto</code> cannot be combined with initializer <code>auto</code> or <code>$auto</code>
-in the same declaration group, including through forwarding macros.</p>
-<p><code>$auto(value)</code> is an ordinary expression macro. Its expansion calls
-<code>x2c_enclosing</code> to get the initialized declarator, places a release after that
-declarator with <code>x2c_place</code>, and returns <code>value</code> unchanged. Forwarding through
-another macro or parentheses keeps that result the complete initializer. When
-the declaration finishes, the compiler checks that the result is the
-declarator’s complete initializer. Then it binds the release. The release
-requires automatic storage. For a Cleanup participant it saves the initialized
-value in a private const local and defers that saved value’s <code>cleanup</code> call.
-The declaration keeps its type, binding identity, initialization conversions,
-and enclosing scope.</p>
-<p>Cleanup uses <code>Cleanup(T)</code>, whose member is <code>void T.cleanup(T)</code>, directly or
-through ordinary typedef ancestry. Types without participation have no cleanup
-operation; both forms of <code>auto</code> and <code>$auto</code> then leave the value unchanged.
-This includes ordinary scalars and pooled String/List values. A raw pointer
-does not acquire a release operation merely because it points to heap storage.
-Initializers run once in source order. Each successful initializer registers
-its cleanup before the following initializer runs, including within a compound
-declaration. Cleanup releases the acquired value even if the declared binding
-is reassigned. Reassignment does not release that value early, and returning
-or storing an alias does not cancel cleanup. An argument that is itself an
-<code>$auto</code> form, or a plain name of a local that an earlier <code>$auto</code> manages, is
-rejected, since the value would be released twice. Declaration <code>auto</code> instead
-reads the binding at exit, which supports a lazily filled Scope slot or a
-staging buffer cleared after ownership transfer. Neither form releases old
-values on reassignment, and returning an alias does not cancel cleanup.</p>
-<p>Managed declarations require an initializer and an enclosing function block.
-This is block-local inference, not full C23 declaration support.
-Static, external, or threaded storage, fields, parameters, for-header
-declarations, assignments, returns, call arguments, and forms nested inside
-operators are outside this enclosing-block position. There is no runtime
-expression helper or expression-exit cleanup.</p>
+<p><strong>Type inference.</strong> The declaration <code>auto name = expression;</code> infers the
+type of <code>name</code> from the initializer. Cleanup follows the declaration rule.
+Inference requires a single plain name and an initializer with a known
+type other than <code>void</code>. The declared name cannot occur in its own inferred
+initializer.</p>
+<p>Arrays and functions decay to pointers. The compiler removes outer type
+qualifiers, including those hidden by a typedef, and applies the qualifiers
+in the declaration. It preserves pointee qualifiers and the typedef’s
+methods and participation in <code>Cleanup</code>. It does not promote integers.</p>
+<p>For example, a typedef for a const pointer yields a mutable pointer
+variable. With a pointer to const data, the data remains const.</p>
+<p><strong>Initializer syntax.</strong> An <code>auto</code> immediately after <code>=</code> applies to the
+entire initializer. For example, <code>Buffer buffer = auto Buffer.new();</code> means
+the same as <code>Buffer buffer = $auto(Buffer.new());</code>. The keyword cannot
+appear within an operator expression or a call argument.</p>
+<p>A declaration group cannot combine declaration <code>auto</code> with initializer
+<code>auto</code> or <code>$auto</code>, even through a forwarding macro. The compiler also
+rejects an argument to <code>$auto</code> that is itself an <code>$auto</code> expression or the
+plain name of a local that an earlier <code>$auto</code> manages. Either would
+register the same value for release twice.</p>
+<p><strong>Cleanup.</strong> The protocol <code>Cleanup(T)</code> declares <code>void T.cleanup(T)</code>. A
+type can adopt the protocol explicitly or inherit participation through
+ordinary typedef ancestry. For other types, including ordinary scalars and
+pooled <code>String</code> and <code>List</code> values, both forms of <code>auto</code> and <code>$auto</code> leave the
+value unchanged and register no cleanup. A raw pointer does not acquire
+a cleanup operation merely because it points to heap storage.</p>
+<p>Initializers run once each, in source order. Each successful initialization
+registers its cleanup before the next initializer runs. This rule also
+applies within a compound declaration.</p>
+<p><strong>Macro expansion.</strong> <code>$auto(value)</code> is an ordinary expression macro. It
+calls <code>x2c_enclosing</code> to identify the declarator being initialized, uses
+<code>x2c_place</code> to place a release after that declarator, and returns <code>value</code>
+unchanged. Parentheses and forwarding macros are permitted provided the
+result is the entire initializer.</p>
+<p>Once the declaration is complete, the compiler checks that the macro
+result is the entire initializer for that declarator. It then binds the
+release, which requires automatic storage. For a type that participates in
+<code>Cleanup</code>, the compiler saves the initialized value in a private const
+local and defers a call to <code>cleanup</code> on that local. The declaration retains
+its type, binding identity, initialization conversions, and enclosing scope.</p>
+<p><strong>Where permitted.</strong> A managed declaration requires an initializer and
+must declare a local object in a function block. The inference rules apply
+only to block locals. They do not provide full C23 declaration support.</p>
+<p>Managed declarations cannot declare static, external, or thread-local
+objects, fields, or parameters. The compiler also rejects these forms in a
+<code>for</code> header, an assignment, a return statement, a call argument, or an
+operand of an operator.
+There is no runtime expression helper or cleanup at the end of an
+expression.</p>
 <h3 id="type-owned-initialization"><a class="header" href="#type-owned-initialization">Type-owned initialization</a></h3>
 <p>A translation unit may define one top-level initializer with the exact
 signature <code>void TYPE.initialize(void)</code>, where <code>TYPE</code> is a typedef name. The
@@ -3227,14 +3269,16 @@ called them and do not repeat the generated guard.</p>
 is set and before the method body. This makes calls from the initializer back
 into static helpers in the same translation unit safe. Translation units that
 need only literal caching retain a private synthetic initializer.</p>
-<p>When the initializer is defined only inside conditional groups, the non-static
-functions call a private synthetic initializer instead. It repeats the
-conditions around the initializer’s definition to call the initializer where
-it is compiled, and otherwise runs the compiler-owned initialization itself.
-It sits before the unit’s first function, so a <code>#define</code> or <code>#undef</code> between
-that function and the initializer’s definition that changes those conditions
-makes the two disagree. The initializer’s body then never runs, or the
-generated C calls an initializer that was compiled out.</p>
+<p>If a unit defines its initializer only inside conditional groups, non-static
+functions call a private synthetic initializer. The compiler repeats the
+conditions in that synthetic initializer. Where the definition is present,
+the synthetic initializer calls it. Otherwise it runs the compiler’s
+initialization code itself.</p>
+<p>The compiler places the synthetic initializer before the unit’s first
+function. A <code>#define</code> or <code>#undef</code> between that function and the initializer
+definition can change the conditions. If the conditions disagree at the two
+positions, the initializer body may never run, or the generated C may call an
+initializer the preprocessor omitted.</p>
 <p>Other initialization statements and runtime-valued static assignments belong in
 the method body. Eligible file-static percent literals use the generated
 sequence described under
@@ -3412,29 +3456,27 @@ signed value, in any radix, so <code>%(-0x80000001)</code> is the <code>long</co
 type C would choose and its modular negation, so <code>%(-1u)</code> is the <code>unsigned</code>
 value 4294967295.</p>
 <h4 id="interpolation"><a class="header" href="#interpolation">Interpolation</a></h4>
-<p><code>$name</code> inserts one identifier expression into a quoted collection.
-<code>$(expression)</code> inserts one arbitrary <span class="x2c-wordmark">x2c</span> expression, including calls, member
-and index expressions, operators, casts, compound literals, <code>NULL</code>, enum
-constants, and comma expressions. <code>@name</code> and <code>@(expression)</code> splice a <code>List</code>
-into a surrounding <code>List</code>; Arrays and Maps have no splice form. The inserted
-and spliced expressions of one <code>%()</code>, <code>%[]</code>, <code>%{}</code>, or <code>%""</code> literal are
-evaluated once each, left to right in source order. The arguments of an
-ordinary function call keep C’s unspecified order. The identifier forms are
-the short versions of the parenthesized expression forms. A <code>${</code> inside
-quoted collection data begins an evaluated Map, not an insertion, and an
-unescaped <code>${</code> in String text is an error. The
-<a href="../guide/collections.html">collections</a> chapter walks through building and
-using each one.</p>
-<p>Inside <code>%()</code>, <code>%[]</code>, <code>%{}</code>, and <code>%""</code>, <code>$</code> is the unquoting sigil. It leaves
-the selected literal grammar, parses and evaluates one <span class="x2c-wordmark">x2c</span> expression, inserts
-the converted result, and returns to the literal grammar. In <code>%()</code>, <code>@</code> makes
-the same crossing but splices the evaluated <code>List</code>’s elements. Collection
-insertion converts to the representation required by the literal; <code>String</code>
-insertion accepts <code>String</code>, <code>Symbol</code>, declared converters, <code>Var</code>, aliases of
-<code>Var</code>, and supported numeric values under the ordinary conversion rules. A
-program’s rewrite rule for <code>String.join</code> receives only the calls the program
-writes, including one inside a <code>$</code> insertion, not the join the compiler
-generates for <code>%""</code>.</p>
+<p>In a quoted collection, <code>$name</code> inserts the value of an identifier. Use
+<code>$(expression)</code> for any <span class="x2c-wordmark">x2c</span> expression, including a call, member or index
+expression, operator, cast, compound literal, <code>NULL</code>, enum constant, or comma
+expression. To splice the elements of a <code>List</code> into a surrounding <code>List</code>, use
+<code>@name</code> or <code>@(expression)</code>. Arrays and Maps have no splice form. The
+identifier forms abbreviate the parenthesized forms.</p>
+<p>Inside <code>%()</code>, <code>%[]</code>, <code>%{}</code>, and <code>%""</code>, the <code>$</code> sigil switches from the
+literal grammar to <span class="x2c-wordmark">x2c</span> for one expression. After the converted result is
+inserted, parsing resumes in the literal grammar. In <code>%()</code>, <code>@</code> makes the
+same switch and splices the elements of the resulting <code>List</code>.</p>
+<p>Each inserted or spliced expression in one literal runs once, from left to
+right. Ordinary function arguments retain C’s unspecified evaluation order.
+An opening <code>${</code> in quoted collection data begins an evaluated Map. In String
+text an unescaped <code>${</code> is an error.</p>
+<p>A collection converts an inserted value to the representation the literal
+requires. Under the ordinary conversion rules, <code>String</code> insertion accepts
+<code>String</code>, <code>Symbol</code>, declared converters, <code>Var</code>, its aliases, and supported
+numeric values.</p>
+<p>A rewrite rule for <code>String.join</code> applies to calls you write, even inside a
+<code>$</code> insertion. It does not apply to the join the compiler generates for
+<code>%""</code>. See <a href="../guide/collections.html">collections</a> for examples.</p>
 <p>The parentheses are part of the unquote and contain one complete <span class="x2c-wordmark">x2c</span> expression,
 including nested calls, indexing, casts, assignments, conditionals, comma
 expressions, and nested literals. In a collection, <code>$name(...)</code> instead inserts
@@ -3488,24 +3530,24 @@ produce one byte, so <code>%"\u4142"</code> is <code>A42</code>.
 Ordinary C string and character literals instead follow C escape widths,
 including exactly four digits for <code>\u</code>, eight for <code>\U</code>, and one or more for
 <code>\x</code>; an unescaped newline does not continue an ordinary C literal.</p>
-<p>Adjacent ordinary C string literals form one expression, including across
-comments or newlines. Their separate escape boundaries are preserved:
-<code>"\x41" "B"</code> contains <code>A</code> followed by <code>B</code>. The result keeps ordinary C string
-typing and converts to <code>String</code> when its context requires it. A context whose
-type is a <code>class</code> or <code>typedef</code> alias reaching <code>String</code>, such as
-<code>class Path String;</code>, requires the same conversion. A literal used as the
-receiver of a method with no <code>char *</code> definition converts to <code>String</code> first,
-so <code>"hello".len()</code> is <code>5</code>. <code>foreach</code> iterates such a literal as that
-<code>String</code>, and a raise detail accepts it as an immutable <code>String</code>. In these
-three positions a parenthesized literal, a <code>?:</code> whose arms are both literals,
-and an object-like macro defined to a string literal, <code>#define NAME "x"</code>, are
-literals too, so <code>(ready ? "on" : "off").len()</code> and <code>NAME.len()</code> work. A macro
-name is a literal only while every definition it has is a string literal and
-no <code>#undef</code> has dropped it. A name written next to a literal is one of the
-adjacent words when it is such a macro or when this unit cannot resolve it,
-as a header’s <code>PRId64</code> is, so <code>printf("%" PRId64 "\n", count)</code> works. This
-adjacency rule does not combine percent strings or change quoted collection
-syntax.</p>
+<p>Adjacent ordinary C string literals form one expression even across comments
+or newlines. Each literal keeps its own escape boundaries. For example,
+<code>"\x41" "B"</code> contains <code>A</code> followed by <code>B</code>.</p>
+<p>The result has the ordinary C string type. It converts to <code>String</code> where
+required, including when the destination is a <code>class</code> or <code>typedef</code> alias of
+<code>String</code> such as <code>class Path String;</code>.</p>
+<p>If a method has no <code>char *</code> definition, a literal receiver converts to
+<code>String</code> first. For example, <code>"hello".len()</code> is <code>5</code>. A <code>foreach</code> loop
+iterates the literal as a <code>String</code>, and a raise detail accepts it as an
+immutable <code>String</code>.</p>
+<p>In those three positions, the compiler also recognizes a parenthesized
+literal, a <code>?:</code> with two literal arms, or an object-like macro defined as a
+string literal, such as <code>#define NAME "x"</code>. Both <code>(ready ? "on" : "off").len()</code> and <code>NAME.len()</code> work. A macro name qualifies only while every
+definition is a string literal and no <code>#undef</code> has removed it.</p>
+<p>A name next to a literal participates in concatenation if it qualifies as
+such a macro or if the unit cannot resolve it. This permits header macros
+such as <code>PRId64</code> in <code>printf("%" PRId64 "\n", count)</code>. Concatenation does not
+apply to percent strings or change quoted collection syntax.</p>
 <h3 id="literal-caching"><a class="header" href="#literal-caching">Literal caching</a></h3>
 <p>Immutable literal construction is cached for the process lifetime. This
 includes an ordinary C string literal when its context promotes it to <code>String</code>,
@@ -3545,15 +3587,17 @@ position: later macro definitions do not change them, <code>__COUNTER__</code> k
 source order, and explicit inline tags remain visible at file scope. Native
 macro invocations retain their normal stringizing and token-pasting rules.
 Tags hidden inside an opaque native macro remain subject to native C scope.</p>
-<p>A function-local <code>static</code> declaration with a runtime-valued initializer runs
-once when control first reaches it. This includes aggregates containing
-<code>String</code> or <code>Var</code> values, function calls, and values from function arguments.
-Concurrent calls wait for the initializing call to publish the whole object.
-If initialization raises an Error, a later call retries; side effects already
-performed by the initializer remain. Recursive initialization raises
-<code>bad-state</code>. This includes a cycle between initializing threads. A <code>static threaded</code> declaration follows the same rule separately in each thread. Native
-constant initializers retain native C static storage; a function name,
-including a <code>$x2c.callback.adapt</code> result, is constant.</p>
+<p>A function-local <code>static</code> with a runtime initializer is initialized on first
+use, when control reaches its declaration. This applies to aggregates
+containing <code>String</code> or <code>Var</code> values, function calls, and values supplied by
+function arguments.</p>
+<p>Concurrent calls wait until the initializing call publishes the complete
+object. If initialization raises an Error, a later call retries. The retry
+does not undo earlier side effects. Recursive initialization, including a
+cycle between initializing threads, raises <code>bad-state</code>.</p>
+<p>Each thread initializes its own <code>static threaded</code> objects under the same
+rules. Native constant initializers retain C static storage. A function name,
+including the result of <code>$x2c.callback.adapt</code>, is constant.</p>
 <p>Runtime-initialized local objects preserve their declared type, qualifiers,
 array shape, and address across calls. Their storage lasts until process
 shutdown, or thread teardown for <code>threaded</code> objects. This storage does not
@@ -3629,17 +3673,18 @@ runtime APIs. Supported native source types round-trip through their matching
 <code>&lt;llong&gt;</code>, <code>&lt;ullong&gt;</code>, and <code>&lt;ldouble&gt;</code> respectively; the runtime derives their
 widths from those C types. Explicit <code>i48/u48</code> tags complete the numeric family
 set. The same names with <code>*</code> or <code>**</code> identify their pointer families.</p>
-<p>Raw <code>Null</code> is the all-zero <code>Var</code>. A typed empty <code>String</code> and <code>nil</code>/<code>List</code>
-preserve their type tag when boxed. <code>Array</code>s and <code>Map</code>s instead require
-allocated objects even when empty; boxing a null pointer with either value tag
-is an invariant violation. <code>void</code> is the all-ones terminal/tombstone value used
-by APIs for exhaustion or absence. Status-bearing <code>Iter</code> and <code>Map</code> APIs
-separate success from payload bits. <code>Iter.next</code>, <code>Map.get</code>, and <code>Map.del</code>
-use <code>void</code> for exhaustion or absence. Malformed representations, including null
-wide boxes and null <code>Array</code> or <code>Map</code> values, are rejected. Every accepted
-nonnull pointer must name a live object established by its constructor.
-Collection construction, <code>Array.push</code>, and <code>Map.set</code> reject <code>void</code>; raw
-<code>Null</code> is valid collection data.</p>
+<p>Raw <code>Null</code> is the all-zero <code>Var</code>. Boxing a typed empty <code>String</code> or <code>nil</code> of
+type <code>List</code> preserves the type tag. Empty <code>Array</code>s and <code>Map</code>s still require
+allocated objects. Boxing a null pointer with either tag violates the
+representation invariant. The runtime rejects malformed representations,
+including null wide boxes and null <code>Array</code> or <code>Map</code> values. Every nonnull
+pointer must refer to a live object established by its constructor.</p>
+<p>The all-ones value <code>void</code> serves as a terminal marker or tombstone. The
+status-bearing <code>Iter</code> and <code>Map</code> APIs report success separately from the
+payload. The simpler calls <code>Iter.next</code>, <code>Map.get</code>, and <code>Map.del</code> return
+<code>void</code> for exhaustion or absence.</p>
+<p>Collection construction, <code>Array.push</code>, and <code>Map.set</code> reject <code>void</code>.
+Collections can store raw <code>Null</code>.</p>
 <p>Lowercase <code>void</code> is contextual. In a type position it retains C’s no-result
 type, including function returns, <code>(void)</code> parameter lists, <code>void *</code>, casts,
 and <code>sizeof(void)</code>. In an expression position it is a <code>Var</code> literal for the
@@ -3783,20 +3828,21 @@ declared conversions. Numeric-to-<code>String</code> interpolation boxes through
 verified numeric tags and renders with <code>Var.str</code>. A structurally valid
 nonnumeric <code>Var</code> may convert to its own tag unchanged; conversions to other
 tags must be defined separately.</p>
-<p>A printf-family call with a static format can also format a <code>Var</code>. Numeric
-format specifiers convert it to the required promoted C type through
-<code>Var.convert</code>; <code>%s</code> uses <code>Var.str</code>. The recognized families are <code>printf</code>,
-<code>fprintf</code>, <code>sprintf</code>, <code>snprintf</code>, <code>String.printf</code>, <code>File.printf</code>, and
-<code>Buffer.printf</code>. A call with a <code>Var</code> variadic argument requires one direct
-static format literal. Automatic lowering covers numeric conversions, <code>%c</code>,
-<code>%s</code>, <code>*</code> width and precision, and the <code>hh</code>, <code>h</code>, <code>l</code>, <code>ll</code>, and <code>L</code> modifiers.
-Other modifiers, pointer and count conversions, wide strings and characters,
-and positional formats require explicit native arguments. With a static
-format, <code>%s</code> reads a <code>String</code> value, or the <code>String</code> that <code>Var.str</code> returns,
-as text that is never null, so the empty <code>String</code> prints as no text. A
-<code>List</code>, <code>Array</code>, <code>Map</code>, or <code>Symbol</code> value at <code>%s</code> is an error; pass its
-<code>.str()</code> or <code>.repr()</code>. A project can add its own function, such as a logging
-call, to this family with a rewrite rule.</p>
+<p>To pass a <code>Var</code> as a variadic argument, supply the format as a single direct
+static literal. This rule applies to <code>printf</code>, <code>fprintf</code>, <code>sprintf</code>,
+<code>snprintf</code>, <code>String.printf</code>, <code>File.printf</code>, and <code>Buffer.printf</code>. You can
+extend this family with a rewrite rule for a function such as a project
+logger.</p>
+<p>For numeric specifiers the compiler uses <code>Var.convert</code> to obtain the required
+promoted C type. For <code>%s</code> it uses <code>Var.str</code>. Automatic conversion covers
+numeric conversions, <code>%c</code>, <code>%s</code>, <code>*</code> width and precision, and the <code>hh</code>, <code>h</code>,
+<code>l</code>, <code>ll</code>, and <code>L</code> modifiers. Supply explicit native arguments for other
+modifiers, pointer and count conversions, wide strings and characters, and
+positional formats.</p>
+<p>With a static format, <code>%s</code> treats a <code>String</code> as nonnull text, including a
+<code>String</code> returned by <code>Var.str</code>. An empty <code>String</code> prints nothing. Passing a
+<code>List</code>, <code>Array</code>, <code>Map</code>, or <code>Symbol</code> directly to <code>%s</code> is an error. Pass the
+result of <code>.str()</code> or <code>.repr()</code>.</p>
 <h3 id="dynamic-truthiness-and-binary-operators"><a class="header" href="#dynamic-truthiness-and-binary-operators">Dynamic truthiness and binary operators</a></h3>
 <p>When a condition has static type <code>Var</code> or a file-scope alias of <code>Var</code>, the
 compiler applies the <code>Var.truth</code> base member in <code>if</code>, <code>while</code>, <code>do</code>, classic
@@ -3836,19 +3882,22 @@ names that share an ancestor, such as an alias of <code>String</code> and a <cod
 two aliases of <code>String</code>, the operator uses the eligible member of their
 nearest shared ancestor. Equality, identity, and total ordering do not become
 binary-arithmetic operations.</p>
-<p>A comparison with a <code>Var</code> operand converts both operands to <code>Var</code>. A
-comparison of two numeric <code>Var</code>s behaves as the same comparison between their
-native values in C, after the usual arithmetic conversions. So <code>3 == 3L</code> and
-<code>-1 == 4294967295u</code> hold, <code>-1 &lt; 1u</code> does not, and a NaN is unequal to and
-unordered with every value. Other <code>Var</code> operands compare with <code>Var.equal</code>,
-and relational punctuation orders them with <code>Var.compare</code>. <code>===</code> on <code>Var</code>
-operands compares their bits, and two numbers are identical when they have
-the same type and the same bits. So <code>NaN === NaN</code> holds and
-<code>+0.0 === -0.0</code> does not. <code>Map</code> keys compare with <code>Var.equal</code> and sorting
-uses <code>Var.compare</code>, so both keep numeric types apart; <code>List.unique</code> compares
-as <code>Map</code> keys do. <code>List</code> and <code>Array</code> searches compare with <code>==</code> instead.
-Given <code>1.0</code> or <code>1L</code>, <code>index</code>, <code>contains</code>, <code>in</code>, and <code>Array.count</code> match an
-element <code>1</code>, and <code>List.assoc</code> matches a key <code>1</code>.</p>
+<p>If either operand of a comparison is a <code>Var</code>, both convert to <code>Var</code>. Two
+numeric <code>Var</code>s compare as their native C values would after the usual
+arithmetic conversions. For example, <code>3 == 3L</code> and <code>-1 == 4294967295u</code> are
+true, but <code>-1 &lt; 1u</code> is false. A NaN is unequal to and unordered with every
+value. For other <code>Var</code> operands, the compiler uses <code>Var.equal</code> for equality
+and <code>Var.compare</code> for ordering.</p>
+<p>The <code>===</code> operator compares the bits of its <code>Var</code> operands. Two numbers are
+identical only if their types and bits match. Thus <code>NaN === NaN</code> is true and
+<code>+0.0 === -0.0</code> is false.</p>
+<p>The choice of comparison matters when searching a collection. A <code>Map</code>
+compares keys with <code>Var.equal</code>, and sorting uses <code>Var.compare</code>. Both
+distinguish numeric types. <code>List.unique</code> uses the same comparison as <code>Map</code>
+keys.</p>
+<p>Searches in a <code>List</code> or <code>Array</code> use <code>==</code>. If you search for <code>1.0</code> or <code>1L</code>,
+the operations <code>index</code>, <code>contains</code>, <code>in</code>, and <code>Array.count</code> match an element
+<code>1</code>. Likewise, <code>List.assoc</code> matches a key <code>1</code>.</p>
 <p>For <code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, and <code>&gt;=</code>, a C string literal opposite an
 operand of static type <code>String</code>, or an alias reaching <code>String</code>, converts to
 that type before ordinary protocol comparison. This applies in either operand
@@ -3982,14 +4031,16 @@ writes, compound updates, and numeric postfix updates.</li>
 typedef. Its bracket reads behave as <code>List</code> reads, including negative
 indices, and it rejects indexed updates as <code>List</code> does.</li>
 </ul>
-<p><code>Array</code>, <code>List</code>, and <code>String</code> support <code>value[start:stop:step]</code>. Bounds and step
-may be omitted. A zero step is invalid. A negative <code>start</code> counts elements
-from the end. A negative <code>stop</code> on a forward step counts endpoints from the
-end: -1 is the length, so <code>value[:-1]</code> is the whole value and <code>value[:-2]</code>
-omits the last element. With a negative step, a negative <code>stop</code> names the
-element the slice stops before, so -1 is the last element. The
-<a href="../guide/collections.html#indexing-and-slicing">collections guide</a> shows the
-forward rule shared by <code>Array.setslice</code> and <code>Array.remslice</code>.</p>
+<p>For an <code>Array</code>, <code>List</code>, or <code>String</code>, write <code>value[start:stop:step]</code>. You can
+omit either bound and the step. A zero step is invalid. A negative <code>start</code>
+counts elements from the end.</p>
+<p>The sign of the step determines how to read a negative <code>stop</code>. Going forward,
+count endpoints from the end. The endpoint -1 is the length, so <code>value[:-1]</code>
+gives the entire value and <code>value[:-2]</code> omits the last element. The
+<a href="../guide/collections.html#indexing-and-slicing">collections guide</a> shows how
+<code>Array.setslice</code> and <code>Array.remslice</code> use the same rule.</p>
+<p>Going backward, a negative <code>stop</code> names the element to stop <em>before</em>. In this
+case -1 means the last element.</p>
 <p><code>Array</code>-level and <code>Map</code>-level <code>+=</code> are unsupported; update an element
 instead of the container binding.</p>
 <h2 id="lambdas"><a class="header" href="#lambdas">Lambdas</a></h2>
@@ -4032,35 +4083,37 @@ a dynamic <code>Func</code> call checks the source type and qualifiers before pa
 address to its generated adapter. Value parameters are evaluated once and
 boxed, while reference parameters take the lvalue’s address without first
 reading it.</p>
-<p>A noncapturing lambda remains a generated C function and can adapt to a
-supported C callback type, including <code>int (*)(int)</code>, in an initializer,
-assignment, argument, or return. A local typedef of the callback type has the
-same behavior. Parentheses around the lambda preserve this adaptation.
-Where a <code>Func</code> is expected, including a <code>(Func)</code> cast, a fixed or rest
-function or function-pointer value converts implicitly when the <code>Func</code> conversion supports
-its parameters and result. A lambda after a cast needs its own parentheses,
-as in <code>(Func) (%!(int a) =&gt; a * 13)</code>, because <code>%!</code> after <code>)</code> reads as modulo.
-Value parameters and results need a lossless <code>Var</code>
-conversion, and reference
-parameters retain their typed lvalue address. A pointer parameter whose type
-has no <code>Var</code> tag of its own, such as <code>const char *</code> or <code>struct timespec *</code>,
-accepts any pointer or <code>String</code> argument. A C string argument, such as
-<code>"localhost"</code> or a <code>char *</code> value, converts to <code>String</code> as it does for any
-<code>Var</code> destination. A struct parameter taken by value
-receives a <code>&lt;p48&gt;</code> pointer to the bytes to copy, and a struct result arrives
-as a <code>&lt;p48&gt;</code> pointer to a copy of its bytes in the active <code>Scope</code>. Native code
-passes such an address as a <code>void *</code>, because a struct pointer has no lossless
-<code>Var</code> conversion of its own. A direct function or noncapturing
-lambda has one file-static <code>Func</code> handle that every conversion reuses. The
-handle lives for the program; operations such as <code>Lisp.bind</code> that take
-ownership of a <code>Func</code> leave it in place. A
-function-pointer expression is evaluated once and its exact pointer is copied
-into a new <code>Func</code>; later assignment to the source pointer does not retarget it.
-A null function pointer instead produces null <code>Func</code> without allocating a
-binding. C <code>...</code> functions do not convert implicitly. Rest functions
-convert with their rest calling convention, including any fixed parameters.
-An ordinary List argument remains one rest element through <code>Func</code>; explicit
-<code>@list</code> or <code>@(expression)</code> splices its elements as in a direct call.</p>
+<p>A noncapturing lambda remains a generated C function. In an initializer,
+assignment, argument, or return, it can adapt to a supported C callback type
+such as <code>int (*)(int)</code>. This also works with a local typedef for the callback
+type and with parentheses around the lambda.</p>
+<p>Where a <code>Func</code> is expected, including in a <code>(Func)</code> cast, a fixed or rest
+function or function pointer converts implicitly if the conversion supports
+its parameters and result. After a cast, parenthesize the lambda, as in
+<code>(Func) (%!(int a) =&gt; a * 13)</code>. Without the extra parentheses, the parser
+reads <code>%!</code> after <code>)</code> as modulo.</p>
+<p>Value parameters and results require a lossless <code>Var</code> conversion. Reference
+parameters keep the address of the typed lvalue. If a pointer parameter has
+no <code>Var</code> tag of its own, as with <code>const char *</code> or <code>struct timespec *</code>, it
+accepts any pointer or <code>String</code> argument. A C string argument such as
+<code>"localhost"</code> or a <code>char *</code> value converts to <code>String</code> as it would for any
+<code>Var</code> destination.</p>
+<p>A struct parameter passed by value receives a <code>&lt;p48&gt;</code> pointer to the bytes to
+copy. A struct result arrives as a <code>&lt;p48&gt;</code> pointer to a copy in the active
+<code>Scope</code>. Native code passes the address as <code>void *</code> because a struct pointer
+has no lossless <code>Var</code> conversion of its own.</p>
+<p>Every conversion of a direct function or noncapturing lambda reuses one
+file-static <code>Func</code> handle. The handle lives for the entire program.
+Operations such as <code>Lisp.bind</code> that take ownership of a <code>Func</code> leave this
+handle in place.</p>
+<p>For a function-pointer expression, the compiler evaluates the expression once
+and copies the exact pointer into a new <code>Func</code>. Later assignments to the
+source pointer do not change the copy. A null function pointer yields a null
+<code>Func</code> without allocating a binding.</p>
+<p>C <code>...</code> functions do not convert implicitly. Rest functions retain their
+calling convention, including any fixed parameters. Through <code>Func</code>, an
+ordinary List argument still supplies one rest element. Use <code>@list</code> or
+<code>@(expression)</code> to splice the elements as you would in a direct call.</p>
 <p>A capturing lambda has static type <code>Func</code>; calling it directly returns <code>Var</code>.
 The same is true after a noncapturing lambda converts to <code>Func</code>. Successful
 effect-only calls and explicit <code>void</code> results produce <code>void</code> through either
@@ -4163,15 +4216,16 @@ expression inside an entry, as in <code>with (count = (prepare(), 0))</code>.</p
 saves the value there, registers its restoration, and assigns the new value.
 The assignments of earlier entries take effect before a later entry runs.
 Each entry behaves like a nested single-entry <code>with</code>.</p>
-<p>Exit restores the destinations in reverse order. Restoration runs on every
-exit from the body: its end, <code>return</code>, <code>break</code>, <code>continue</code>, an outward
-<code>goto</code>, and a raise. If a later entry’s value raises, the entries already
-assigned are restored.</p>
-<p>Restoration writes through the address captured at entry, so changes to the
-variables that located the destination do not redirect it. If the body
-assigns a destination again, exit still restores the saved value. A
-destination may appear in more than one entry. Restoration affects only the
-destinations, not other effects of the values or the body.</p>
+<p>When control leaves the body, the runtime restores the destinations in
+reverse order. This applies on reaching the end of the body, on <code>return</code>,
+<code>break</code>, <code>continue</code>, or an outward <code>goto</code>, and on a raise. If evaluating a
+later entry’s value raises an error, the runtime restores the destinations
+already assigned.</p>
+<p>Each restoration uses the address saved on entry. Changing the variables used
+to compute that address cannot redirect the write. Even if the body assigns
+the destination again, the runtime restores the saved value on exit. Several
+entries can name the same destination. All other effects of evaluating the
+values or executing the body remain.</p>
 <p>A destination must be addressable and assignable, and its storage must
 outlive the body. Ordinary typing rejects a <code>const</code> destination. A bit-field
 is not supported as a destination. Each entry adds an ordinary block and a
@@ -4451,17 +4505,16 @@ bare <code>Symbol</code>, a binder, or any single pattern, so
 <code>%((!or ?code bad-enc conv-range) *cause)</code> selects either code and binds it. A bare <code>catch:</code> is the
 optional default and must be last. Every filter expression is evaluated once
 when the <code>try</code> is entered.</p>
-<p>Selecting a filtered arm consumes the errors accumulated since that arm was
-registered. Control passes through each intervening cleanup frame, running its
-<code>finally</code> and <code>defer</code> cleanup before entering the selected arm. A <code>finally</code>
-body
-may not define a label, because its statements are repeated on each path that
-leaves the region. The transferring registration is removed before the arm
-executes, so raising a replacement <code>Error</code> continues outward instead of
-re-entering the same arm. When no arm
-matches, the <code>Error</code> continues outward unchanged. Catch bindings are borrowed
-through the selected arm and must be copied with <code>Error.snapshot</code> to outlive
-it.</p>
+<p>When a filtered arm matches, it consumes the errors accumulated since its
+registration. Before the arm runs, control passes through each intervening
+cleanup frame and runs its <code>finally</code> and <code>defer</code> cleanup. A <code>finally</code> body
+cannot define a label because the compiler repeats its statements on each
+path out of the region.</p>
+<p>The runtime removes the selected arm’s registration before entering the arm.
+If the arm raises a replacement <code>Error</code>, the search for a handler continues
+outward. If no arm matches, the original <code>Error</code> continues outward unchanged.</p>
+<p>Catch bindings are borrowed for the duration of the arm. To keep them longer,
+make a copy with <code>Error.snapshot</code>.</p>
 <p>Even with optimization enabled, generated <code>Error</code> transfer preserves changes a
 protected body makes to automatic locals and parameters. This includes direct
 assignments and writes through pointers to those variables.
@@ -4532,17 +4585,16 @@ flow has the same rule.</p>
 <p>Unknown codes also default to <code>&lt;abort&gt;</code>. A process may set a policy only for
 unknown and user-defined codes.</p>
 <h4 id="defer"><a class="header" href="#defer"><code>defer</code></a></h4>
-<p>The <code>defer</code> statement schedules the statement for the current block exit.
-Multiple <code>defer</code> statements unwind in last-in, first-out order. Cleanup runs
-for normal scope exit, <code>return</code>, <code>goto</code>, and <code>Error</code> transfer to a selected
-<code>catch</code>, all the way out to the function boundary. It does not run when an
-uncaught <code>Error</code> aborts the program, or when native code calls <code>exit</code> or
-<code>longjmp</code>. <code>break</code> and <code>continue</code> unwind cleanups only up to the
-innermost enclosing loop or <code>switch</code> (whichever the jump targets) and stop
-there; a <code>defer</code> or cleanup frame registered outside that boundary is left for
-a later normal exit, <code>return</code>, or <code>Error</code> transfer to reach. The <a href="../guide/exceptions.html">errors and
-cleanup</a> chapter shows how <code>defer</code> combines with <code>try</code>
-and <code>finally</code>.</p>
+<p>Use <code>defer</code> to run a statement when control leaves the current block.
+Deferred statements run in reverse registration order. Cleanup runs on normal
+exit and as control leaves blocks on a <code>return</code>, a <code>goto</code>, or an <code>Error</code>
+transfer to a selected <code>catch</code>, up to the function boundary.</p>
+<p>A <code>break</code> or <code>continue</code> runs cleanup only as far as the enclosing loop or
+<code>switch</code> it targets. Any <code>defer</code> or cleanup frame registered outside that
+boundary remains in place for a later exit, <code>return</code>, or <code>Error</code> transfer.</p>
+<p>Cleanup does not run if an uncaught <code>Error</code> aborts the program or native code
+calls <code>exit</code> or <code>longjmp</code>. See <a href="../guide/exceptions.html">errors and cleanup</a>
+for examples of <code>defer</code> with <code>try</code> and <code>finally</code>.</p>
 <p>A <code>return</code> expression is evaluated and saved before its cleanups run; the
 saved result is returned afterward. A <code>goto</code> within the same cleanup ancestry
 runs no cleanup. An outward <code>goto</code> runs every cleanup region it exits. A
@@ -4581,19 +4633,18 @@ not reported. Neither are <code>(void)</code> casts, or casts of an operand whos
 <span class="x2c-wordmark">x2c</span> does not track, such as a pointer difference or a character constant. A
 cast of a C string literal is not reported. The cast keeps the literal native
 where <span class="x2c-wordmark">x2c</span> would otherwise promote it to a <code>String</code>.</p>
-<p>A converter call is reported when its destination would make the same call.
-A converter is a method that takes only its receiver and is named for its
-result, with <code>str</code> for <code>String</code>. The destinations are the value of an
-initializer, an assignment, a <code>return</code>, a declared call argument, an
-interpolation hole, and a <code>Var</code> value that a printf-family format consumes.
-So <code>String name = sym.str();</code>, <code>f(x.var())</code>, and <code>printf("%s", v.str())</code> are
-reported. A printf-family value is a destination only where the format is a
-literal the compiler reads; a computed format, such as a <code>const char *</code>
-variable or a name an object macro defines, converts nothing.
-The destination makes the same call when either side is <code>Var</code>,
-both types share one C type, or the receiver declares the converter. A
-method receiver, an operator operand, and a parameter with a qualifier the
-result lacks, such as <code>const char *</code>, are not destinations.</p>
+<p>A converter is a method that takes only its receiver and is named for its
+result type, with <code>str</code> for <code>String</code>. The compiler warns about an explicit
+call if the destination would make the same call. Examples include <code>String name = sym.str();</code>, <code>f(x.var())</code>, and <code>printf("%s", v.str())</code>.</p>
+<p>The compiler checks initializers, assignments, <code>return</code> values, declared call
+arguments, interpolation holes, and <code>Var</code> values consumed by printf-family
+formats. For a printf-family call, the format must be a literal the compiler
+reads. A computed format, such as a <code>const char *</code> variable or a name defined
+by an object macro, performs no conversion.</p>
+<p>A destination makes the same call if either side is <code>Var</code>, both types share
+one C type, or the receiver declares the converter. Method receivers and
+operator operands do not count as destinations here. Neither does a parameter
+with a qualifier the result lacks, as can happen with <code>const char *</code>.</p>
 <p>These explicit calls differ from the implicit crossing and are not reported:</p>
 <ul>
 <li><code>.str()</code> on a <code>Var</code> at a typed destination, and any other converter call
@@ -4651,16 +4702,18 @@ part of the comparison, so <code>char *const</code> converts to <code>char *</co
 from the source’s, because it also passes the same address on unchanged.
 <code>void *</code> therefore does not accept a <code>const char *</code>; <code>const void *</code> does.</p>
 <h2 id="preprocessing"><a class="header" href="#preprocessing">Preprocessing</a></h2>
-<p>Ordinary <span class="x2c-wordmark">x2c</span> translation does not expand C macros. It retains directives,
-reads the declaration and layout information needed from native macros, and
-leaves their uses to the C compiler. It hides only a fixed set of arms that C
-never takes. One is the first arm of <code>#if 0</code>, or of a group that opens by
-requiring a never-defined name, such as <code>#ifdef _MSC_VER</code>. The others follow
-the first arm of a group that opens with <code>#ifndef</code> or <code>#if !defined</code> of such
-a name. <code>__cplusplus</code> and <code>_MSC_VER</code> are never defined. A compiler built for a
-host other than Windows also treats <code>_WIN32</code>, <code>_WIN64</code>, and <code>__CYGWIN__</code> as
-never defined. Every other arm parses, including the <code>#else</code> arm of <code>#if 1</code>,
-so the source must form syntax that <span class="x2c-wordmark">x2c</span> can parse.</p>
+<p>In ordinary translation, <span class="x2c-wordmark">x2c</span> retains C directives and reads the declaration
+and layout information it needs from native macros. It leaves macro expansion
+to the C compiler.</p>
+<p><span class="x2c-wordmark">x2c</span> treats <code>__cplusplus</code> and <code>_MSC_VER</code> as never defined. A compiler built
+for a host other than Windows also treats <code>_WIN32</code>, <code>_WIN64</code>, and
+<code>__CYGWIN__</code> as never defined.</p>
+<p><span class="x2c-wordmark">x2c</span> skips the first branch of <code>#if 0</code> and the first branch of any group that
+begins by requiring a never-defined name, such as <code>#ifdef _MSC_VER</code>. If the
+group begins with <code>#ifndef</code> or <code>#if !defined</code> of such a name, <span class="x2c-wordmark">x2c</span> skips all
+branches after the first.</p>
+<p>The compiler parses every other branch, including the <code>#else</code> of <code>#if 1</code>.
+Together those branches must form valid <span class="x2c-wordmark">x2c</span> syntax.</p>
 <p>Use <code>--cpp</code> on <code>translate</code>, <code>build</code>, or <code>run</code> when existing C needs macro
 expansion to supply grammar. This enables <span class="x2c-wordmark">x2c</span>’s C expansion engine before
 declaration collection and parsing. It does not enable discovery of <span class="x2c-wordmark">x2c</span>
@@ -4735,17 +4788,20 @@ and exits with a nonzero status. Partial host
 stdout is never parsed after failure. <code>--no-cpp</code> bypasses this discovery pass;
 <code>--dump-cpp-text</code> exposes the successful host output.</p>
 <h3 id="directives-in-the-generated-c"><a class="header" href="#directives-in-the-generated-c">Directives in the generated C</a></h3>
-<p>Directives remain AST nodes in source order at top
-level and inside compound statements. This includes a trailing directive
-before <code>}</code>; a directive between <code>if (...)</code>, <code>else</code>, <code>while (...)</code>, <code>for (...)</code>, <code>do</code>, <code>switch (...)</code>, <code>defer</code>, <code>try</code>, <code>catch ...:</code>, <code>finally</code>, a match
-arm’s <code>:</code>, or a statement macro such as <code>foreach</code> and the statement that
-follows it; and a directive before the <code>else</code>, do-while <code>while</code>, <code>catch</code>, or
-<code>finally</code> that continues a statement. A conditional group opened there also
-takes the statement of each later arm and the closing directive, so <code>foreach</code>
-keeps a group of one statement per arm inside its loop. A later statement in
-the same arm follows the governed statement, as in C. Directives between match
-arms stay between those arms, so an arm inside a conditional group is present
-exactly when C compiles the branch that holds it.</p>
+<p>The compiler keeps directives as AST nodes in source order, both at file
+scope and inside compound statements. This includes a directive immediately
+before <code>}</code>.</p>
+<p>A directive can separate a statement from the construct that governs it. This
+applies after <code>if (...)</code>, <code>else</code>, <code>while (...)</code>, <code>for (...)</code>, <code>do</code>, <code>switch (...)</code>, <code>defer</code>, <code>try</code>, <code>catch ...:</code>, <code>finally</code>, a match arm’s <code>:</code>, or a
+statement macro such as <code>foreach</code>. Directives can also precede a continuation
+such as <code>else</code>, the <code>while</code> of a do-while loop, <code>catch</code>, or <code>finally</code>.</p>
+<p>If a conditional group opens at that position, the compiler keeps the
+corresponding statement in each subsequent branch and the closing directive.
+For example, a <code>foreach</code> loop keeps a group with one statement per branch
+inside the loop. As in C, any additional statement in a branch follows the
+governed statement.</p>
+<p>Directives between match arms stay in place. A conditional arm appears
+exactly when C compiles the branch containing it.</p>
 <p>An include that <span class="x2c-wordmark">x2c</span> cannot resolve remains in the emitted C. Translation
 without host preprocessing can therefore succeed with an active missing
 header; native compilation rejects it. Explicit host preprocessing also
@@ -4769,33 +4825,29 @@ with an <code>#include</code> between them; the group’s declarations are file-
 declarations, and its braces are not emitted. Any string literal is accepted
 as the linkage name. <code>extern "C"</code> before a single declaration is read as
 <code>extern</code>.</p>
-<p>A macro that <span class="x2c-wordmark">x2c</span> leaves to the C compiler, because undecided conditional
-groups define it, may still sit before or among a declaration’s specifiers
-in a unit or a collected header. The macro’s definitions determine what the
-name contributes: nothing for an empty body (<code>#define RLAPI</code>), its storage
-class for <code>static</code>, <code>extern</code>, or <code>inline</code> (<code>#define JSMN_API static</code>),
-builtin type words for a body such as <code>signed int</code>, and, for a body that is
-the name of another prefix macro, that macro’s reading. A body of attributes
-alone, as in <code>#define WEAK __attribute__((weak))</code>, adds nothing to the type.
-Where such a name stands before a declaration’s qualifiers and type, the
-unit’s own C keeps it, even when another branch defines it empty:
-<code>WEAK int weak_value = 5;</code> keeps <code>WEAK</code>, and the generated header declares
-<code>extern int weak_value;</code>. A function-like macro whose body is its parameter
-amid such prefixes wraps a type: in <code>CJSON_PUBLIC(const char *) f(void);</code> the
-type is the one inside the parentheses, and the macro contributes nothing even
-when its body holds an attribute. A macro whose words are a storage
-class reads as that storage after the type as well, as in
-<code>int LOCAL f(void)</code>. Where a name is defined differently in several
-conditional branches, a <code>static</code> definition takes precedence, then any
-prefix without a qualifier, then a prefix with one, such as zlib’s
-<code>z_const</code>, which is <code>const</code> in one branch and nothing in another. A name defined to any other text is a typedef name.
-In a collected header, a name with no visible definition directly before a
-builtin type word, qualifier, storage class, or <code>inline</code>, as in
-<code>API int f(void);</code> with <code>API</code> defined only for the C compiler, contributes
-nothing. So does an undeclared name directly before a second name that a
-declarator follows: in <code>API handle *open(void);</code> and
-<code>API bool ready(void);</code> the second name is the type. A macro that another
-header defines has no visible definition in the header that uses it.</p>
+<p>When a macro has definitions in undecided conditional groups, <span class="x2c-wordmark">x2c</span> leaves
+expansion to the C compiler. The macro can still appear before or among
+declaration specifiers in a unit or a collected header.</p>
+<p>An empty definition such as <code>#define RLAPI</code> contributes nothing. A definition
+of <code>static</code>, <code>extern</code>, or <code>inline</code> supplies its storage class, as in <code>#define JSMN_API static</code>. A definition such as <code>signed int</code> supplies builtin type
+words. If the body names another prefix macro, <span class="x2c-wordmark">x2c</span> uses that macro’s
+interpretation. A storage class also applies after the type, as in <code>int LOCAL f(void)</code>.</p>
+<p>Attributes alone add nothing to the type. For example, given <code>#define WEAK __attribute__((weak))</code>, the unit’s generated C retains <code>WEAK</code> in <code>WEAK int weak_value = 5;</code> even if another branch defines the macro as empty. The
+generated header declares <code>extern int weak_value;</code>.</p>
+<p>A function-like macro whose body contains its parameter among such prefixes
+wraps a type. In <code>CJSON_PUBLIC(const char *) f(void);</code> the type is the one
+inside the parentheses. The macro adds nothing to the type even if its body
+includes an attribute.</p>
+<p>When definitions differ across branches, <code>static</code> takes precedence, followed
+by a prefix without a qualifier, then a qualified prefix. For example, zlib
+defines <code>z_const</code> as <code>const</code> in one branch and as empty in another. <span class="x2c-wordmark">x2c</span>
+treats a name defined to any other text as a typedef name.</p>
+<p>In a collected header, a name with no visible definition contributes nothing
+immediately before a builtin type word, qualifier, storage class, or
+<code>inline</code>. For example, in <code>API int f(void);</code>, only the C compiler may know
+the definition of <code>API</code>. An undeclared name also contributes nothing before a
+second name followed by a declarator. In <code>API handle *open(void);</code> and <code>API bool ready(void);</code>, the second name is the type. A definition in another
+header is not visible in the header that uses the macro.</p>
 <p>A GNU attribute or a function-like attribute macro after a declarator or
 parameter, <code>int a __attribute__((unused)) = 1, b = 2;</code> or
 <code>int f(int x __attribute__((unused)));</code>, is kept as text after that
@@ -4856,13 +4908,11 @@ The <code>$lisp.bind</code> spelling needs no include. The macros
 live in <code>lib/lisp-bindings.x</code>. A bound function stays an ordinary <span class="x2c-wordmark">x2c</span>
 function, callable natively and from Lisp. Binding a direct function creates
 a fresh <code>Func</code> handle, which the session releases in <code>Lisp.destroy()</code>.</p>
-<p>Lisp looks up a free name in a <code>lambda</code> or <code>defmacro</code> body in the lexical
-environment where the body was defined, then in the session’s globals. The
-environment the
-call was written in is not part of that chain, so a caller that binds the same
-name changes nothing about what the body reads. A lambda written inside a
-binding form reads that form’s bindings and keeps the values it was made with.
-A macro that needs a value from its caller takes it as an argument.</p>
+<p>To resolve a free name in a <code>lambda</code> or <code>defmacro</code> body, Lisp searches the
+lexical environment of the definition and then the session’s globals. A
+binding of the same name at the call site has no effect. A lambda created
+inside a binding form retains the values bound there. If a macro needs a
+value from its caller, pass it as an argument.</p>
 <p>A <code>let</code> binding is not visible inside its own initializer. A lambda a <code>let</code>
 binds therefore cannot call itself by that name, and the self-call reports
 <code>(unbound (name h))</code>. Write such a helper as a <code>defun</code>.</p>
@@ -4953,16 +5003,16 @@ available, which excludes <code>Iter</code> cursors, pointer out-parameters, var
 entry points, and <code>char *</code> parameters. <code>Lisp.new()</code> loads these names from
 <code>etc/init.xlisp</code> for every program that embeds Lisp.</p>
 <h2 id="diagnostics"><a class="header" href="#diagnostics">Diagnostics</a></h2>
-<p>Translation stops a unit after 20 errors by default.
-<a href="cli.html#compiler-diagnostics">Compiler diagnostics</a> describes <code>--max-errors</code>
-and the line that reports the stop. Parsing
-recovers at top-level declarations. A rejected declaration is skipped whole
-and parsing resumes at the next one, so independent errors in separate
-declarations are reported together in source order, and one declaration
-contributes at most one error. Tokenization, symbol collection,
-transformation, generation, and emission stop at their first error. Warnings
-do not count toward the bound, and a report identical to an earlier one is not
-repeated. <code>--diagnostics-file</code> writes the same diagnostics as JSON Lines; the
+<p>By default, the compiler stops translating a unit after 20 errors. Warnings
+do not count toward this limit. The compiler suppresses duplicate reports.
+See <a href="cli.html#compiler-diagnostics">Compiler diagnostics</a> for <code>--max-errors</code>
+and the message that reports the stop.</p>
+<p>When the parser rejects a top-level declaration, it skips the rest of that
+declaration and resumes at the next one. This lets the compiler report
+independent errors in source order, with at most one parse error per
+declaration. Tokenization, symbol collection, transformation, generation, and
+emission each stop at the first error.</p>
+<p>Use <code>--diagnostics-file</code> to write the same diagnostics as JSON Lines. The
 <a href="cli.html#compiler-diagnostics">command-line reference</a> describes the fields.</p>
 <p>Locations retain <code>file</code>, one-based <code>line</code> and <code>column</code>, token
 <code>length</code>, and absolute byte <code>position</code>. The source renderer uses <code>length</code> for
@@ -5032,8 +5082,8 @@ and callbacks can hide lifetimes from the checker.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Iteration - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/iteration.html">
         <meta property="og:type" content="website">
@@ -219,13 +219,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="iteration"><a class="header" href="#iteration">Iteration</a></h1>
-<p><span class="x2c-wordmark">x2c</span> has two ways to walk a collection. <code>foreach (T name in collection)</code> covers
-most cases. <code>Iter</code> chains combine operations that process
-one element at a time, then collect, aggregate, or loop over the result.</p>
-<p>An immediately consumed chain uses caller stack storage for every stage.
-Name that storage yourself when the iterator has to stay live between
-expressions. The <a href="#the-storage-convention">storage convention</a> gives the
-rules.</p>
+<p>For most loops, write <code>foreach (T name in collection)</code>. To process one
+element at a time through several operations, chain them with <code>Iter</code>. You
+can collect the results, compute an aggregate, or use <code>foreach</code> to loop over
+them.</p>
+<p>If you consume the chain immediately, the compiler supplies space on the
+caller’s stack for each stage. If you need the iterator again in another
+expression, declare that storage yourself. See the <a href="#the-storage-convention">storage
+convention</a>.</p>
 <p><a href="../reference/language.html">The language reference</a> states the <code>foreach</code> rules,
 and the <a href="../library/overview.html">standard library overview</a> links to every
 iterator operation.</p>
@@ -269,18 +270,22 @@ each output directly to its declared type; iterator outputs use the ordinary
 <code>Var</code> conversions. For example, <code>foreach ((Substr word, int count) in counts)</code>
 can traverse a <code>MapSubInt</code> without boxing keys or allocating an iterator;
 <a href="#lazy-string-fields">lazy String fields</a> introduces both types.</p>
-<p>A <code>Map</code> yields its values, like every other collection. Two binders yield
-the key as well; with native loop types the loop does not allocate. For an
-iterator, <code>map.iter(&amp;storage)</code> yields the values, <code>map.keys(&amp;storage)</code>
-yields the keys, and <code>map.enumerate(&amp;storage)</code> yields <code>(key value)</code> <code>List</code>s,
-allocating on each pull. For <code>MapLongDouble</code>, <code>keys</code> also boxes each <code>long</code>
-key in the active scope. The generated families in <code>lib/typed-map.x</code>
-publish the same three iterators, so a <code>MapIntInt</code> iterates as a <code>Map</code> does.
-Traversal follows the table’s internal slot order, so do not depend on the
-sequence. Inserting or deleting an entry invalidates live traversal state.
-Two binders over a <code>Var</code> that holds a <code>Map</code> yield its keys and values the
-same way. A <code>Var</code> that holds a typed <code>Map</code> does not support two binders;
-iterate the typed <code>Map</code> itself.</p>
+<p>With one loop variable, <code>foreach</code> over a <code>Map</code> gives you the values. With
+two, you get the keys and values. The loop allocates nothing when you use
+native types for both variables. Two variables also work with a <code>Var</code>
+holding a plain <code>Map</code>. A <code>Var</code> holding a typed map does not support two loop
+variables. To get both keys and values, iterate over the typed map itself.</p>
+<p>To get an iterator, choose what you want to visit.</p>
+<ul>
+<li><code>map.iter(&amp;storage)</code> yields the values.</li>
+<li><code>map.keys(&amp;storage)</code> yields the keys. For <code>MapLongDouble</code> it boxes
+each <code>long</code> key in the active scope.</li>
+<li><code>map.enumerate(&amp;storage)</code> allocates a <code>(key value)</code> <code>List</code> on each pull.</li>
+</ul>
+<p>The families in <code>lib/typed-map.x</code>, including <code>MapIntInt</code>, provide the same
+three iterators. Traversal follows the table’s internal slot order, so avoid
+depending on the sequence. Inserting or deleting an entry invalidates any
+traversal in progress.</p>
 <p>The explicit destination keeps ordinary local traversal allocation-free. When
 an iterator itself must be stored or returned, <code>Iter.new()</code> allocates zeroed
 iterator storage in the active <code>Scope</code>; that scope, the source, and any
@@ -343,14 +348,15 @@ bytes needs no heap allocation. Distinct fields remain in the active
 canonical-value pool. For a large input, use <code>Pool.open()</code> and
 <code>Pool.close()</code> to reclaim temporary fields, and promote the values
 that must survive.</p>
-<p>A <code>Var</code> is iterated through its descriptor, so a boxed <code>List</code> or <code>Array</code>
-iterates the way the unboxed value does. A boxed value with no iterator
-adapter produces an already-exhausted iterator, and the loop body runs zero
-times. A receiver without a matching native cursor must have a visible <code>Iter</code>
-conformance, from its own adoption or from the nearest typedef ancestor.
-<code>typedef List Ast;</code> lets <code>foreach</code> over <code>Ast</code> reuse <code>List</code>’s conformance
-without <code>protocol Iter(Ast);</code>. A type with neither is rejected as not
-iterable.</p>
+<p>If the collection is a <code>Var</code>, the runtime uses its descriptor. A boxed
+<code>List</code> or <code>Array</code> iterates just like the original. If the boxed type has no
+iterator adapter, the iterator starts out exhausted and the loop body never
+runs.</p>
+<p>For a statically typed collection without a matching native cursor, the
+compiler requires a visible <code>Iter</code> adoption. The type can supply its own or
+inherit one from its nearest typedef ancestor. For example, after <code>typedef List Ast;</code>, you can iterate over an <code>Ast</code> using the adoption for <code>List</code>. You
+need no separate <code>protocol Iter(Ast);</code>. Without either a cursor or an
+adoption, the loop fails to compile.</p>
 <p>An <code>Iter</code> is itself iterable, so <code>foreach</code> can consume a hand-built pipeline.
 That combination appears at the end of this chapter.</p>
 <h3 id="what-the-loop-variables-type-means"><a class="header" href="#what-the-loop-variables-type-means">What the loop variable’s type means</a></h3>
@@ -477,18 +483,16 @@ immediately:</p>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p><span class="x2c-wordmark">x2c</span> inserts a distinct <code>struct Iter</code> compound literal for each missing final
-destination. Those objects have automatic storage and remain alive through
-the enclosing block.
-Completion applies only when the chain ends in
-<code>try_next</code>, <code>next</code>, <code>list</code>, <code>array</code>, <code>foldl</code>, <code>any</code>, <code>all</code>, <code>find</code>, <code>count</code>,
-<code>sum</code>, <code>product</code>, <code>min</code>, <code>max</code>, <code>parallel_map</code>, <code>parallel_map_in</code>, or
-<code>foreach</code>. A <code>List</code> or <code>Array</code> destination ends the chain the same way: it
-calls <code>list</code> or <code>array</code> for you, which is why the chain above needs no
-explicit collector. Iterator destination omission also works in a <code>meta</code>
-function body.</p>
-<p>It does not apply when an iterator is assigned, returned, or passed as an
-argument. Then declare one <code>struct Iter</code> for each stage:</p>
+<p>For each omitted destination, the compiler inserts a separate <code>struct Iter</code>
+compound literal with automatic storage. Each one lives until the enclosing
+block ends. You can also omit these destinations inside a <code>meta</code> function.</p>
+<p>The chain must end in <code>try_next</code>, <code>next</code>, <code>list</code>, <code>array</code>, <code>foldl</code>, <code>any</code>,
+<code>all</code>, <code>find</code>, <code>count</code>, <code>sum</code>, <code>product</code>, <code>min</code>, <code>max</code>, <code>parallel_map</code>,
+<code>parallel_map_in</code>, or <code>foreach</code>. In the example above, the destination type
+supplies the final operation. Assigning to a <code>List</code> calls <code>list</code>, and
+assigning to an <code>Array</code> calls <code>array</code>.</p>
+<p>If you assign the iterator itself to a variable, return it, or pass it as an
+argument, declare one <code>struct Iter</code> for each stage.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">static</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Var</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> double_value</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Var</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> value</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">return</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">*</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 2</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">; }</span>
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">static</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> divisible_by_four</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Var</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> value</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">return</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">%</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 4</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> ==</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">; }</span>
 </span><span class="line boring">
@@ -513,9 +517,10 @@ belongs to the active <code>Scope</code>. That <code>Scope</code> must stay aliv
 is finished. To return a lazy iterator, its source storage, destination
 storage, and any dynamic or captured callback must outlive the returned
 value.</p>
-<p>The iterators need no cleanup. A collected <code>List</code> or <code>Array</code> is scope-owned
-data, so the first example in this section brackets its work with <code>auto</code>.
-See <a href="memory.html">scopes and lifetime</a> for the region lifetime.</p>
+<p>The iterators themselves need no cleanup. In the first example, leaving the
+<code>auto</code> block releases the collected <code>Array</code>. If you collect a <code>List</code>
+instead, a pool owns its cells. In either collection, the elements can have
+lifetimes of their own. See <a href="memory.html">scopes and lifetime</a>.</p>
 <h2 id="pipeline-operations"><a class="header" href="#pipeline-operations">Pipeline operations</a></h2>
 <p>These operations are lazy. The signatures show the fluent form; add a final
 <code>&amp;storage</code> when retaining a result. There is no <code>take_while</code>, <code>flat_map</code>, or
@@ -527,15 +532,19 @@ element and accumulator is passed as a value. A callback with a reference
 parameter is rejected when it is first invoked, and it never receives an
 alias into source storage. An empty source does not invoke or arity-check
 its callback.</p>
-<p><code>map</code>, <code>filter</code>, <code>scan</code>, <code>map2</code>, <code>foldl</code>, <code>find</code>, <code>any</code>, and <code>all</code> reject a
-null callback only when they invoke it. Lazy stages do not pull the source
-when they are built. Their first pull consumes one source element, or one
-value from each side for <code>map2</code>, before a missing callback raises
-<code>&lt;bad-arg&gt;</code>. A seeded fold, <code>find</code>, <code>any</code>, or <code>all</code> consumes one element
-before that failure; a seedless fold consumes its seed and the next element.
-Consumed inputs are not restored, just as when a callback itself raises.
-Empty inputs and seedless singleton folds need no invocation, so empty
-<code>find</code>, <code>any</code>, and <code>all</code> calls return <code>void</code>, 0, and 1.</p>
+<p>A null callback raises <code>&lt;bad-arg&gt;</code> only when the operation tries to call it.
+By then the iterator has already advanced.</p>
+<ul>
+<li>Building a lazy <code>map</code>, <code>filter</code>, <code>scan</code>, or <code>map2</code> consumes nothing.
+The first pull consumes one element, or one from each side for <code>map2</code>.</li>
+<li>A seeded <code>foldl</code>, <code>find</code>, <code>any</code>, or <code>all</code> consumes one element.</li>
+<li>A seedless <code>foldl</code> consumes the first element as its seed and the
+second as the argument to its first call.</li>
+</ul>
+<p>The iterator does not restore those elements after an error, even if the
+callback itself raised it. Empty inputs and seedless folds over a single
+element require no call. On an empty input, <code>find</code>, <code>any</code>, and <code>all</code> return
+<code>void</code>, 0, and 1 respectively.</p>
 <ul>
 <li><code>range(end)</code>, <code>range(start, end)</code>, or <code>range(start, end, step)</code>:
 each <code>int</code> in the inclusive range.</li>
@@ -675,8 +684,8 @@ The loop form cannot express that.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

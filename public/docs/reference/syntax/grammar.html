@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Source Grammar - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-95962d32.js"></script>
+        <script src="../../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/reference/syntax/grammar.html">
         <meta property="og:type" content="website">
@@ -241,24 +241,27 @@ ambiguous alternatives before semantic checks. Repetition in the binary
 expression ladder folds left; assignment and conditional tails recurse right.
 The grammar permits some syntactic structures whose types or placement later
 fail. It does not enumerate invalid programs by duplicating the type system.</p>
-<p>The ordinary entry is <code>translation-unit</code>. <code>source-unit</code> also names script
-input. After frontend shebang handling, a script with an explicit <code>main</code>
-uses ordinary file scope. A script without <code>main</code> retains file-level
-functions, types, imports, macros, and explicit static declarations, while
-its executable block items become the implicit script body. This partition
-uses <code>Compiler.script_statement_starts</code>, <code>_declaration_stays</code>, and
-<code>defines_main</code>, defined in <code>src/parse/units.x</code>. File-level functions cannot refer
-to script locals.</p>
-<p>Before parsing a <code>translation-unit</code>, <code>src/collect/splice.x</code> replaces each
-<code>module-block</code> with its members in order. A <code>module-block</code> contains quoted
-member paths separated by commas, with an optional trailing comma. It is not a
-<code>unit-item</code>. Each path is
-relative to the file that holds the block. Members may be siblings,
-descendants, or files elsewhere; no same-named companion directory is
-required. Nested module blocks are expanded too. Each file permits one
-file-scope block and must use default symbol collection: <code>--cpp-symbols</code>,
-<code>--live-symbols</code>, and the <code>--dump-cpp</code> modes reject a module unit. The
-<code>module</code> storage class is described in D4.</p>
+<p>The usual entry point is <code>translation-unit</code>. The <code>source-unit</code> rule also
+covers scripts. Once the frontend handles the shebang, a script with an
+explicit <code>main</code> uses ordinary file scope.</p>
+<p>If a script has no <code>main</code>, the compiler puts executable block items in an
+implicit script body. Functions, types, imports, macros, and explicit static
+declarations stay at file scope. File-level functions cannot refer to script
+locals. The compiler makes this distinction in
+<code>Compiler.script_statement_starts</code>, <code>_declaration_stays</code>, and <code>defines_main</code>
+in <code>src/parse/units.x</code>.</p>
+<p>Before parsing a <code>translation-unit</code>, the compiler replaces each
+<code>module-block</code> with its members in order. The code in <code>src/collect/splice.x</code>
+also expands nested module blocks. A <code>module-block</code> is therefore absent from
+the <code>unit-item</code> alternatives.</p>
+<p>List the quoted member paths in the block, separated by commas. A trailing
+comma is optional. Each path is relative to the file containing the block.
+Members may be siblings, descendants, or files elsewhere. You need no
+companion directory with the same name.</p>
+<p>Each file permits one file-scope block. Module units require default symbol
+collection. The compiler rejects them with <code>--cpp-symbols</code>,
+<code>--live-symbols</code>, or any <code>--dump-cpp</code> mode. See D4 for the <code>module</code> storage
+class.</p>
 <h2 id="declaration-contracts"><a class="header" href="#declaration-contracts">Declaration contracts</a></h2>
 <h3 id="d1-names-and-declaration-starts"><a class="header" href="#d1-names-and-declaration-starts">D1. Names and declaration starts</a></h3>
 <p><code>Compiler.test_declaration</code> uses storage/type keywords, native prefix macros,
@@ -350,12 +353,13 @@ can start its operand. <code>_cast_operand_follows</code> recognizes primary sta
 grouped expression. At statement start, named parameters in the parentheses
 select a typed destructuring declaration; one anonymous parameter can instead
 be a cast.</p>
-<p>After <code>sizeof</code>, a parenthesized declaration start is a type operand that ends
-at its <code>)</code>, unless <code>{</code> follows the <code>)</code>. Then the operand is a compound
-literal with its postfix continuation: <code>sizeof (int[]){1, 2, 3}</code> measures the
-array, and <code>sizeof (P){1, 2}.y</code> measures the member. Any other operand is a
-<code>unary</code> expression, so a parenthesized expression keeps its postfix
-continuation: <code>sizeof(a)[0]</code> measures an element.</p>
+<p>If a parenthesized declaration starts the operand of <code>sizeof</code>, the type
+operand ends at the closing <code>)</code> unless the next token is <code>{</code>. In that case
+the operand includes the compound literal and any postfix continuation. For
+example, <code>sizeof (int[]){1, 2, 3}</code> measures the array and <code>sizeof (P){1, 2}.y</code> measures the member.</p>
+<p>Every other operand is a <code>unary</code> expression. A parenthesized expression
+therefore keeps its postfix continuation, so <code>sizeof(a)[0]</code> measures an
+element.</p>
 <p><code>is [not]</code> shares relational precedence. Its right operand is a type when
 <code>_is_type_selector_start</code> recognizes a declaration, <code>Void</code>, or an unbound
 identifier; otherwise it parses one cast expression for the Symbol selector.
@@ -550,17 +554,18 @@ A direct non-decorator invocation consumes <code>;</code> in unit, block, statem
 and field positions. Enumerator and Entry invocations use their enclosing
 comma list instead. Anonymous open arrow statements omit that terminator.</p>
 <h3 id="m2-definitions-and-bodies"><a class="header" href="#m2-definitions-and-bodies">M2. Definitions and bodies</a></h3>
-<p>A global definition uses a <code>$</code> name; a named local definition omits <code>$</code>; an
-anonymous macro expression omits the name. An Expression result, or
-expression-target or Macro-target Decorator, requires an arrow producer body. A Stmt result
-uses a braced block-item template or an arrow statement (a Stmt
-macro/decorator invocation or an expression statement). Other results use a
-braced category-specific sequence, optionally preceded by <code>=&gt;</code>.  A named
-expression body normally ends with <code>;</code>; an anonymous arrow body omits that
-terminator, which belongs to the enclosing expression. The implementation also
-accepts a parenthesized expression body after the arrow without its own
-semicolon when the next token cannot extend that expression. A following
-semicolon selects the ordinary form.</p>
+<p>A global definition uses a <code>$</code> name. A named local definition omits <code>$</code>, and
+an anonymous macro expression omits the name.</p>
+<p>Use an arrow producer body for an Expression result or for a Decorator with
+an expression or Macro target. For a Stmt result, use a braced block-item
+template or an arrow statement. The arrow statement can be a Stmt macro or
+decorator invocation or an expression statement. Other results use a braced
+sequence specific to the category, optionally preceded by <code>=&gt;</code>.</p>
+<p>A named expression body normally ends with <code>;</code>. An anonymous arrow body
+omits the terminator because it belongs to the enclosing expression. If the
+expression after the arrow is parenthesized and the next token cannot extend
+it, the implementation also accepts that body without its own semicolon. A
+following semicolon selects the ordinary form.</p>
 <p>A braced template can begin with <code>using</code> lines terminated by semicolons.
 <code>using $name</code> declares fresh names; <code>using name</code> retains a file-level binding.
 <code>body-using</code> describes those leading lines.
@@ -1119,8 +1124,8 @@ claim.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

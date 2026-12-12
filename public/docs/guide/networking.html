@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Sockets and HTTP - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/networking.html">
         <meta property="og:type" content="website">
@@ -219,10 +219,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="sockets-and-http"><a class="header" href="#sockets-and-http">Sockets and HTTP</a></h1>
-<p>Networking is optional. Include <code>net.x</code> for TCP streams and cooperative
-byte I/O, or <code>http.x</code> for HTTP/1.1 routing and a server. Both modules ship with the runtime; neither
-enters the implicit prelude or <code>scripting.x</code>. Use the libuv package when an
-application needs an event loop.</p>
+<p>Include <code>net.x</code> for TCP streams and cooperative byte I/O. Include <code>http.x</code>
+for HTTP/1.1 routing and a server. Both optional modules ship with the
+runtime. Neither the implicit prelude nor <code>scripting.x</code> includes them. If
+your application needs an event loop, use the libuv package.</p>
 <h2 id="open-a-socket"><a class="header" href="#open-a-socket">Open a socket</a></h2>
 <p>A <code>Socket</code> owns two <code>File</code> streams: <code>input</code> reads and <code>output</code> writes.
 The streams use separate descriptors because a C update stream cannot safely
@@ -257,15 +257,16 @@ returns the number of bytes transferred. Advance by that count after a
 short transfer. A nonempty read returns zero after the peer sends EOF.
 A zero-size operation returns zero. The socket’s receive and send timeouts
 apply; a timeout raises <code>&lt;io-fail&gt;</code> with EAGAIN or EWOULDBLOCK.</p>
-<p>Choose one buffering owner for the connection, including any duplicated
-descriptor. Use these byte operations throughout a cooperative protocol.
-Using its File streams for payload bytes as well can strand read-ahead
-bytes or reorder buffered writes. The socket owns and closes both original
-File streams. <code>Socket.shutdown_write</code> still signals the end of a message
-stream. Keep the socket open for pending operations. The buffering owner
-has exclusive use of the connection’s I/O and descriptor status flags.
-On macOS a cooperative write temporarily sets <code>O_NONBLOCK</code> for the native
-send call. It restores the flags before another task can run.</p>
+<p>Use the cooperative byte operations throughout the protocol. If you mix them
+with buffered <code>File</code> operations, you can lose access to bytes already read
+into a buffer or send writes out of order. Give one buffering mechanism
+exclusive control of I/O and descriptor status flags for the entire
+connection, including any duplicate descriptors.</p>
+<p>Keep the socket open until pending operations finish. The socket owns and
+closes both original <code>File</code> streams. You can still use
+<code>Socket.shutdown_write</code> to signal the end of a message stream.</p>
+<p>On macOS a cooperative write sets <code>O_NONBLOCK</code> for the native send call and
+restores the flags before another task can run.</p>
 <h2 id="accept-connections"><a class="header" href="#accept-connections">Accept connections</a></h2>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "net.x"</span>
 </span><span class="line">
@@ -306,9 +307,10 @@ This also affects other code in the same process.</p>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p>Register routes before starting the server. A handler is an ordinary callable
-with an <code>HttpRequest</code> and <code>HttpResponse</code>; capturing lambdas carry application
-state. Shared mutable application data still needs application coordination.</p>
+<p>Register routes before starting the server. A handler takes an <code>HttpRequest</code>
+and an <code>HttpResponse</code>. You can use any ordinary callable, including a lambda
+that captures application state. If handlers share mutable data, coordinate
+access to it.</p>
 <p>A route pattern matches path segments. <code>:name</code> captures one segment;
 a final <code>*rest</code> captures the remainder. Routes match in registration order
 within their method. A missing route gives 404; a known path with another
@@ -354,26 +356,28 @@ waits for another request. Size the pool for the expected persistent clients.</p
 collections and text. Store persistent mutable application data in an owner
 that outlives the request. Follow <a href="storage-ownership.html">storage ownership</a>
 when sharing or copying values across those lifetimes.</p>
-<p><code>serve</code> runs the acceptor on the caller. <code>start</code> runs it on a Thread and
-returns; <code>port()</code> reports the bound port, including a port selected with zero.
-<code>stop</code> requests shutdown: it stops the listener’s acceptance and, after
-<code>start</code>, joins the background acceptor. The acceptor’s <code>serve</code> then closes
-the Channel, joins the workers, and closes the listener as it exits.
-Workers finish their current connections before joining, subject to the
-socket idle timeout. Call <code>close</code> after <code>serve</code> returns to release the
-Channel and its default Logger; for a started server, <code>close</code> performs
-<code>stop</code> first.</p>
+<p>Use <code>serve</code> to run the acceptor on the calling thread. Use <code>start</code> to run it
+on a background Thread and return to the caller. If you specified port zero,
+call <code>port()</code> to find out which port the host assigned. It reports the bound
+port in either case.</p>
+<p><code>stop</code> stops the listener from accepting connections. As <code>serve</code> exits, the
+acceptor closes the Channel, joins the workers, and closes the listener.
+Workers finish their current connections before they exit, subject to the
+socket idle timeout. If you used <code>start</code>, <code>stop</code> waits for the background
+acceptor to finish.</p>
+<p>After <code>serve</code> returns, call <code>close</code> to release the Channel and its default
+Logger. If you used <code>start</code>, <code>close</code> calls <code>stop</code> first.</p>
 <h2 id="serve-files-and-deploy"><a class="header" href="#serve-files-and-deploy">Serve files and deploy</a></h2>
-<p><code>routes.files("/", "public")</code> registers a GET route for every path under its
-prefix. Routes match in registration order, so it hides GET routes
-registered after it under that prefix; register it last. The handler
-rejects <code>..</code> path segments, serves <code>index.html</code> for a directory, and chooses
-a content type from the file extension. A missing file answers 404. Keep
-served files in a dedicated public directory. File responses are buffered
-in memory.</p>
+<p>Register <code>routes.files("/", "public")</code> last. It matches every GET request
+under its prefix, so a GET route you register later under the same prefix
+will never run.</p>
+<p>Keep the files in a dedicated public directory. The handler rejects <code>..</code>
+path segments, serves <code>index.html</code> for a directory, and chooses a content
+type from the file extension. It buffers each file response in memory and
+returns 404 for a missing file.</p>
 <p>Core networking supplies plain TCP, and <code>HttpServer</code> has no TLS hook. Put a
 TLS reverse proxy in front of an HTTP service for deployment.</p>
-<p>The <a href="https://github.com/gwf/x2c/tree/0d52ce3a417920229022bd6448d655e0e8a03de1/examples/apps/notes">notes service</a>
+<p>The <a href="https://github.com/gwf/x2c/tree/b8d9bf15921303a2618b35ad7aab685bf0845075/examples/apps/notes">notes service</a>
 serves a page and a JSON API for creating, editing, tagging, and searching
 notes. SQLite preserves its data across restarts. It builds from a source
 checkout. Its README explains setup, API requests, and the external HTTP
@@ -421,8 +425,8 @@ session.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

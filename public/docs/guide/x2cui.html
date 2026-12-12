@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Building Interfaces with x2cui - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/x2cui.html">
         <meta property="og:type" content="website">
@@ -220,7 +220,7 @@
                     <main>
                         <h1 id="building-interfaces-with-x2cui"><a class="header" href="#building-interfaces-with-x2cui">Building Interfaces with x2cui</a></h1>
 <p>For the full component forms, collections, and build profile, see the
-<a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/packages/x2cui/README.md">x2cui package README</a>.
+<a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/packages/x2cui/README.md">x2cui package README</a>.
 This chapter belongs to <a href="../library/advanced-topics.html">Advanced Topics</a>.</p>
 <p>The <code>x2cui</code> package draws windows and user interfaces from <span class="x2c-wordmark">x2c</span>. It is an
 interface to <a href="https://github.com/yappologistic/CUI">CUI</a> revision
@@ -230,14 +230,13 @@ describes the whole screen with calls on every frame. CUI lays the screen
 out, handles the mouse and keyboard, and draws it in a window or into
 pixels. The entry unit is <code>packages/x2cui/src/x2cui.x</code>, and every public
 name compiles to <code>x2cui__*</code>.</p>
-<p>The package is experimental. The pinned revision builds and draws off screen
-on macOS arm64 and Ubuntu 24.04 arm64, and under Node with WebAssembly. The Linux
-windowed path remains untested.
-The package has
-no release bundle, so a program builds it from a checkout. A browser build
-of the gallery also exists. CUI has no accessibility tree, no inline
-input-method composition, and no bidirectional text, and a program draws
-from one thread. <a href="#limits">Limits</a> lists these with the other limits.</p>
+<p>The package is experimental and has no release bundle. Build it from a
+checkout. The pinned revision builds and renders off screen on macOS arm64
+and Ubuntu 24.04 arm64, and under Node with WebAssembly. We have not tested
+windowed applications on Linux. You can also run the gallery in a browser.</p>
+<p>Draw from one thread. CUI has no accessibility tree, inline input-method
+composition, or bidirectional text support. See <a href="#limits">Limits</a> for the
+remaining restrictions.</p>
 <h2 id="a-first-program"><a class="header" href="#a-first-program">A first program</a></h2>
 <p>This program opens a window with a heading, a switch, a button, and a
 line of text that counts the clicks:</p>
@@ -281,10 +280,9 @@ system frameworks. The package response file supplies CUI’s header paths.
 Linux also needs the X11 development headers; the package’s <code>PROFILE.md</code>
 names them. <code>make -C packages/x2cui bundle</code> builds a movable bundle, as
 <a href="packages.html#movable-native-bundles">Packages</a> describes. Its response file resolves the headers inside the bundle.</p>
-<p>Do not wrap a frame in an <code>auto</code> region. A frame is where a program
-changes its state, for example when a click adds a task. A region would
-free those new objects when the frame ends. Drawing itself leaves nothing
-to free.</p>
+<p>Keep the frame loop body outside an <code>auto</code> region. Suppose a click adds a
+task to your list. A region around that frame would free the new task as
+soon as the frame ended. Drawing alone leaves nothing to free.</p>
 <h2 id="one-form-for-every-component"><a class="header" href="#one-form-for-every-component">One form for every component</a></h2>
 <p>Every CUI component is a method form on <code>ui</code> and keeps CUI’s name. A
 component that draws one thing is a call, and a component that holds
@@ -347,12 +345,13 @@ is open:</p>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">  }</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p>Text that a component edits is a <code>TextField</code>, a buffer of fixed capacity
-made by <code>TextField.new(96)</code>, or by <code>TextField.of("Maya", 96)</code> to start
-with text. <code>field.text()</code> returns its text,
-<code>field.take()</code> returns the text and clears the field, and <code>field.empty()</code>
-tests it. <code>ui.input</code> returns flags. A flag test is not a component
-option, so it spells the CUI constant:</p>
+<p>For editable text, create a fixed-capacity <code>TextField</code>. Use
+<code>TextField.new(96)</code> for an empty field or <code>TextField.of("Maya", 96)</code> to
+supply initial text. Read the contents with <code>field.text()</code>, or use
+<code>field.take()</code> to read and clear the field in one call. To check whether the
+field is empty, call <code>field.empty()</code>.</p>
+<p>The result of <code>ui.input</code> is a set of flags. Short option names apply only to
+component arguments, so use the CUI constant to test a flag.</p>
 <!-- ignore: an import needs the built x2cui package archive. -->
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight ignore"><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">ui.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">row</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (gap: </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">8</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> typed </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> ui.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">input</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"new-task"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, s.draft,</span>
@@ -364,13 +363,13 @@ option, so it spells the CUI constant:</p>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
 <h2 id="lists-and-tables"><a class="header" href="#lists-and-tables">Lists and tables</a></h2>
-<p><code>ui.each (T x in items, key: expression)</code> runs its block once for each
-element and declares <code>x</code> as <code>foreach</code> does. Each pass pushes an id made
-from <code>key:</code>, so a row keeps its state when the list is filtered or
-reordered. <code>ui.item (row, selected: ...)</code> is an interactive row. It draws
-a quiet fill when selected or hovered, Tab reaches it, and Enter or Space
-clicks it. <code>row</code> is a <code>RowState</code> with <code>hovered</code>, <code>pressed</code>, and <code>clicked</code>
-for this frame:</p>
+<p><code>ui.each (T x in items, key: expression)</code> declares <code>x</code> as <code>foreach</code> does and
+runs the block once per element. Each iteration pushes an ID derived from
+<code>key:</code>. This lets a row keep its state when you filter or reorder the list.</p>
+<p>Use <code>ui.item (row, selected: ...)</code> for an interactive row. The row has a
+subtle background when selected or under the pointer. Press Tab to focus it
+and Enter or Space to click it. The <code>RowState</code> variable <code>row</code> records
+<code>hovered</code>, <code>pressed</code>, and <code>clicked</code> for the current frame.</p>
 <!-- ignore: an import needs the built x2cui package archive. -->
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight ignore"><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">ui.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">each</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (Message m </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">in</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> s.messages, key: m.id)</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">ui.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">item</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (row, selected: s.selected </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">==</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> m) {</span>
@@ -387,12 +386,13 @@ for this frame:</p>
 <p>An item stacks its children on top of one another, so a row of several
 components puts them in one <code>ui.column</code> or <code>ui.row</code>. Each arm of
 <code>m.unread ? medium : body</code> is a short value for the <code>font</code> option.</p>
-<p><code>ui.table</code> takes its columns as a Map literal of titles and widths. A width
-is pixels, <code>fill</code>, <code>fit</code>, or <code>grow(w)</code>; <code>right(w)</code> and <code>center(w)</code> align
-a column, and <code>unsorted(w)</code> keeps a column from sorting. <code>ui.table_row</code>
-begins a row, and <code>ui.cell () { ... }</code> and <code>ui.cell_text(text)</code> are its
-cells. Clicking a header writes the column and direction into the
-<code>cui_table_sort</code> that <code>sort:</code> points to; the program sorts its own rows:</p>
+<p>Pass <code>ui.table</code> a Map literal of column titles and widths. Specify a width
+in pixels or use <code>fill</code>, <code>fit</code>, or <code>grow(w)</code>. Use <code>right(w)</code> or <code>center(w)</code>
+to align a column and <code>unsorted(w)</code> to disable sorting for it.</p>
+<p>Start a row with <code>ui.table_row</code> and add cells with <code>ui.cell () { ... }</code> or
+<code>ui.cell_text(text)</code>. When you click a sortable header, CUI writes the
+column and direction into the <code>cui_table_sort</code> record you pass by pointer to
+<code>sort:</code>. Your program sorts the rows.</p>
 <!-- ignore: an import needs the built x2cui package archive. -->
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight ignore"><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">ui.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">table</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"orders"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, sort: </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">s.sort, selectable: </span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">true</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">,</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">          columns: {</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"Order"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">90</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"Customer"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">: fill, </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"Amount"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">: </span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">right</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">110</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">)})</span>
@@ -491,14 +491,16 @@ window controls, dragging, resizing, and title metadata. It returns true there
 and false on unsupported platforms, including WebAssembly. The standard
 native titlebar height remains unchanged. Existing applications keep their
 default title display.</p>
-<p>To show toolbar help in a footer, call <code>ui.set_tooltips_enabled(false)</code> and
-render <code>ui.hover_hint()</code> in a reserved status area. The display switch is
-idempotent and suppresses both standard and passive tooltip bubbles. Help is
-immediate and clears when the pointer leaves or starts an interaction. The
-query can precede late widgets: previous-frame help remains valid only while
-its anchor stays hovered. Newly captured help and disappearance of previously
-queried help request a bounded follow-up frame, then return to idle.
-The default display and tooltip timing remain unchanged for other applications.</p>
+<p>To display toolbar help in a footer, call <code>ui.set_tooltips_enabled(false)</code>
+and draw <code>ui.hover_hint()</code> in a reserved status area. Repeating the call has
+no further effect. It suppresses both standard and passive tooltip bubbles.
+Help appears immediately and clears when you move the pointer away or start
+an interaction.</p>
+<p>You can query the hint before drawing the relevant control. The previous
+frame’s hint is valid only while the pointer stays over its anchor. When CUI
+captures a new hint or a previously queried hint disappears, it requests a
+follow-up frame and then returns to idle. Other applications keep the
+default display and tooltip timing.</p>
 <h2 id="drawing-without-a-window"><a class="header" href="#drawing-without-a-window">Drawing without a window</a></h2>
 <p><code>Offscreen</code> draws frames with CUI’s software renderer into pixels and
 writes them as a PNG file. It needs no display, so the package’s tests
@@ -599,11 +601,14 @@ Route to the eligible component first, then the active host scope and permitted
 application shortcuts. Return true when handled, including an intentionally
 blocked operation, or false for CUI defaults. Unhandled Tab traverses focus.
 The <span class="x2c-wordmark">x2c</span> wrapper raises callback Errors after returning safely from CUI.</p>
-<p><code>ui.input_repeated()</code> describes repeated downs during routing. Physical held
-state from <code>ui.key_down(key)</code> is distinct from default-action eligibility from
-<code>ui.key_action_down(key)</code>. Consuming input never suppresses key-release or
-modifier bookkeeping. Consumed and inactive downs cannot activate default held
-behavior until release. Committed text remains separate from physical keys.</p>
+<p>During routing, use <code>ui.input_repeated()</code> to identify repeated key-down
+events. <code>ui.key_down(key)</code> tells you whether the key is physically down.
+<code>ui.key_action_down(key)</code> tells you whether holding it can trigger the
+default action.</p>
+<p>If a key-down event was consumed or the component was inactive, the held key
+cannot trigger that action until you release it and press it again. CUI
+still tracks releases and modifiers for consumed events. It handles
+committed text separately from physical keys.</p>
 <p>Retain the scoped ID from <code>ui.make_id(id)</code>. <code>ui.request_component_focus(id)</code>
 resolves against a completed submission and admits only a participating,
 enabled component. <code>ui.component_has_input(id)</code> checks focus, membership,
@@ -616,13 +621,14 @@ controls retain their input path; this API does not add general widget event
 bubbling or IME composition. <code>ui.draw_text_slanted</code> exposes styled drawing for
 custom components without access to CUI’s private vertex storage.</p>
 <h2 id="deferred-close-and-quit"><a class="header" href="#deferred-close-and-quit">Deferred close and quit</a></h2>
-<p>An optional <code>AppExit</code> class keeps one application’s frame loop running while
-its host decides whether to close. Construct it after <code>App.open</code> and release
-it before the App. Use <code>request(&lt;close&gt;)</code> or <code>request(&lt;quit&gt;)</code> for host commands.
-<code>pending(&amp;request)</code> reads the request’s symbol and token without consuming it.
-Respond to that token with <code>&lt;accept&gt;</code> or <code>&lt;cancel&gt;</code>. Repeated requests coalesce,
-and quit supersedes a pending close with a fresh token. Stale responses return
-false.</p>
+<p>Use the optional <code>AppExit</code> class to keep drawing frames while your
+application decides whether to close. Create it after <code>App.open</code> and release
+it before the App.</p>
+<p>For a host command, call <code>request(&lt;close&gt;)</code> or <code>request(&lt;quit&gt;)</code>. Read the
+request’s symbol and token with <code>pending(&amp;request)</code>. Reading leaves the
+request pending. Answer with the token and either <code>&lt;accept&gt;</code> or <code>&lt;cancel&gt;</code>.</p>
+<p>Repeated requests count as one. A quit request replaces a pending close and
+gets a fresh token. A response with a stale token returns false.</p>
 <p>The macOS implementation forwards the existing native delegate and intercepts
 ordinary close and AppKit quit. It supports one window per process with
 CUI-owned delegates. A browser supports the same in-application decisions and
@@ -633,7 +639,7 @@ unload. Other native platforms and Node cannot attach AppExit in this version.</
 request pending across asynchronous saves and use <code>Ui.request_wakeup</code> while
 completion is pending. Existing applications keep their lifecycle behavior
 unless they attach AppExit. Raw CUI quit still ends the loop immediately.
-The <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/packages/x2cui/README.md#deferred-close-and-quit">package example</a>
+The <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/packages/x2cui/README.md#deferred-close-and-quit">package example</a>
 shows construction, request handling, cleanup, and support reporting.</p>
 <h2 id="the-native-api"><a class="header" href="#the-native-api">The native API</a></h2>
 <p>Importing the package also makes CUI’s C API available under its own
@@ -705,10 +711,19 @@ WebGL 2.</li>
 no bidirectional text.</li>
 <li>A program draws from one thread. The package keeps one unlocked table,
 shared by every <code>Ui</code>, of the arrays it builds for Lists of Strings.</li>
-<li>The package applies <code>table-row-state</code>, <code>slanted-text</code>, and
-<code>hover-help</code> patches to CUI. The browser also has an OpenGL ES patch.
+<li>The package applies nine CUI patches: <code>table-row-state</code>, <code>slanted-text</code>,
+<code>hover-help</code>, <code>edit-commands</code>, <code>cut-transfer</code>, <code>frameless-cocoa</code>,
+<code>web-clipboard</code>, <code>external-present</code>, and <code>web-opengl-es</code>.
 An upstream upgrade must revalidate them; <code>PROFILE.md</code> records the profile.</li>
 </ul>
+<p><code>AppMenu</code> adds native About and Edit menus, browser clipboard actions, and
+context menus. Call <code>menu.presenting()</code> before handling a custom pointer
+event under an open menu. See the
+<a href="https://github.com/gwf/x2c/blob/dev/packages/x2cui/README.md#standard-application-menus">package example</a>.
+On supported resizable Cocoa windows, <code>app.set_frameless(true)</code> removes the
+title bar and returns whether the change succeeded. The experimental
+<a href="https://github.com/gwf/x2c/blob/dev/packages/gpu/cui/README.md">gpu/cui presenter</a>
+draws CUI over a WebGPU scene from the same checkout.</p>
 <h2 id="where-to-go-next"><a class="header" href="#where-to-go-next">Where to go next</a></h2>
 <ul>
 <li><a href="packages.html">Packages</a> covers building, installing, and importing
@@ -750,8 +765,8 @@ packages.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

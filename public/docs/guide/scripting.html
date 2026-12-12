@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Commands and Files - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/scripting.html">
         <meta property="og:type" content="website">
@@ -269,10 +269,10 @@ quotes. Write a word as a string when it contains punctuation with another
 meaning in collection syntax: a comma, <code>$</code>, <code>@</code>, or a redirection such as
 <code>2&gt;&amp;1</code>. Inside a string, <code>$</code> still interpolates; write <code>\$</code> for a literal
 dollar sign.</p>
-<p><code>job</code> turns a command into a <code>Job</code>, and a command converts to a <code>Job</code> where
-one is expected. The first request for a result starts the program, waits for
-it, and records what it did. Every later request reads that same record, so a
-job runs exactly once however many results you take from it.</p>
+<p>Call <code>job</code> to turn a command into a <code>Job</code>, or pass the command where a <code>Job</code>
+is expected. The first time you ask for a result, the runtime starts the
+program, waits for it to finish, and records the results. You can read any
+of those results again without running the program a second time.</p>
 <h3 id="reading-results"><a class="header" href="#reading-results">Reading results</a></h3>
 <div class="table-wrapper">
 <table>
@@ -377,12 +377,12 @@ Map with <code>@options</code>; later entries override earlier ones:</p>
 </tbody>
 </table>
 </div>
-<p>Without <code>input</code>, the first stage reads the script’s standard input, and an
-empty <code>input</code> gives it an empty one. <code>stdout</code> applies to the last stage of a
-pipeline, and <code>stderr</code> to every stage. <code>live()</code> is the same as
-<code>options(stdout: &lt;inherit&gt;)</code>. An unknown key, such as a misspelled <code>dir</code>,
-raises <code>&lt;bad-arg&gt;</code>. Changing options or adding a
-stage after the job has started also raises <code>&lt;bad-arg&gt;</code>.</p>
+<p>If you omit <code>input</code>, the first stage reads the script’s standard input. If
+you pass an empty <code>input</code>, that stage gets no data. In a pipeline, <code>stdout</code>
+applies to the last stage and <code>stderr</code> applies to every stage. Calling
+<code>live()</code> has the same effect as <code>options(stdout: &lt;inherit&gt;)</code>.</p>
+<p>An unknown key, such as a misspelling of <code>dir</code>, raises <code>&lt;bad-arg&gt;</code>. Once the
+job starts, changing an option or adding a stage also raises <code>&lt;bad-arg&gt;</code>.</p>
 <h3 id="background-jobs"><a class="header" href="#background-jobs">Background jobs</a></h3>
 <p><code>start</code> begins a job without waiting and returns the job. <code>ready</code> reports
 whether a started job has finished. <code>Job.wait_any</code> removes and returns the
@@ -399,12 +399,12 @@ run at once:</p>
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p><code>kill</code> sends a signal to every stage still running. A job held with initializer <code>auto</code>
-is terminated and reaped if it is still running when its block exits,
-including when an error leaves the block. Each stage receives <code>SIGTERM</code>,
-and a stage still running a second later receives <code>SIGKILL</code>. A job
-abandoned without initializer <code>auto</code> is terminated and reaped the same way when the
-Scope that owns it ends:</p>
+<p>Call <code>kill</code> to send a signal to every stage still running.</p>
+<p>With initializer <code>auto</code>, leaving the block terminates and reaps any job
+still running, even if an error caused the exit. Without initializer <code>auto</code>,
+the runtime does the same for an abandoned job when its owning Scope ends.
+In both cases each stage receives <code>SIGTERM</code>. Any stage still running one
+second later receives <code>SIGKILL</code>.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "process.x"</span>
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">{</span>
@@ -496,7 +496,7 @@ private directory:</p>
 <p><code>+</code> joins a <code>Path</code> with a <code>String</code>, another <code>Path</code>, or a C string literal and
 produces a <code>String</code>, as in <code>path + ".o"</code>. Slicing is a <code>String</code> operation.
 Convert a <code>Path</code> to a <code>String</code> to slice it.</p>
-<p><a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/examples/scripts/line-counts.x"><code>examples/scripts/line-counts.x</code></a>
+<p><a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/examples/scripts/line-counts.x"><code>examples/scripts/line-counts.x</code></a>
 combines commands and paths: it builds a small tree, counts lines with
 parallel jobs, and writes a report.</p>
 <h2 id="environment"><a class="header" href="#environment">Environment</a></h2>
@@ -511,10 +511,11 @@ instead:</p>
 </span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
 <h2 id="arguments"><a class="header" href="#arguments">Arguments</a></h2>
-<p><code>Args.parse</code> reads an argument <code>List</code> against a spec, which is a <code>List</code> with
-one row per option or operand, and returns a <code>Map</code> from each row’s name to
-its value. In a program with <code>main</code>, <code>Args.from_argv</code> makes that <code>List</code> from
-<code>argc</code> and <code>argv</code>; a script already has it as <code>args</code>.</p>
+<p>A script already has its argument <code>List</code> in <code>args</code>. In a program with
+<code>main</code>, use <code>Args.from_argv</code> to build the list from <code>argc</code> and <code>argv</code>.</p>
+<p>Pass that list to <code>Args.parse</code> along with a second <code>List</code> that specifies one
+row per option or operand. The result is a <code>Map</code> from each row’s name to its
+value.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "args.x"</span>
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> argc</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">char</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> **</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF">argv</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">List</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> spec </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> %(</span>
@@ -529,11 +530,12 @@ its value. In a program with <code>main</code>, <code>Args.from_argv</code> make
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p>A row that begins with dashed words is an option with those spellings. Its
-name is the first long spelling without the dashes, or the short spelling
-when it has no long one, so the rows above are named <code>verbose</code>, <code>output</code>,
-and <code>include</code>. A row that begins with any other word is an operand of that
-name. The rest of a row describes it:</p>
+<p>If a row begins with one or more dashed words, each is a spelling of the
+same option. To find the option’s name, strip the dashes from the first long
+spelling. If there is no long spelling, use the short one. In the example
+the names are <code>verbose</code>, <code>output</code>, and <code>include</code>.</p>
+<p>Any other first word names an operand. The remaining entries describe the
+option or operand.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -587,7 +589,7 @@ Options:
 </code></pre>
 <p>A script with subcommands reads the first word itself and parses the rest
 with that command’s spec.
-<a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/etc/x2c-payload.x"><code>etc/x2c-payload.x</code></a>,
+<a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/etc/x2c-payload.x"><code>etc/x2c-payload.x</code></a>,
 which <code>make install</code> runs, works this way.</p>
 <h2 id="checksums"><a class="header" href="#checksums">Checksums</a></h2>
 <p><code>digest.x</code> computes SHA-256 digests, spelled as the lowercase hexadecimal
@@ -644,7 +646,7 @@ plain C string literal for the pattern.</p>
 <p>Matching is byte by byte, so <code>.</code> and <code>\w</code> treat a multi-byte character as
 several bytes, and <code>(?i)</code> folds only ASCII letters. There is no lookahead,
 lookbehind, or backreference. The
-<a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/packages/pcre2/README.md"><code>pcre2</code> package</a>
+<a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/packages/pcre2/README.md"><code>pcre2</code> package</a>
 has all of those and Unicode. Its types are <code>Regexp</code>, <code>RegexpMatch</code>, and
 <code>RegexpCapture</code>, with the same methods. To switch to it, import the package
 with those names, rename the types, and add the options argument to
@@ -654,12 +656,13 @@ with those names, rename the types, and add the options argument to
 above <code>INT_MAX</code>, 2147483647. Groups nested more than 2,000 deep, or deeper
 than a smaller stack allows, raise <code>&lt;size-limit&gt;</code>.</p>
 <h3 id="matching"><a class="header" href="#matching">Matching</a></h3>
-<p><code>match</code> returns the first match in the text, or NULL. <code>match_from</code> starts
-at a byte offset. <code>find_all</code> returns every non-overlapping match as a
-<code>List</code>. A <code>RegexMatch</code> is indexed by capture number, or by a name as a
-<code>Symbol</code> or <code>String</code>. The whole match is capture 0. A capture that did not
-take part is NULL, and so is one that matched no bytes, since an empty
-<code>String</code> is NULL; <code>matched</code> distinguishes the two:</p>
+<p><code>match</code> returns the first match or NULL. To start at a byte offset, use
+<code>match_from</code>. To get a <code>List</code> of all non-overlapping matches, use
+<code>find_all</code>.</p>
+<p>Index a <code>RegexMatch</code> by capture number or by name, using a <code>Symbol</code> or
+<code>String</code>. Capture 0 is the whole match. A NULL result can mean that the
+capture did not participate or that it matched an empty <code>String</code>, which is
+itself NULL. Use <code>matched</code> to tell the two cases apart.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "regex.x"</span>
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Regex</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> pair </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Regex.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">compile</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"(</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">\\</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">w+)=(</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">\\</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">w*)"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
@@ -738,7 +741,7 @@ one run of insertions.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "json.x"</span></span></code></pre>
 
 <p>The JSON conversion functions in <code>json.x</code> have the same names as those in
-the <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/packages/yyjson/README.md"><code>yyjson</code> package</a>.
+the <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/packages/yyjson/README.md"><code>yyjson</code> package</a>.
 To switch a script to the package, replace that line with
 <code>import "yyjson" with Json;</code>.</p>
 <p><code>Json.parse</code> reads JSON text and <code>Json.read_file</code> reads a JSON file. The
@@ -755,16 +758,17 @@ from the numbers 1 and 0:</p>
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p>An integer that fits in an <code>int</code> reads as one, then as a <code>long</code> or an
-<code>unsigned long</code>; every other number is a <code>double</code>. A repeated object name
-keeps its last value.</p>
-<p><code>Var.json</code> returns compact text, <code>Var.pretty_json</code> indents two spaces per
-level, and <code>Json.write_file</code> writes the compact form to a file. Object names
-are written in byte order, so equal values always produce the same text, and
-the indented layout is the one Python’s <code>json.dumps</code> produces with
-<code>indent=2</code> and <code>sort_keys=True</code>. A bare key in a <code>{}</code> literal is an Atom,
-which is written as a string, and <code>Json.bool</code> makes a boolean. A <code>Map</code> or
-<code>Array</code> variable passes to the writers as a <code>Var</code>:</p>
+<p>The parser stores integers as <code>int</code> when they fit, then tries <code>long</code> or
+<code>unsigned long</code>. It stores all other numbers as <code>double</code>. If a name occurs
+more than once in an object, the last value wins.</p>
+<p>Use <code>Var.json</code> for compact text or <code>Json.write_file</code> to write that form to a
+file. For two spaces of indentation per level, use <code>Var.pretty_json</code>. The
+writers sort object names in byte order, so equal values always produce the
+same text. The indented form matches Python’s <code>json.dumps</code> with <code>indent=2</code>
+and <code>sort_keys=True</code>.</p>
+<p>A bare key in a <code>{}</code> literal is an Atom. The writers convert it to a string.
+Use <code>Json.bool</code> to make a boolean. You can pass a <code>Map</code> or <code>Array</code> variable
+to the writers as a <code>Var</code>.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "json.x"</span>
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Map</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> report </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> {name: </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"x2c"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, passed: Json.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">bool</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">), counts: [</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">3</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">]};</span>
@@ -815,9 +819,9 @@ clocks, random values, and text encodings.</li>
                     </script>
 
                     <nav class="x2c-pager" aria-label="Page navigation">
-                        <a rel="prev" href="../guide/native-modules.html" class="x2c-pager-prev" aria-keyshortcuts="Left">
+                        <a rel="prev" href="../guide/python.html" class="x2c-pager-prev" aria-keyshortcuts="Left">
                             <span class="x2c-pager-label">previous</span>
-                            <span class="x2c-pager-title">Load native functions</span>
+                            <span class="x2c-pager-title">Call x2c from Python</span>
                         </a>
                         
                         <a rel="next prefetch" href="../guide/time-random-encodings.html" class="x2c-pager-next" aria-keyshortcuts="Right">
@@ -839,8 +843,8 @@ clocks, random values, and text encodings.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

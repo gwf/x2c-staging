@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>HTTP - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-95962d32.js"></script>
+        <script src="../../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/http.html">
         <meta property="og:type" content="website">
@@ -242,15 +242,15 @@
 <tr><td><a href="#HttpResponse.status"><code>HttpResponse.status</code></a></td><td>Sets the response status and returns the response.</td></tr>
 <tr><td><a href="#HttpResponse.text"><code>HttpResponse.text</code></a></td><td>Replaces the body with UTF-8 text.</td></tr>
 <tr><td><a href="#HttpResponse.write"><code>HttpResponse.write</code></a></td><td>Writes a complete response and flushes once.</td></tr>
-<tr><td><a href="#HttpServer.close"><code>HttpServer.close</code></a></td><td>Stops and releases native resources.</td></tr>
+<tr><td><a href="#HttpServer.close"><code>HttpServer.close</code></a></td><td>Stops the server and releases its native resources.</td></tr>
 <tr><td><a href="#HttpServer.new"><code>HttpServer.new</code></a></td><td>Creates a server for <code>router</code> and binds its port immediately.</td></tr>
 <tr><td><a href="#HttpServer.port"><code>HttpServer.port</code></a></td><td>Reports the bound port.</td></tr>
-<tr><td><a href="#HttpServer.serve"><code>HttpServer.serve</code></a></td><td>Runs on the caller until stop; closes the queue and joins every worker.</td></tr>
-<tr><td><a href="#HttpServer.start"><code>HttpServer.start</code></a></td><td>Starts serving on a joined background Thread.</td></tr>
-<tr><td><a href="#HttpServer.stop"><code>HttpServer.stop</code></a></td><td>Stops accepting and joins the background acceptor when one was started.</td></tr>
+<tr><td><a href="#HttpServer.serve"><code>HttpServer.serve</code></a></td><td>Runs the acceptor on the calling thread until stopped.</td></tr>
+<tr><td><a href="#HttpServer.start"><code>HttpServer.start</code></a></td><td>Starts the acceptor on a background Thread that <code>stop</code> joins.</td></tr>
+<tr><td><a href="#HttpServer.stop"><code>HttpServer.stop</code></a></td><td>Stops accepting connections and joins the background acceptor if you started one.</td></tr>
 <tr><td><a href="#Router.delete"><code>Router.delete</code></a></td><td>Registers <code>fn</code> for DELETE requests that match <code>p</code>, as <code>Router.route</code> does.</td></tr>
 <tr><td><a href="#Router.dispatch"><code>Router.dispatch</code></a></td><td>Calls the first matching handler; unmatched paths raise 404 or 405.</td></tr>
-<tr><td><a href="#Router.files"><code>Router.files</code></a></td><td>Serves files below directory, with index.html for directories.</td></tr>
+<tr><td><a href="#Router.files"><code>Router.files</code></a></td><td>Serves files under <code>directory</code> and uses <code>index.html</code> for directories.</td></tr>
 <tr><td><a href="#Router.get"><code>Router.get</code></a></td><td>Registers <code>fn</code> for GET requests that match <code>p</code>, as <code>Router.route</code> does.</td></tr>
 <tr><td><a href="#Router.new"><code>Router.new</code></a></td><td>Creates a router with no routes.</td></tr>
 <tr><td><a href="#Router.post"><code>Router.post</code></a></td><td>Registers <code>fn</code> for POST requests that match <code>p</code>, as <code>Router.route</code> does.</td></tr>
@@ -322,8 +322,9 @@ contains CR or LF.</p>
 <p><a id="HttpServer.close"></a></p>
 <h4 id="httpserverclose"><a class="header" href="#httpserverclose">HttpServer.close</a></h4>
 <p><code>void HttpServer.close(HttpServer s)</code></p>
-<p>Stops and releases native resources.
-Call after synchronous serve returns. Repeated close is harmless.</p>
+<p>Stops the server and releases its native resources. If you called <code>serve</code>
+synchronously, wait for it to return before calling <code>close</code>. Repeated calls
+to <code>close</code> are harmless.</p>
 <p>Source: <code>lib/http.x</code></p>
 <p><a id="HttpServer.new"></a></p>
 <h4 id="httpservernew"><a class="header" href="#httpservernew">HttpServer.new</a></h4>
@@ -359,20 +360,22 @@ failure while binding, as <code>Listener.bind</code> does.</p>
 <p><a id="HttpServer.serve"></a></p>
 <h4 id="httpserverserve"><a class="header" href="#httpserverserve">HttpServer.serve</a></h4>
 <p><code>void HttpServer.serve(HttpServer s)</code></p>
-<p>Runs on the caller until stop; closes the queue and joins every worker.</p>
+<p>Runs the acceptor on the calling thread until stopped. Before returning, it
+closes the queue and joins every worker.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for NULL.</p>
 <p>Source: <code>lib/http.x</code></p>
 <p><a id="HttpServer.start"></a></p>
 <h4 id="httpserverstart"><a class="header" href="#httpserverstart">HttpServer.start</a></h4>
 <p><code>void HttpServer.start(HttpServer s)</code></p>
-<p>Starts serving on a joined background Thread.</p>
+<p>Starts the acceptor on a background Thread that <code>stop</code> joins.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for NULL, <code>&lt;bad-state&gt;</code> when the server is already
 serving, or the causes of <code>Thread.start</code>.</p>
 <p>Source: <code>lib/http.x</code></p>
 <p><a id="HttpServer.stop"></a></p>
 <h4 id="httpserverstop"><a class="header" href="#httpserverstop">HttpServer.stop</a></h4>
 <p><code>void HttpServer.stop(HttpServer s)</code></p>
-<p>Stops accepting and joins the background acceptor when one was started.</p>
+<p>Stops accepting connections and joins the background acceptor if you
+started one.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for NULL.</p>
 <p>Source: <code>lib/http.x</code></p>
 <h3 id="router"><a class="header" href="#router"><code>Router</code></a></h3>
@@ -392,7 +395,7 @@ GET handler, and the server then omits the response body.</p>
 <p><a id="Router.files"></a></p>
 <h4 id="routerfiles"><a class="header" href="#routerfiles">Router.files</a></h4>
 <p><code>Router Router.files(Router router, String prefix, Path directory)</code></p>
-<p>Serves files below directory, with index.html for directories.</p>
+<p>Serves files under <code>directory</code> and uses <code>index.html</code> for directories.</p>
 <p>Source: <code>lib/http.x</code></p>
 <p><a id="Router.get"></a></p>
 <h4 id="routerget"><a class="header" href="#routerget">Router.get</a></h4>
@@ -450,7 +453,7 @@ match in registration order. Returns <code>r</code>.</p>
 <tbody>
 <tr><td><a href="#Http"><code>Http</code></a></td><td>alias</td><td>The receiverless owner of Http.fail.</td></tr>
 <tr><td><a href="#HttpRequest"><code>HttpRequest</code></a></td><td>class</td><td>One request, allocated in the current request Context.</td></tr>
-<tr><td><a href="#HttpResponse"><code>HttpResponse</code></a></td><td>class</td><td>A buffered response.</td></tr>
+<tr><td><a href="#HttpResponse"><code>HttpResponse</code></a></td><td>class</td><td>A buffered response sent only after the handler returns.</td></tr>
 <tr><td><a href="#HttpServer"><code>HttpServer</code></a></td><td>class</td><td>An HTTP acceptor with a bounded queue and Thread or Task workers.</td></tr>
 <tr><td><a href="#Router"><code>Router</code></a></td><td>class</td><td>Routes are tried in registration order within each method.</td></tr>
 </tbody>
@@ -469,7 +472,7 @@ match in registration order. Returns <code>r</code>.</p>
 <p><a id="HttpResponse"></a></p>
 <h3 id="httpresponse-1"><a class="header" href="#httpresponse-1">HttpResponse</a></h3>
 <p><code>class HttpResponse { int code; Map headers; Buffer body; } *</code></p>
-<p>A buffered response. Nothing is sent until the handler returns.</p>
+<p>A buffered response sent only after the handler returns.</p>
 <p>Source: <code>lib/http.x</code></p>
 <p><a id="HttpServer"></a></p>
 <h3 id="httpserver-1"><a class="header" href="#httpserver-1">HttpServer</a></h3>
@@ -484,7 +487,7 @@ request without a matching HEAD route uses the first matching GET route.</p>
 <p>Source: <code>lib/http.x</code></p>
 <h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
 <ul>
-<li><a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/examples/apps/notes/notes.x"><code>apps/notes/notes</code></a></li>
+<li><a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/examples/apps/notes/notes.x"><code>apps/notes/notes</code></a></li>
 </ul>
 
                     </main>
@@ -522,8 +525,8 @@ request without a matching HEAD route uses the first matching GET route.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

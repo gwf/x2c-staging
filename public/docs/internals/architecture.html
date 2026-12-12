@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Compiler Architecture - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/internals/architecture.html">
         <meta property="og:type" content="website">
@@ -219,17 +219,16 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="compiler-architecture"><a class="header" href="#compiler-architecture">Compiler Architecture</a></h1>
-<p><span class="x2c-wordmark">x2c</span> translates one <code>.x</code> file at a time into a <code>.c</code> file, a <code>.h</code> file, a <code>.xi</code>
-unit interface, and a <code>.d</code> dependency file. A C compiler then builds the C.
-Everything the language adds on top of C is decided during that translation:
-<code>Var</code> values, immutable <code>List</code>s and <code>String</code>s, interpolation, pattern
-matching, <code>defer</code>, and lambdas. What comes out is plain C calling into the
-runtime archive. Each compiler phase transforms the previous phase’s output.</p>
-<p>The compiler and the runtime are themselves <span class="x2c-wordmark">x2c</span> programs. A compiler written
-in the language it compiles cannot be built from source in one pass, so the
-repository carries pre-generated C to start from, then builds the compiler
-several times over and compares the results. Most of the repository layout
-supports that self-host build.</p>
+<p>For each <code>.x</code> file, <span class="x2c-wordmark">x2c</span> writes a C source file (<code>.c</code>), a header (<code>.h</code>), a
+unit interface (<code>.xi</code>), and a dependency file (<code>.d</code>). By the time the C
+compiler runs, <span class="x2c-wordmark">x2c</span> has translated every extension into plain C and calls to
+the runtime archive. This includes <code>Var</code> values, immutable Lists and
+Strings, interpolation, pattern matching, <code>defer</code>, and lambdas. Each phase
+transforms the output of the preceding phase.</p>
+<p>The compiler and runtime are themselves <span class="x2c-wordmark">x2c</span> programs. To build them on a
+machine that has only a C toolchain, start with the C files in the
+repository. The build then uses each new compiler to build the next one and
+compares the results. Much of the repository layout supports this process.</p>
 <p>For the modules that implement a particular language feature, see the
 <a href="implementation-map.html">implementation map</a>. For the language being
 implemented, see the <a href="../reference/language.html">language reference</a>. For the
@@ -383,22 +382,23 @@ C keywords, <code>defer</code>, and the two C thread-local spellings stay reserv
 classes. The scanner recognizes interpolation; no later pass rescans string
 contents.</p>
 <h3 id="shallow-parse-and-global-environment-discovery"><a class="header" href="#shallow-parse-and-global-environment-discovery">Shallow parse and global environment discovery</a></h3>
-<p>This phase reads the token stream and the declarations the file can see,
-and produces a <code>Map</code> from global name to type. This phase exists because <span class="x2c-wordmark">x2c</span>’s
-typed lowering has to know the type of every name in scope, including names
-that come from C headers the compiler never parses in full.</p>
-<p>The default path does not run the C preprocessor. Every unit starts from the
-implicit runtime prelude, the declarations of <code>lib/x2c.x</code> and everything it
-includes. <code>src/collect/collect.x</code> shallow-parses source text directly, splicing
-quote-includes inline at their include points in the same order the
-preprocessor would have produced them, resolving each through the same search
-order (the including file’s directory, <code>.</code>, <code>src/</code>, <code>lib/</code>, then the <code>-I</code>
-chain), and overlays what it finds on the prelude. Source includes install
-their public declarations and compile-time definitions. Native runtime headers
-already covered by the prelude add no declarations. Unresolved angle includes
-are system headers the generated C re-includes; unresolved quote includes are
-driver errors. Each file is spliced once by real path, so include cycles
-terminate.</p>
+<p>To lower a construct, the compiler needs the types of all names in scope,
+even names from C headers it never parses in full. The shallow parser reads
+the token stream and the visible declarations and builds a <code>Map</code> from each
+global name to its type.</p>
+<p>By default, the compiler skips the C preprocessor. Each unit starts with the
+implicit runtime prelude, which consists of the declarations in <code>lib/x2c.x</code>
+and everything it includes. The collector in <code>src/collect/collect.x</code> parses
+the source directly and adds the declarations it finds to the prelude.</p>
+<p>The collector inserts quoted includes where they occur, in preprocessor
+order. It searches the including file’s directory, then <code>.</code>, <code>src/</code>, <code>lib/</code>,
+and finally the <code>-I</code> directories in order. It inserts each file once by real
+path, so include cycles terminate.</p>
+<p>Source includes contribute their public declarations and compile-time
+definitions. Native runtime headers already covered by the prelude add
+nothing. The compiler preserves unresolved angle includes in the generated C
+as system headers. The driver reports an error for an unresolved quoted
+include.</p>
 <p>Collection also hashes this unit’s function bodies and initialized
 file-static values while it skips them. Full parsing records each
 definition’s referenced names in the same definition metadata. Linked-meta
@@ -409,7 +409,10 @@ to their own units and do not enter this unit’s hash map.</p>
 <p>Linked providers retain one source hash and their direct dependency hashes.
 Imported functions refer to that provider record. The collector checks the
 dependency graph once per translation process, using its recorded source
-hashes. A changed provider or dependency requires rebuilding its meta code.</p>
+hashes. A changed provider or dependency requires rebuilding its meta code.
+<code>Compiler.content_hash</code> computes these stored hashes. It stays separate from
+<code>String.hash</code>, because a compiler must reproduce the hashes that the compiler
+which built it stored.</p>
 <p>The public <code>x2c_meta_definition_hashes()</code> query returns String hashes for
 definitions parsed so far. A compiler-private native query reads their
 reference lists for linked generation.</p>
@@ -464,22 +467,22 @@ for a package source or <code>(package)</code> otherwise, <code>(cpp-expansion)<
 <code>(macros ROWS...)</code> with the sorted <code>(name value)</code> rows of the <code>-D</code> and <code>-U</code>
 options. Include search roots retain their order and distinguish
 home-relative, absolute, and cwd-relative spellings.
-Search candidates with cwd-relative spellings are checked in the current
-working directory. The compiler identity is a digest of the
-executable’s contents, so a changed compiler never replays rows an earlier
-build collected. The prelude is the runtime <code>x2c.xi</code> interface from the
-library batch, so a stage build produces the prelude the next batch and the
-next stage replay when the stage compilers are byte-identical, as they are
-once the bootstrap matches the source. No tracked file is both an input and
-an output of a build. An installation writes its runtime interfaces with
-the compiler it installs. <code>x2c env prelude</code> prints the prelude interface
-this compiler can replay, after checking source and dependency hashes and
-include roots; an empty value means the compiler walks the source of
-<code>lib/x2c.x</code>, which costs about a quarter of a second per process. Replay must
-match the walk it replaces: <code>make proof-cold-collection</code> retranslates <code>lib/</code>
-and <code>src/</code> with the hidden <code>--no-interfaces</code> option, which reads no
-interface, and requires the stage 1 C, headers, and interfaces byte for
-byte.</p>
+The compiler checks cwd-relative candidates against the current working
+directory. A digest of the executable’s contents identifies the compiler. A
+change to the executable therefore prevents replay of rows collected by the
+previous build.</p>
+<p>The library build writes the prelude as <code>x2c.xi</code>. The next batch and the
+next stage can reuse that prelude when the stage compilers are
+byte-identical, as they are once the bootstrap matches the source. No
+tracked file is both an input and an output of a build. An installation
+writes its runtime interfaces with the compiler it installs.</p>
+<p>Run <code>x2c env prelude</code> to see which prelude interface this compiler can
+replay. The command checks source and dependency hashes and include roots.
+An empty result means the compiler reads <code>lib/x2c.x</code> from source, at a cost
+of about a quarter of a second per process.</p>
+<p>To check that replay gives the same result as reading source, <code>make proof-cold-collection</code> retranslates <code>lib/</code> and <code>src/</code> with the hidden option
+<code>--no-interfaces</code>. This disables all interface reads. The resulting C,
+headers, and interfaces must match stage 1 byte for byte.</p>
 <p><code>--cpp-symbols</code> and <code>--live-symbols</code> discover symbols through the host C
 preprocessor: the toolchain force-loads <code>lib/x2c.x</code> and runs <code>cc -E</code> as a
 child process, whose line markers give each region of the output its file
@@ -521,25 +524,30 @@ includes has an entry.</p>
 <h3 id="full-parse-and-type-annotation"><a class="header" href="#full-parse-and-type-annotation">Full parse and type annotation</a></h3>
 <p>The <a href="ast-grammar.html">AST grammar</a> defines the List layouts, binding records,
 legal positions, and stage-specific variants used throughout this pipeline.</p>
-<p>The full parse reads tokens and the global environment and produces the parsed
-AST: immutable <code>List</code>s, tagged by node kind, annotated with resolved types.
-<code>Compiler.full_parse</code> in <code>src/compiler/parsing/parse.x</code> drives a
-recursive-descent grammar split across four modules – <code>src/parse/parse.x</code> for
-declarations and top-level forms, including initializer recognition and the
-function-body boundary, <code>src/expressions/expressions.x</code> for the C precedence ladder plus
-dotted method sugar, <code>src/statements.x</code> for control flow, <code>match</code>,
-<code>try</code>/<code>catch</code>, and <code>defer</code>, and <code>src/literals/literals.x</code> for collection, interpolated
-<code>String</code>, and lambda literals. <code>src/meta-group/meta-group.x</code> stages a unit’s bodied
-<code>meta</code> functions as native code, and <code>src/stage.x</code> carries values across that
-boundary. The built-in <code>foreach</code> macro in <code>etc/compiler-prelude.x</code> and the
-algorithms in <code>src/builtins.x</code> expand <code>foreach</code> during this pass.
-<code>src/type.x</code> owns the <code>List</code>-backed <code>Type</code> representation those modules
-consult; <code>src/ast.x</code> owns sequence placement and binding helpers;
-<code>src/symtab/symtab.x</code> owns lexical scopes and symbol lookup from inner to outer;
-<code>src/compiler/names.x</code> owns generated names; <code>src/compiler/parsing/tokens.x</code>
-raises <code>&lt;malformed&gt;</code> for a token mismatch, and <code>src/compiler/parsing/parse.x</code>
-holds the filtered recovery boundary that synchronizes after a parse
-diagnostic; <code>src/diagnostics.x</code> collects positioned diagnostics in order.</p>
+<p>The full parser reads the tokens and the global environment. It builds an
+AST of immutable Lists, each tagged by node kind and annotated with resolved
+types. The entry point is <code>Compiler.full_parse</code> in
+<code>src/compiler/parsing/parse.x</code>.</p>
+<p>Four modules implement the recursive-descent grammar. The declaration parser
+in <code>src/parse/parse.x</code> handles top-level forms, recognizes initializers, and
+identifies function bodies. The expression parser in
+<code>src/expressions/expressions.x</code> implements C precedence and dotted method
+syntax. Control flow, <code>match</code>, <code>try</code>/<code>catch</code>, and <code>defer</code> are in
+<code>src/statements.x</code>. Collection literals, interpolated Strings, and lambda
+literals are in <code>src/literals/literals.x</code>.</p>
+<p>During this pass, <code>src/meta-group/meta-group.x</code> stages native code for each
+<code>meta</code> function the unit defines. The operations in <code>src/stage.x</code> transfer
+values across that boundary. The built-in <code>foreach</code> macro in
+<code>etc/compiler-prelude.x</code> and its algorithms in <code>src/builtins.x</code> expand each
+<code>foreach</code>.</p>
+<p>These modules use the List representation of <code>Type</code> in <code>src/type.x</code> and the
+sequence placement and binding helpers in <code>src/ast.x</code>. The symbol table in
+<code>src/symtab/symtab.x</code> tracks lexical scopes and searches from the innermost
+scope outward. The compiler generates names in <code>src/compiler/names.x</code>.</p>
+<p>On a token mismatch, <code>src/compiler/parsing/tokens.x</code> raises <code>&lt;malformed&gt;</code>.
+The filtered recovery code in <code>src/compiler/parsing/parse.x</code> resynchronizes
+the parser after a diagnostic. The compiler collects diagnostics with their
+source positions in order in <code>src/diagnostics.x</code>.</p>
 <p>Macro definitions use that same recursive-descent parser in macro mode. Each
 semantic entry point accepts a typed parameter or <code>meta</code> call slot and
 otherwise follows the ordinary grammar, so the stored template is an ordinary
@@ -636,16 +644,16 @@ function’s type, so the emitter prints the call from typed nodes.
 components</a>. The <code>return</code> carries no type
 annotation at this stage; nothing downstream needs it.</p>
 <h3 id="generation-and-cache-staging"><a class="header" href="#generation-and-cache-staging">Generation and cache staging</a></h3>
-<p>Generation splits the lowered AST for one unit into two ASTs, one per output
-file, and adds the generated initialization that makes cached constants work.
-<code>src/generate/generate.x</code> owns the sequence: drop whitespace and comment nodes,
-partition declarations and functions into header and source halves, ask
-<code>src/cache.x</code> to materialize the cache slots as file statics with an
-initializer, fold every file-level initialization block into one guarded
-initialization function, synthesize static prototypes, restore vertical
-spacing, add the unit’s own header as its primary include, and patch <code>main</code>
-when the unit has one. Generation synthesizes already-lowered nodes, so it
-runs no further transform pass.</p>
+<p>The generation phase in <code>src/generate/generate.x</code> splits a unit’s lowered
+AST into two trees, one for the header and one for the C source. It first
+removes whitespace and comment nodes and divides declarations and functions
+between the two trees.</p>
+<p>Next, <code>src/cache.x</code> turns cache slots into file statics with an initializer.
+The generator combines all file-level initialization blocks into a single
+guarded function. It creates static prototypes, restores vertical spacing,
+adds the unit’s own header as its primary include, and patches <code>main</code> if
+present. All new nodes are already in lowered form, so generation needs no
+further transform pass.</p>
 <p><code>src/cache.x</code> creates <code>__0</code> in the worked example. Parsing and lowering intern
 each constant through <code>Compiler.cache</code> in <code>src/compiler/literal-cache.x</code>,
 which assigns its slot; <code>src/cache.x</code> materializes those slots between
@@ -911,14 +919,14 @@ in the chain emitted, and the binary built from it. So <code>builds/0</code> is 
 bootstrap compiler’s output, <code>builds/1</code> is stage 0’s output, and so on. Stage 0
 is the compiler everything else uses. Stages 1 through 3 show that it
 reproduces itself, and <code>make stage-3</code> builds them.</p>
-<p>Staging matters because a change to <code>src/</code> changes two things at once: the
-compiler’s behavior, and the program that compiler is asked to compile. Stage
-0 shows only that the old compiler could translate the new source. Stage 1 is
-the first build where the new compiler compiles the new source, and stage 2 is
-the first build where a compiler produced <em>by</em> the new compiler does. Some
-bugs need both halves of the change to appear, such as a lowering that emits
-code its own new parser mishandles. Those surface at stage 1 or 2 and nowhere
-earlier.</p>
+<p>When you change a compiler source file, you change both the compiler and the
+program it must compile. Stage 0 establishes only that the old compiler can
+translate the new source. At stage 1 the new compiler translates that source
+for the first time. At stage 2 the translator is itself a product of the new
+compiler.</p>
+<p>Some errors first appear at stage 1 or 2. For example, a change to lowering
+might produce code that the new parser mishandles. A build with the old
+compiler alone cannot expose that interaction.</p>
 <p>The comparison is byte-exact. <code>tools/check-generated-stages.sh</code>, behind the
 <code>make stage-diff-0</code> through <code>make stage-diff-3</code> targets, compares the generated
 <code>.c</code>/<code>.h</code> file sets of two neighboring stages and then compares every file
@@ -951,15 +959,15 @@ catch-site template, the finalizer, the exits that close the catch site, claim
 the finalizer, and leave the frame, and the body and each catch arm as
 regions. The finalizer is also a region. The cleanup walk described under
 <a href="#lowering">lowering</a> lowers the rows in order.</p>
-<p><code>src/components/delegate-members.x</code> registers a member call pattern whose
-receiver hole is <code>%(expr &lt;delegate&gt; *)</code>, a field keyword where a type would go.
-The parser marks each <code>delegate</code> field of an aggregate; a method call that
-ordinary lookup misses tests the rules registered for the marks its receiver’s
-aggregate declares, after those keyed by the receiver’s own type. The
-translator searches the delegate fields with <code>Type.marked_fields</code> and
-<code>Type.resolve_member</code>, reports an ambiguous path or a cycle, and returns the
-call through the field path as constructed syntax, which ordinary call
-resolution binds.</p>
+<p>The parser marks each <code>delegate</code> field of an aggregate. The member call
+pattern in <code>src/components/delegate-members.x</code> uses the receiver hole
+<code>%(expr &lt;delegate&gt; *)</code>, with a field keyword in the type position.</p>
+<p>If ordinary method lookup fails, the compiler tries rules keyed by the
+receiver’s own type before trying rules for the field marks on its
+aggregate. The translator searches the delegate fields with
+<code>Type.marked_fields</code> and <code>Type.resolve_member</code>. It reports ambiguous paths
+and cycles. For a unique path, it constructs a call through the fields and
+returns it to ordinary call resolution for binding.</p>
 <p><code>src/components/collection-literals.x</code> registers the Array and Map literal
 forms, <code>$array_value</code> and <code>$map_value</code> from <code>src/grammar.x</code>, on the literal
 family keyed by the <code>array</code> and <code>map</code> heads. Each translator returns the
@@ -970,13 +978,14 @@ an empty brace among them is an empty Map, and an empty literal is the bare
 more parts read state, the transform moves each part that reads state, through
 the last one that may change state, into a temporary ahead of the call, as
 “literal order” in <code>src/transform/literals.x</code> describes.</p>
-<p><code>src/components/printf-format.x</code> registers one call pattern for each
-printf-family member, on the call family keyed by the callee’s spelling, so a
-call to any other function only looks its spelling up. The translator reads the
-static format with <code>Code.format</code>, walks it once, and has each <code>Var</code> value a
-conversion consumes converted with <code>Code.convert</code> to the C type that conversion
-reads, or displayed through <code>Var.str</code> for <code>%s</code>. The redundant <code>.str()</code> warning
-for those values stays with the conversion checks in <code>src/expressions/expressions.x</code>.</p>
+<p>The component in <code>src/components/printf-format.x</code> registers one call pattern
+per printf-family function, keyed by the callee’s spelling. For other
+functions, the only work is a name lookup.</p>
+<p>The translator reads the static format with <code>Code.format</code> and scans it once.
+For each <code>Var</code> argument consumed by a format conversion, it uses
+<code>Code.convert</code> to produce the C type that the conversion expects. For <code>%s</code>
+it uses <code>Var.str</code>. The conversion checks in <code>src/expressions/expressions.x</code>
+still warn about redundant <code>.str()</code> calls.</p>
 <p><code>src/components/dynamic-operators.x</code> registers its translators with Match
 patterns typed <code>Var</code> whose operator positions name a set, <code>(!or OP...)</code>, on the
 binary family for binary operators and compound assignments and the unary
@@ -1005,22 +1014,25 @@ returns control to the translator. The translator returns the converted raise
 as a lowered carrier, which the binder leaves intact. The compiler lowers that
 raise’s parts in source order, moving them
 into temporaries as literal parts move, and builds its literals at run time.</p>
-<p><code>src/components/pattern-match.x</code> registers <code>match</code> on the statement family
-keyed by the <code>match</code> head. Its translator returns a lowered carrier of verbatim
-C text around the subject, the patterns, and the arm bodies: a block that
-converts the subject to a <code>List</code> once with <code>Code.convert</code> and switches on the
-bits of the subject’s head, with a label on the first arm of each head.
-<code>Code.pattern_value</code> gives each arm’s head and binders. A cached pattern of
-literals, unique binders, typed captures, nested Lists, and a final <code>*</code> is
-tested in place by nested <code>if</code> tests on cursors over the subject, each binder a
-local read from its cell. A case on a visible macro whose derived pattern has
-that form is tested the same way after <code>Macro_case_root</code> starts it on the
-subject’s view; another macro-valued case calls <code>Macro_case_capture_at</code>, and
-any other pattern calls the Match runtime through the capture buffer, at a
-static site when <code>Code.is_static_pattern</code> holds. The transform and the cleanup
-walk step into the nodes the text holds, and the parts of the match lower
-outside its rule, so a nested match applies it again. The generated <code>switch</code> is
-what an arm’s <code>break</code> leaves.</p>
+<p>The compiler registers <code>match</code> in the statement family under the <code>match</code>
+head in <code>src/components/pattern-match.x</code>. The translator returns a lowered
+carrier. It places verbatim C text around the subject, patterns, and arm
+bodies. The resulting block converts the subject to a <code>List</code> once with
+<code>Code.convert</code>, then switches on the bits of its head. The first arm for
+each head gets a label. An arm’s <code>break</code> exits this generated <code>switch</code>.</p>
+<p>The translator obtains each arm’s head and binders from
+<code>Code.pattern_value</code>. For a cached pattern of literals, unique binders,
+typed captures, nested Lists, and a final <code>*</code>, it emits nested <code>if</code> tests
+over cursors into the subject. Each binder is a local initialized from its
+cell.</p>
+<p>If a visible macro has a derived pattern of that form, the same tests apply
+after <code>Macro_case_root</code> selects the subject’s view. Other macro-valued cases
+call <code>Macro_case_capture_at</code>. All remaining patterns call the Match runtime
+through the capture buffer, using a static site when
+<code>Code.is_static_pattern</code> holds.</p>
+<p>Both the transform and cleanup passes visit the nodes embedded in the C
+text. The compiler lowers the parts of a match outside the active rule so
+that a nested match can use the rule again.</p>
 <p><code>src/components/string-switch.x</code> registers <code>switch</code> on the statement
 family keyed by the <code>switch</code> head and declines a selector whose type is not
 <code>String</code> or an alias of it. Its translator replaces each label the switch owns
@@ -1138,8 +1150,8 @@ from it, not the compiler that translates the edit.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

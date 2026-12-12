@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>The Region Model - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/regions.html">
         <meta property="og:type" content="website">
@@ -219,59 +219,75 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="the-region-model"><a class="header" href="#the-region-model">The Region Model</a></h1>
-<p>The region check looks for values that can remain reachable after the region
-that allocated them ends.</p>
+<p>Suppose you allocate a buffer with <code>xmalloc</code> inside an <code>auto</code> block.
+What happens if you return a pointer to the buffer? Leaving the block
+frees the buffer before the caller can use it. The compiler checks for
+cases like this when it translates your program.</p>
 <h2 id="the-invariant"><a class="header" href="#the-invariant">The invariant</a></h2>
-<p>A value allocated inside a region must not be reachable after that region
-ends. Four kinds of place outlive a region: the function’s result, storage
-declared outside the region (an outer local, an object a parameter points
-at, or a static), an object owned by an outer or sibling region, and any
-pointer whose target the compiler cannot identify, including a pointer that
-a called function stores into for the caller.</p>
-<p>A region is an <code>auto</code> block, a <code>Scope.open</code> and <code>Scope.close</code> pair, a
-<code>auto (&amp;slot)</code> push, a <code>Pool.open</code> bracket, a local with a deferred release, the
-storage of a <code>Scope</code> local that <code>Scope.destroy</code> ends, or the function’s own
-locals and parameters, whose storage ends when the function returns.
-The compiler checks these forms before it lowers them, so a region is the call
-that opens it and the <code>defer</code> beside it that closes it.</p>
-<p>For a handle with a release contract, declaration <code>auto T h = acquire();</code>
-cleans up the value that <code>h</code> holds at block exit. In straight-line code,
-save the value in another local and clear <code>h</code> at the same block depth.
-The checker permits returning the saved value if its allocating Scope
-still lives and no other cleanup owns it.
-Initializer <code>T h = auto acquire();</code> saves the original value for cleanup,
-so clearing <code>h</code> leaves that cleanup armed.</p>
-<p>When a branch assigns to an outer binding, the checker keeps both handles
-as possible cleanup targets. A clear in one arm leaves the old handle
-owned on the other path. Strict mode can reject a return of the old handle
-even when both arms clear or replace it, or when the only arm that kept it
-has already returned.</p>
-<p>A forward <code>goto</code> can skip a clear before its target label. Strict mode can
-reject a return immediately after that clear on the fallthrough path.
-Once the checker reaches all outstanding targets, it recognizes a
-straight-line clear after the label.</p>
+<p>A value allocated in a region must not be reachable after that region
+ends.</p>
+<p>An <code>auto</code> block is one kind of region. A pair of calls to <code>Scope.open</code>
+and <code>Scope.close</code> is another. The compiler checks for regions before
+lowering the code, while it can still see the opening call alongside
+the <code>defer</code> that closes the region.</p>
+<p>The checker also tracks scopes selected with <code>auto (&amp;slot)</code> and pools
+opened with <code>Pool.open</code>. A local with a deferred release forms a region,
+as does the storage a local <code>Scope</code> owns until you call <code>Scope.destroy</code>.
+The function’s own locals and parameters form a region that ends when
+the function returns.</p>
+<p>The checker looks for four ways a reference can outlive its region.</p>
+<ul>
+<li>The function returns the reference.</li>
+<li>The program saves it in storage declared outside the region, such as
+an outer local, a static variable, or an object a parameter points to.</li>
+<li>The program saves it in an object that belongs to an outer or sibling
+region.</li>
+<li>The program stores it through a pointer whose target the compiler
+cannot identify. This includes a store through a pointer you pass to
+another function.</li>
+</ul>
+<p>For a handle with a release contract, the position of <code>auto</code> determines
+which value gets released.</p>
+<ul>
+<li><code>auto T h = acquire();</code> releases whatever <code>h</code> holds at block exit.</li>
+<li><code>T h = auto acquire();</code> saves the original handle for release at block
+exit. Clearing <code>h</code> leaves that release in effect.</li>
+</ul>
+<p>With the first form, you can save the handle in another local and clear
+<code>h</code>. In straight-line code at the same block depth, the checker then
+permits you to return the saved handle if the allocating scope remains
+alive and no other cleanup owns the handle.</p>
+<p>A branch complicates the check. Suppose one arm replaces <code>h</code>, which you
+declared outside the branch. The checker treats both the old and the new
+handle as possible targets of the cleanup. If one arm clears <code>h</code>, the
+other can still leave the old handle in place. In strict mode the compiler
+can reject a return of the old handle even if both arms clear or replace
+it, or if the only arm that kept it has already returned.</p>
+<p>A forward <code>goto</code> can skip the assignment that clears <code>h</code>. Even on the path
+that executes the assignment, strict mode can reject a return immediately
+after it. Once the checker has reached all the outstanding target labels,
+it recognizes a subsequent straight-line assignment that clears <code>h</code>.</p>
 <h2 id="exemptions"><a class="header" href="#exemptions">Exemptions</a></h2>
-<p>The pass exempts these ways of leaving a region.</p>
-<p>A canonical-value pool owns each canonical <code>String</code> and <code>List</code>, so ending a
-<code>Scope</code> region does not free it. A value made inside a <code>Pool.open</code> bracket
-belongs to that bracket’s pool and is tracked like scope-born storage. This
-includes <code>String.new</code>, <code>String.malloc</code>, and List cells returned by a helper.
-<code>cons(a, rest)</code> and <code>%($a)</code> retain their arguments in the cell’s pool: a value
-from that same pool stays there, while a value from a shorter-lived region
-reports at the store.</p>
-<p>A container’s <code>move_to</code>, <code>Scope.move</code>, and <code>Context.export</code> change the
-storage’s owner. After the move, the region the pass was tracking no longer
-holds the allocation, so the allocation survives the end of that region.
-<code>Scope.move</code> relinks only the allocation it is given. An <code>Array</code>, <code>Map</code>,
-<code>Block</code>, or <code>Buffer</code> keeps its buffers in other allocations, so the pass
-still ties a container given to <code>Scope.move</code> to its region; <code>move_to</code> moves
-the whole container. The promote family - <code>String.promote</code>, <code>List.promote</code>,
-and <code>Atom.promote</code> - hands the value to an ancestor pool the same way and is
-exempt for the same reason. Moving into a caller’s slot is the ordinary way
-to return mutable storage, and the pass stops tracking the value there.
-Moving into a <code>Scope</code> local of the same function ties the value to that
-local’s storage. After <code>Scope.destroy</code>, the pass reports the value when it
-is returned or stored. It reports a plain read of it in strict translation and in the optional audit.</p>
+<p>A pool owns each canonical <code>String</code> and <code>List</code>, so closing a <code>Scope</code> leaves
+them intact. Inside a <code>Pool.open</code> region, the checker tracks values created
+in that pool just as it tracks scope allocations. This includes results of
+<code>String.new</code> and <code>String.malloc</code> and <code>List</code> cells returned by a helper.</p>
+<p>Both <code>cons(a, rest)</code> and <code>%($a)</code> retain their arguments in the cell’s pool.
+An argument from that pool stays there. If an argument comes from a
+shorter-lived region, the checker reports the store.</p>
+<p>When you change the owner of storage with <code>move_to</code>, <code>Scope.move</code>, or
+<code>Context.export</code>, the allocation survives the end of its original region.
+The same principle applies when you promote a value to an ancestor pool with
+<code>String.promote</code>, <code>List.promote</code>, or <code>Atom.promote</code>.</p>
+<p>For an <code>Array</code>, <code>Map</code>, <code>Block</code>, or <code>Buffer</code>, use <code>move_to</code> to move the whole
+container. <code>Scope.move</code> moves only the allocation you give it. The buffers
+stay behind, so the checker still associates the container with its original
+region.</p>
+<p>To return mutable storage, you normally move it into a caller’s slot. The
+checker stops tracking the value there. If you move the value into a local
+<code>Scope</code> in the same function, the checker tracks it with that scope. After
+<code>Scope.destroy</code>, the checker reports a return or store of the value. In
+strict mode and in the optional audit, it also reports a plain read.</p>
 <p>A typed conversion copies. Assigning a <code>Block</code>, <code>Buffer</code>, or <code>Array</code> into a
 <code>String</code> or <code>List</code> declaration produces a new canonical value with its own
 owner, so the target does not inherit the region. The pass classifies the
@@ -303,14 +319,15 @@ pointer cast back from that number is not followed. The exception is a
 <code>long double</code>. The <code>Var</code> boxes the number, and the pass tracks the box as
 fresh storage of the active region.</p>
 <h2 id="what-the-warnings-do-not-cover"><a class="header" href="#what-the-warnings-do-not-cover">What the warnings do not cover</a></h2>
-<p>For an address into the current function’s frame, a raw pointer store into
-an unknown destination or a parameter’s object is not an ordinary warning.
-The store may register a temporary borrow that cleanup removes before
-return. The pass does not prove that cleanup; the code must satisfy its C
-lifetime contract. Returned addresses, static stores, known retaining
-operations such as <code>Array.push</code>, and already ended regions keep their
-checks. <code>x2c graph certify</code>, an experimental graph subcommand, keeps the
-possible-escape finding, and meta functions keep the error.</p>
+<p>Suppose you store an address from the current function’s frame through a raw
+pointer. If the destination is unknown or belongs to a parameter’s object,
+ordinary translation issues no warning for that store. The code may register
+a temporary borrow and undo it during cleanup. The checker does not prove
+that cleanup occurs. You must still meet the C lifetime contract.</p>
+<p>The compiler continues to check returned addresses, static stores, known
+retaining operations such as <code>Array.push</code>, and regions that have already
+ended. The experimental <code>x2c graph certify</code> command reports the possible
+escape. In a meta function it remains an error.</p>
 <p>The check covers lexical regions and the storage it tracks. It does not
 cover:</p>
 <ul>
@@ -416,23 +433,27 @@ aggregate copy, or unmodeled scope ending is an obstacle, not a compiler
 warning or error. A project may provide explicit native effect contracts to
 the audit; they are assumptions of its result and do not change compilation.
 The optional command and its contract format are described in the
-<a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/commands/graph/README.md#conditional-lifetime-proof">source graph reference</a>.
+<a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/commands/graph/README.md#conditional-lifetime-proof">source graph reference</a>.
 The proof concerns scoped ownership and lifetime. It does not establish
 general C memory safety or correctness of emitted code.</p>
 <h2 id="how-the-check-works"><a class="header" href="#how-the-check-works">How the check works</a></h2>
-<p>Each function gets one summary of two facts: which of Scope and Pool storage
-its result may use (possibly both), and where each parameter is sunk
-(returned by identity, retained in the fresh result, placed into another
-parameter’s object or a static, or stored through an unknown pointer). The
-summary distinguishes raw stores from known retaining operations so helper
-calls preserve the ordinary, audit, and meta diagnostic boundary. The
-summaries of a unit’s functions are computed to a fixpoint because a caller’s
-facts depend on its callees’ facts. Each round walks every
-body with a stack of open regions and a map from each binding to its known
-facts: its parameter index, the region it was born in, the local a pointer
-was taken from, and whether a free has already ended it. The first round
-that changes no summary walked every body against final summaries, so its
-warnings are the ones reported.</p>
+<p>The compiler summarizes two facts about each function.</p>
+<ul>
+<li>Can the result use storage from a <code>Scope</code>, a <code>Pool</code>, or both?</li>
+<li>Where can each parameter end up? The function can return it directly,
+retain it in a newly allocated result, store it in another parameter’s
+object or a static, or write it through an unknown pointer.</li>
+</ul>
+<p>The compiler distinguishes raw stores from operations known to retain
+values. This keeps calls through helpers subject to the same diagnostic
+rules in ordinary code, audits, and meta functions.</p>
+<p>A caller’s summary depends on its callees’ summaries. The compiler therefore
+checks every function in a unit repeatedly until a full pass changes no
+summary. It reports the warnings from that final pass.</p>
+<p>On each pass the compiler keeps a stack of open regions and records what it
+knows about each binding. These facts include its parameter index, the
+region it came from, the local whose address a pointer holds, and whether
+the storage has already been freed.</p>
 <p>An address taken with <code>&amp;</code> belongs to the storage it names. The address of a
 local, a parameter, or a compound literal belongs to the function’s own
 storage. An address reached through a pointer, such as <code>&amp;box-&gt;value</code>, belongs
@@ -519,8 +540,8 @@ ordinary code.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

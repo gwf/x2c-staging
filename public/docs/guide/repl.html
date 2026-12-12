@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Library Playground - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/repl.html">
         <meta property="og:type" content="website">
@@ -219,26 +219,24 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="library-playground"><a class="header" href="#library-playground">Library Playground</a></h1>
-<p>Use the installed compiler to start the playground. In a source checkout,
-run <code>make commands</code> and use <code>./x2c</code> in place of <code>x2c</code>.</p>
-<p><code>x2c repl</code> starts the playground, a persistent command-line session for
-experimenting with C and <span class="x2c-wordmark">x2c</span> libraries. Load a source file, discover its
-functions, create an object, and call operations on that object across
-successive submissions.</p>
-<p>Executable submissions compile through the ordinary compiler. Prompt objects
-and library objects share one native worker process, so native pointers,
-struct values, aliases, and C callbacks retain their ordinary meaning. The
-terminal client stays alive when the worker exits or crashes.</p>
+<p>Start <code>x2c repl</code> to try a C or <span class="x2c-wordmark">x2c</span> library one call at a time. You can load
+a file, list its functions, create an object, and use that same object in
+later calls. In a source checkout, run <code>make commands</code> first and use <code>./x2c</code>
+in place of <code>x2c</code>.</p>
+<p>The playground compiles each executable submission with the usual <span class="x2c-wordmark">x2c</span>
+compiler. Your code and the library run in one native worker process.
+Pointers, structs, aliases, and C callbacks work as they would in a compiled
+program. If the worker exits or crashes, the terminal stays open.</p>
 <pre><code class="language-sh">x2c repl
 x2c repl --help
 x2c repl points.c
 x2c repl -I include build/libpoints.a include/points.h
 x2c repl --manifest-path x2c.toml --target core
 </code></pre>
-<p>Native include, define, compiler, linker, package-directory, and explicit
-manifest options use the same spellings as <code>x2c build</code>. A header plus a
-matching native library is sufficient; no generated package or <code>meta</code>
-annotation is required. Prepare optional packages before using them. The
+<p>For a C library, you need only a header and the matching native library. You
+can skip package generation and <code>meta</code> annotations. Use the same options as
+<code>x2c build</code> for includes, defines, compiler and linker settings, package
+directories, and explicit manifests. Prepare optional packages first. The
 playground does not install missing dependencies.</p>
 <h2 id="create-call-and-inspect"><a class="header" href="#create-call-and-inspect">Create, call, and inspect</a></h2>
 <p>For example, save this C source as <code>points.c</code>:</p>
@@ -272,14 +270,15 @@ p = NULL;
 with <code>x</code> equal to <code>6</code> and <code>y</code> equal to <code>2</code>. A function can also return a
 struct by value, accept the address of a prompt variable, fill an
 out-parameter, or call a named prompt function through a C function pointer.</p>
-<p>Loading a C source file also exposes its file-scope <code>static</code> functions and
-objects. Their native linkage and storage stay unchanged. Calls from the
-prompt and from the program use the same objects, including function-local
-static storage. Static declarations from dependency headers stay private.
-Header-only and binary-library loads keep their ordinary public surface.
-If a file-static name conflicts with a name from another loaded source file,
-the load fails with both paths and preserves the active session. Load those
-files in separate sessions when their private names overlap.</p>
+<p>When you load a C source file, you can also use its file-scope <code>static</code>
+functions and objects at the prompt. They retain their native linkage and
+storage. Calls from the prompt and the program share the same objects,
+including static variables inside functions.</p>
+<p>Static declarations in dependency headers stay private. If you load only a
+header or binary library, you see its usual public interface.</p>
+<p>Two loaded source files can have conflicting file-static names. If they do,
+the load fails, the terminal shows both paths, and your current session
+stays intact. Load those files in separate sessions.</p>
 <p>For a complete program, run the N-body demo from the checkout root:</p>
 <pre><code class="language-sh">x2c repl &lt; commands/repl/examples/nbody.repl
 </code></pre>
@@ -338,15 +337,15 @@ opaque C handles. They stay alive until the library’s explicit release calls.<
 <p>For example, <code>:info point_move</code> includes parameter names and their types.
 <code>:members Point</code> lists its fields and related C functions. Use the ordinary
 C spelling <code>point_move(...)</code> to call that function.</p>
-<p>Declared <span class="x2c-wordmark">x2c</span> methods accept their ordinary <code>Type.method</code> spelling in
-inspection. Tab completion offers relevant names in their grammar position,
-including fields and methods on a typed receiver. A second Tab lists grouped
-choices. Colon commands complete arguments, including file paths.</p>
-<p>Source lookup shows the source snapshot used to build the running code. An
-edit on disk does not change <code>:source</code> until a successful reload. A native
-library without implementation source shows its available header declaration
-and says that the definition is unavailable. Source lookup does not decompile
-binary code.</p>
+<p>Use <code>Type.method</code> to inspect an <span class="x2c-wordmark">x2c</span> method. Press Tab for completions that
+fit the current position, such as fields and methods of a typed receiver.
+Press Tab again to see the choices in groups. Tab also completes arguments
+to colon commands, including file paths.</p>
+<p><code>:source</code> shows the code the compiler used for the running program. After
+you edit a file, reload it successfully to see your changes. If only a
+native library’s header is available, you see the declaration and a notice
+that the definition is unavailable. The playground does not decompile
+binaries.</p>
 <h2 id="inspect-objects"><a class="header" href="#inspect-objects">Inspect objects</a></h2>
 <pre><code class="language-text">:inspect *p
 :inspect --depth 5 --limit 200 *p
@@ -386,11 +385,12 @@ read can terminate the worker, just as a bad library call can.</p>
 </tbody>
 </table>
 </div>
-<p>Every successful load or reload clears <strong>all prompt and library state</strong>. This
-includes loading an additional file or an unchanged file. The playground
-announces the reset. A failed build, link, or candidate initialization keeps
-the previous session. Ctrl-C during candidate preparation cancels the candidate
-and preserves the active session.</p>
+<p>Every successful load or reload clears <strong>all prompt and library state</strong>,
+even if you add just one file or reload a file you haven’t changed. The
+terminal reports the reset.</p>
+<p>If the new program fails to build, link, or initialize, you keep your
+current session. Press Ctrl-C while the playground prepares the new program
+to cancel the load and keep working.</p>
 <p><code>:reset</code> uses the exact retained program and declarations. Editing a source
 or header does not change that snapshot. An explicitly linked shared library
 that changed on disk requires <code>:reload</code> before a new worker can use it.</p>
@@ -398,12 +398,14 @@ that changed on disk requires <code>:reload</code> before a new worker can use i
 are rejected. To change a function or type, reset or reload and rerun the
 needed submissions. No native object, saved callback, or apparent address
 survives a session replacement.</p>
-<p>Saved <code>.repl</code> files contain source instructions and their original path base,
-not serialized heap objects. Replay uses current source dependencies and has
-normal side effects. It is always explicit. The terminal never replays calls
-automatically after a load, crash, or interruption. A failed submission can
-leave partial mutations or external effects that a successful-input script
-cannot reproduce.</p>
+<p>A saved <code>.repl</code> file contains source instructions and the original base
+directory for paths. It contains no saved heap objects. You decide when to
+replay it. The terminal never replays calls automatically after a load,
+crash, or interruption.</p>
+<p>Replay uses the current source dependencies and repeats the instructions’
+side effects. A failed submission may already have changed an object or
+written a file. A script of successful submissions alone cannot reproduce
+those changes.</p>
 <h2 id="lifetimes-and-cleanup"><a class="header" href="#lifetimes-and-cleanup">Lifetimes and cleanup</a></h2>
 <p>The top-level prompt is one session scope. Persistent variables and direct
 top-level <code>defer</code> registrations live until orderly quit, reset, or successful
@@ -458,11 +460,11 @@ cached artifacts for identical code. Earlier submissions and their
 initializers are not rerun to compile the next expression. Native modules may
 stay loaded until the worker exits. Resetting the session lets it reclaim
 those modules.</p>
-<p>Use source/header roots for includes, package imports, and user-authored
-macro/meta/protocol surfaces. Live configuration-changing directives and
-incremental definitions of those surfaces are not supported. The ordinary
-compiler and host C dialect determine which native libraries and calling
-conventions the selected toolchain supports.</p>
+<p>Put includes, package imports, and your own macro, meta function, and
+protocol definitions in the source files or headers you load. You cannot add
+these definitions incrementally or change the configuration with a directive
+at the prompt. The compiler and the host C dialect determine which native
+libraries and calling conventions you can use.</p>
 <h2 id="where-to-go-next"><a class="header" href="#where-to-go-next">Where to go next</a></h2>
 <ul>
 <li><a href="indentation.html">Indentation Syntax</a> writes <span class="x2c-wordmark">x2c</span> blocks by indentation.</li>
@@ -503,8 +505,8 @@ conventions the selected toolchain supports.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

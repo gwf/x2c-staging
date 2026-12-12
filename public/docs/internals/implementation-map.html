@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Implementation Map - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/internals/implementation-map.html">
         <meta property="og:type" content="website">
@@ -268,15 +268,16 @@ that stage. Take a <code>foreach</code> loop:</p>
       (expr (opt-ref "Var") (op &amp; ...)))))
    (block ...))))
 </code></pre>
-<p>The built-in <code>foreach</code> macro in <code>etc/compiler-prelude.x</code> and its algorithm in
-<code>src/builtins.x</code> have replaced <code>foreach</code> with declarations and a
-<code>while</code> loop that calls <code>List_try_next</code>. The loop keeps the List, a cursor,
-and the current element in generated locals; <code>List_try_next</code> advances the
-cursor and stores the element through its reference arguments. The later
-transform pass converts the yielded <code>Var</code> to <code>int</code> before <code>total += n</code>,
-and it passes the cursor and element by address.
-Compare <code>--dump-ast</code> with <code>--dump-transforms</code> to see those changes. The full
-set of dump flags is listed under <a href="../reference/cli.html">compiler options</a>.</p>
+<p>Compare <code>--dump-ast</code> with <code>--dump-transforms</code>. By the time you see the first
+dump, the built-in <code>foreach</code> macro in <code>etc/compiler-prelude.x</code> has already
+expanded the loop using the algorithm in <code>src/builtins.x</code>. Generated locals
+hold the List, a cursor, and the current element. A <code>while</code> loop calls
+<code>List_try_next</code>, which advances the cursor and stores the element through
+its reference arguments.</p>
+<p>In the second dump, the transform pass has made the addresses of the cursor
+and element explicit. It also converts the yielded <code>Var</code> to <code>int</code> before
+<code>total += n</code>. See <a href="../reference/cli.html">compiler options</a> for all the dump
+flags.</p>
 <h2 id="feature-ownership"><a class="header" href="#feature-ownership">Feature ownership</a></h2>
 <h3 id="collection-and-string-literals"><a class="header" href="#collection-and-string-literals">Collection and String literals</a></h3>
 <ul>
@@ -623,14 +624,14 @@ phase order and the modules in each phase, and
 <a href="architecture.html#module-ownership">module ownership</a> lists each module’s
 responsibility.</p>
 <h2 id="lisp-initialization-and-builtin-macros"><a class="header" href="#lisp-initialization-and-builtin-macros">Lisp initialization and builtin macros</a></h2>
-<p><code>Lisp.new()</code> loads <code>etc/init.xlisp</code>: the evaluator
-primitives, macros, native bindings, and the standard algorithms (list
-traversal, numeric wrappers, selectors, predicates, and pattern helpers).
-The algorithms without callbacks are <span class="x2c-wordmark">x2c</span> functions in <code>lib/lisp-targets/algorithms.x</code>,
-which that file binds by name; <code>map</code>, <code>filter</code>, and <code>foldl</code> stay in Lisp.
-Those algorithms use fixed primitive operations internally; their public
-Lisp names remain replaceable. In particular, rebinding <code>car</code>, <code>cdr</code>, or
-<code>cons</code> does not change <code>filter</code>.</p>
+<p><code>Lisp.new()</code> loads <code>etc/init.xlisp</code>, which supplies evaluator primitives,
+macros, native bindings, and standard algorithms for list traversal, numeric
+wrappers, selectors, predicates, and pattern helpers.</p>
+<p>For algorithms without callbacks, <code>etc/init.xlisp</code> binds <span class="x2c-wordmark">x2c</span> functions from
+<code>lib/lisp-targets/algorithms.x</code> by name. The implementations of <code>map</code>,
+<code>filter</code>, and <code>foldl</code> stay in Lisp. These algorithms use fixed primitive
+operations internally. You can rebind their public Lisp names, but rebinding
+<code>car</code>, <code>cdr</code>, or <code>cons</code> has no effect on <code>filter</code>.</p>
 <p>The compiler does not link Lisp. Its built-in macro algorithms are compiler
 functions in <code>src/builtins.x</code>, declared as bodyless <code>meta</code> prototypes such as
 <code>_x2c_scope_expand</code> in <code>etc/compiler-prelude.x</code> and called natively by the
@@ -678,8 +679,8 @@ outlives its translation unit.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

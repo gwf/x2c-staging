@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Contexts and Threads - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/contexts-and-threads.html">
         <meta property="og:type" content="website">
@@ -267,16 +267,19 @@ and <code>List</code>s are canonicalized in the destination pool, so their point
 change. Export walks nested <code>Array</code>s, <code>Map</code>s, and <code>List</code>s, including repeated
 references and <code>Array</code>/<code>Map</code> cycles. A registered custom value can provide
 its own <code>Context</code> exporter. <code>void</code> exports as <code>void</code>.</p>
-<p>The seven packed <code>Array</code>s from <code>typed-array.x</code> and the four packed <code>Map</code>s
-from <code>typed-map.x</code> follow the same rule. A container owned by the source
-<code>Context</code> keeps its pointer, and its record and backing storage move
-together. A borrowed container is returned unchanged. The numeric families
-keep their native entries and continue growing in the destination <code>Scope</code>.
-<code>ArrayString</code> canonicalizes its elements, <code>MapStringString</code> its keys and
-values, and <code>MapStringInt</code> its keys, in the destination pool before the
-container moves, so their <code>String</code> pointers may change. If two keys become
-the same destination <code>String</code>, the entry visited later in source bucket
-order replaces the earlier one. <code>Map</code> traversal order is unspecified.</p>
+<p>The same export rules apply to the seven packed arrays in <code>typed-array.x</code>
+and the four packed maps in <code>typed-map.x</code>. If the source <code>Context</code> owns the
+container, export moves the record and backing storage together and
+preserves the container pointer. A borrowed container stays with its owner
+and returns unchanged.</p>
+<p>Numeric containers keep their native entries and continue growing in the
+destination <code>Scope</code>. For containers with strings, export first interns the
+strings in the destination pool. This can change the pointers to the
+elements of <code>ArrayString</code>, the keys and values of <code>MapStringString</code>, and the
+keys of <code>MapStringInt</code>.</p>
+<p>If two keys become the same destination <code>String</code>, the entry visited later in
+source bucket order replaces the earlier one. You cannot rely on a
+particular <code>Map</code> traversal order.</p>
 <p>A custom <code>protocol Var(T)</code> participant may implement <code>T.export_context</code> to
 move its mutable storage into another <code>Context</code>. The member is optional, like
 the other <code>Var</code> methods. Its implementation recursively exports nested values
@@ -359,14 +362,15 @@ joiner’s active <code>Scope</code>, use <code>Thread.start_exported</code> (or
 </code></pre>
 </div>
 
-<p><code>Thread.start_exported</code> exports the worker’s non-<code>void</code> return value out of
-its callback <code>Context</code> before worker cleanup reclaims unexported temporaries.
-On <code>Thread.join</code> or <code>Thread.finish_any</code>, the exported graph moves into the
-caller’s active <code>Scope</code> and the transport scope is destroyed. Unsupported
-values (such as raw pointers or native handles without <code>export_context</code>) raise
-<code>&lt;bad-types&gt;</code> on the worker, which surfaces as <code>&lt;join-fail&gt;</code> at join.
-Discarding an exported worker with <code>Thread.finish_all</code> reclaims the exported
-result without leaking scopes or allocations.</p>
+<p>With <code>Thread.start_exported</code>, the worker exports any result other than
+<code>void</code> before it closes the callback’s <code>Context</code> and reclaims the remaining
+temporaries. When you call <code>Thread.join</code> or <code>Thread.finish_any</code>, the
+exported graph moves into your active <code>Scope</code> and the runtime destroys the
+transport scope.</p>
+<p>If the worker returns an unsupported value, such as a raw pointer or a
+native handle without <code>export_context</code>, it raises <code>&lt;bad-types&gt;</code>. At join you
+get <code>&lt;join-fail&gt;</code>. If you discard the result with <code>Thread.finish_all</code>, the
+runtime reclaims both the exported storage and its scope.</p>
 <p><code>Thread.start_raw</code> copies the input structure’s bytes. It does not copy
 anything reached through pointers in that structure. A pointer, <code>String</code>,
 <code>List</code>, <code>Map</code>, or other handle therefore refers to the same parent object in
@@ -491,12 +495,12 @@ perform short coordination and must not wait on participant progress.</p>
 <p>Each job’s temporary mutable storage is reclaimed when the job exits. Its
 interned <code>String</code>s and <code>List</code>s use the shared process pool, as described in
 <a href="#interned-values-outlive-workers">Interned values outlive workers</a>.</p>
-<p>Completion callbacks run after job temporary storage has been reclaimed. Jobs
-must explicitly preserve any returned mutable storage before exit, for example
-by moving it into a separate output scope supplied for that job. Inserting a
-reference into a Map or Array does not preserve its owner. The developer owns
-output cleanup on both success and failure; Thread.run neither adopts nor
-destroys those output scopes.</p>
+<p>By the time the completion callback runs, the job’s temporary storage is
+gone. Before returning mutable storage, move it to an owner that survives
+the job, such as a separate output scope for that job. Storing a reference
+in a map or array does nothing to preserve the owner.</p>
+<p>You must clean up the output scopes whether the batch succeeds or fails.
+<code>Thread.run</code> neither adopts nor destroys them.</p>
 <p>On startup, job, completion-callback, or coordinator-stop failure,
 <code>Thread.run</code> stops all remaining jobs before joining any of them. It preserves
 the triggering error, invokes no completion callbacks during failure cleanup,
@@ -506,16 +510,16 @@ interrupted by a pending stop. A native join failure that prevents establishing
 safe completion aborts rather than return with live borrowers.</p>
 <h2 id="run-channel-jobs-on-one-native-thread"><a class="header" href="#run-channel-jobs-on-one-native-thread">Run Channel jobs on one native thread</a></h2>
 <p>A <a href="channels.html"><code>Channel</code></a> passes <code>Var</code> values between threads or tasks.
-<code>Task.run(jobs, completed)</code> runs a batch of jobs, called tasks, on the calling
-native thread. A task waiting on a <code>Channel</code> lets another task run.
-On native targets, a pending <code>Listener.accept</code>, <code>Socket.connect</code>,
-<code>Socket.read_some</code> or <code>Socket.write_some</code> also suspends the waiting task.
-<code>Task.sleep(ms)</code> and <code>Time.sleep(duration)</code> park a task until its monotonic
-deadline. <code>Task.yield()</code> lets the next runnable job proceed.
-Each task has its own native stack, so its pending <code>catch</code>
-handlers and cleanup stay in place while it waits. Tasks do not provide CPU
-parallelism. A blocking native call or computation that never waits delays
-every job in the batch.</p>
+<code>Task.run(jobs, completed)</code> runs all the jobs in a batch on the calling
+native thread. Each job is a task with its own native stack. Pending <code>catch</code>
+handlers and cleanup stay in place while a task waits.</p>
+<p>When one task waits on a <code>Channel</code>, another can run. On native targets the
+same applies to a pending <code>Listener.accept</code>, <code>Socket.connect</code>,
+<code>Socket.read_some</code>, or <code>Socket.write_some</code>. Both <code>Task.sleep(ms)</code> and
+<code>Time.sleep(duration)</code> suspend the task until its monotonic deadline. To let
+the next runnable task proceed immediately, call <code>Task.yield()</code>.</p>
+<p>The tasks share one CPU thread. A blocking native call or a computation that
+never waits delays the whole batch.</p>
 <p>Use the same Channel operations and completion callback shape as <code>Thread.run</code>.
 The callback runs after job cleanup, under restored caller state, and must
 not wait for participant progress. The executable <code>channel-service.x</code>, in the
@@ -584,17 +588,20 @@ workers. Each worker keeps its callback storage alive until the reducer
 returns. Returning a value or inserting it into a container does not transfer
 ownership. Untransferred storage is reclaimed by the worker. References can
 form cycles without changing this rule.</p>
-<p>With a <code>void</code> seed, the first result becomes the accumulator without a reducer
-call. Use that form only when the result survives worker cleanup independently.
-For worker-owned results, supply a seed and transfer storage in the reducer.
-<code>source.parallel_map_in(pool, callback, workers)</code> selects a borrowed
-String/List pool during callbacks. The caller keeps that pool and its ancestors
-alive until the fold finishes, including worker shutdown on failure. Workers
-restore their previous pool and never release the borrowed pool. Source
-traversal and the reducer continue in the caller’s active pool. A shared
-temporary pool can thus collect worker text while the reducer interns surviving
-words in the caller’s pool. All temporary canonical values remain until the
-caller closes that pool. Workers may intern into it concurrently.</p>
+<p>If you pass <code>void</code> as the seed, the first result becomes the accumulator
+without a call to the reducer. Use this only if that result can survive
+worker cleanup on its own. For worker-owned results, supply a seed and
+transfer the storage in the reducer.</p>
+<p>Use <code>source.parallel_map_in(pool, callback, workers)</code> to let the workers
+intern temporary strings and lists in a shared pool. They can intern values
+there concurrently. The callback borrows the pool. Each worker restores its
+previous pool afterward and leaves the borrowed pool open.</p>
+<p>The caller traverses the source and runs the reducer in its own active pool.
+For example, the workers can use a temporary pool for text while the reducer
+interns the words you want to keep in the caller’s pool.</p>
+<p>Keep the borrowed pool and its ancestors alive until the fold finishes,
+including worker shutdown after a failure. The temporary canonical values
+remain until you close the pool.</p>
 <p>The ordinary <code>parallel_map</code> uses the shared process pool, as described in
 <a href="#interned-values-outlive-workers">Interned values outlive workers</a>. On
 failure, the fold requests stop on all workers before joining them. A stop
@@ -640,8 +647,8 @@ owners and threads.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

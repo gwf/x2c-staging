@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Channels - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/channels.html">
         <meta property="og:type" content="website">
@@ -222,10 +222,11 @@
 <p>A <code>Channel</code> passes <code>Var</code> values between threads or tasks. <code>send</code> puts a value
 in. <code>receive</code> or <code>foreach</code> takes values out until the channel is closed and
 drained.</p>
-<p>Plain <code>send</code> lends the value: the sender keeps ownership and keeps the value
-alive while receivers use it. <code>send_owned</code> hands one container’s storage to
-the receiver. The application is responsible for independent nested
-lifetimes, aliases, and coordinated mutable access.</p>
+<p>Use <code>send</code> to lend a value. You still own its storage and must keep it alive
+until the receivers finish with it. Use <code>send_owned</code> to transfer a
+container’s storage to the receiver. In either case, coordinate access to
+mutable data and account for aliases and nested values with independent
+lifetimes.</p>
 <h2 id="try-a-transfer-or-wait-on-several-channels"><a class="header" href="#try-a-transfer-or-wait-on-several-channels">Try a transfer or wait on several channels</a></h2>
 <p><code>try_send(value)</code> and <code>try_send_owned(value)</code> return one on acceptance and
 zero if the send would block. A failed ownership transfer leaves the value
@@ -234,14 +235,15 @@ with the sender. Sending to a closed channel raises <code>&lt;bad-state&gt;</cod
 null. It returns <code>&lt;empty&gt;</code> and leaves <code>out</code> untouched when the channel has
 no data yet. After close and drain it returns <code>&lt;closed&gt;</code> and sets <code>out</code> to
 <code>void</code>.</p>
-<p><code>Channel.select(cases, count, timeout_ms)</code> waits for one of the alternatives
-constructed by <code>Channel.recv_case</code>, <code>Channel.send_case</code> or
-<code>Channel.send_owned_case</code>. A successful call returns its array index. A
-receive stores the value and the closed flag in that case. A closed send
-raises <code>&lt;bad-state&gt;</code>. Each owned payload may appear in one owned case.
-Distinct owned alternatives may use the same storage. The sender reserves a
-ready case before it moves that payload. When several cases are ready, the
-starting index rotates.</p>
+<p>To wait on several channels, build an array of cases with
+<code>Channel.recv_case</code>, <code>Channel.send_case</code>, or <code>Channel.send_owned_case</code>. Pass
+the array to <code>Channel.select(cases, count, timeout_ms)</code>. A successful call
+returns the index of the selected case. The starting index rotates when
+several cases are ready.</p>
+<p>For a receive, read the value and closed flag from the selected case.
+Sending to a closed channel raises <code>&lt;bad-state&gt;</code>. Each owned payload may
+appear in one owned case. Distinct owned alternatives may use the same
+storage. The sender reserves a ready case before moving its payload.</p>
 <p>Use zero milliseconds to poll, a positive duration for a monotonic timeout
 or a negative value to wait indefinitely. A timeout returns -1. Both native
 threads and cooperative tasks can select on the same channels.</p>
@@ -330,17 +332,18 @@ recanonicalized into the process root pool during the send.</p>
 referenced objects. The transport scope stays detached while queued. Do not
 move a payload into <code>channel.scope()</code> yourself; that scope is not a shared
 destination for senders.</p>
-<p>On failed send, built-in container records, buffers, and owned contents return
-to their original allocation owner, and every owned-content scope (<code>Map.scope</code>,
-<code>Block.lifetime</code>, and both <code>Buffer</code> block lifetimes) regains its exact original
-parent, including a separate or detached owner. Exported values return to their
-original owner and destroy the empty transport <code>Scope</code> before the error is
-raised. Failures before preparation leave ownership unchanged.</p>
-<p>On successful acceptance, the sender relinquishes access and cleanup. A subtree
-must not be sent twice. Clear a declaration-<code>auto</code> local (<code>p = NULL;</code>) after
-acceptance so block exit skips cleanup; sending cannot disarm initializer
-<code>auto</code> or <code>defer</code> that is already armed. Unrelated aliases do not disappear
-when ownership changes.</p>
+<p>If a send fails before preparation, ownership stays unchanged. If it fails
+after preparation, the runtime returns the built-in container’s record,
+buffers, and owned contents to their original allocation owner. It restores
+the original parent of each owned-content scope, even a separate or detached
+one. This applies to <code>Map.scope</code>, <code>Block.lifetime</code>, and both block lifetimes
+in <code>Buffer</code>. For exported values, the runtime restores the original owner
+and destroys the empty transport <code>Scope</code> before raising the error.</p>
+<p>Once the channel accepts the value, the sender must stop using it and leave
+cleanup to the new owner. Never send the same subtree twice. Any other
+aliases still exist.</p>
+<p>If you declared the local with <code>auto</code>, clear it after acceptance (<code>p = NULL;</code>) so block exit skips cleanup. Sending cannot cancel a cleanup you
+already registered with initializer <code>auto</code> or <code>defer</code>.</p>
 <p>Receipt moves built-in container storage and registered-exporter graphs into
 the receiver’s active <code>Scope</code> and destroys the empty transport <code>Scope</code> before
 returning. The receiver may clean up the container directly or move its
@@ -355,14 +358,16 @@ and that holds all of the value’s storage:</p>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">*</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">payload </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 17</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">results.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">send_owned</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(payload);</span></span></code></pre>
 
-<p>Until acceptance the caller owns this prepared scope. Failure restores its
-original parent; a prepared detached scope stays detached and caller-owned.
-After acceptance it belongs to the queue, then becomes a child of the
-receiver’s active <code>Scope</code>. The value sent must be a live, nonnull pointer
-from a <code>Scope</code> allocator, and its allocation owner must be that prepared
-scope. The operation does not discover pointer provenance or validate an
-object graph. Canonical Strings and Lists, ordinary scalars, borrowed
-buffers, and interior pointers do not meet that requirement.</p>
+<p>Send a live, nonnull pointer to an allocation made by a <code>Scope</code> allocator.
+The prepared scope must own that allocation. You must establish both the
+pointer’s origin and the ownership of the graph yourself. Canonical strings
+and lists, ordinary scalars, borrowed buffers, and interior pointers do not
+qualify.</p>
+<p>You own the prepared scope until the channel accepts the value. A failed
+send restores the original parent. If the scope started out detached, it
+stays detached and you still own it. On acceptance the queue takes
+ownership. On receipt the scope becomes a child of the receiver’s active
+<code>Scope</code>.</p>
 <p>Nested mutable values keep independent ownership unless explicitly moved into
 the container’s owned contents before handoff. Calling <code>scope()</code> creates that
 owned-content scope lazily; it does not group the record or buffers. Move a
@@ -442,8 +447,8 @@ does not intern or copy its contents.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

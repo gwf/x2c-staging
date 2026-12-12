@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Building the Compiler - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/internals/building.html">
         <meta property="og:type" content="website">
@@ -219,9 +219,9 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="building-the-compiler"><a class="header" href="#building-the-compiler">Building the Compiler</a></h1>
-<p>Language users can skip this chapter. It describes how the self-hosting
-repository builds itself from a source checkout and which files each build
-step regenerates.</p>
+<p>If you work on the compiler, use this chapter to build it from a source
+checkout and identify the files each step regenerates. You can skip this
+chapter if you only use <span class="x2c-wordmark">x2c</span> to write programs.</p>
 <p>A source checkout needs a GCC- or Clang-compatible C compiler, <code>ar</code>,
 GNU Make, and <code>/bin/bash</code>. Optional package preparation and repository
 checks also use Python 3.</p>
@@ -229,18 +229,17 @@ checks also use Python 3.</p>
 <p>From the repository root:</p>
 <pre><code class="language-sh">./configure
 </code></pre>
-<p>This reports missing core build tools together, with installation guidance.
-It checks the selected <code>CC</code> and <code>AR</code>, and <code>X2C_CC</code> when set. It does not
-compile anything or write a configuration file. <code>make configure</code> runs the
-same report. In a Git checkout whose <code>core.hooksPath</code> is unset, it also sets
-<code>core.hooksPath</code> to <code>tools/hooks</code> in the repository configuration, which
-every worktree of the repository shares. Because the value is relative, each
-worktree runs the <code>tools/hooks/pre-push</code> of its own checkout. <code>make build</code>
-and <code>make build-safe</code> run <code>make configure</code> automatically before bootstrap
-work or cleaning.</p>
+<p>The report lists missing tools together with installation guidance. It
+checks the selected <code>CC</code> and <code>AR</code>, plus <code>X2C_CC</code> if set. The check compiles
+nothing and writes no configuration file. Run <code>make configure</code> for the same
+report. Both <code>make build</code> and <code>make build-safe</code> run it automatically before
+bootstrapping or cleaning.</p>
+<p>If <code>core.hooksPath</code> is unset, <code>tools/integrate-dev.py context</code> sets it to
+<code>tools/hooks</code>. This relative path lets each worktree run its own
+<code>tools/hooks/pre-push</code>.</p>
 <p>For optional packages, use <code>./configure --packages</code>, or name only the ones
 you intend to build, such as <code>./configure --packages termbox2</code>. See the
-<a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/packages/README.md">package instructions</a> for native dependencies.
+<a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/packages/README.md">package instructions</a> for native dependencies.
 These reports check command availability and required OpenSSL Perl modules;
 upstream configure scripts and compilers still check platform support.</p>
 <h2 id="build-a-fresh-clone"><a class="header" href="#build-a-fresh-clone">Build a fresh clone</a></h2>
@@ -273,7 +272,7 @@ The book writes the installed compiler as <code>x2c</code> and the checkout’s 
 as <code>./x2c</code>.</p>
 <p><code>make build-safe</code> builds the compiler and <code>x2c-build</code> only; <code>build</code>, <code>run</code>,
 and <code>script</code> use that external command. <code>make commands</code> builds <code>new</code>,
-<code>bind</code>, <code>package</code>, <code>test</code>, <code>lsp</code>, <code>graph</code>, <code>lint</code>, and <code>repl</code>.
+<code>bind</code>, <code>package</code>, <code>test</code>, <code>lsp</code>, <code>graph</code>, <code>lint</code>, <code>repl</code>, and <code>update</code>.
 <code>make install</code> includes these commands in the installed prefix.</p>
 <h2 id="why-a-bootstrap-exists"><a class="header" href="#why-a-bootstrap-exists">Why a bootstrap exists</a></h2>
 <p>The compiler and runtime are written in <span class="x2c-wordmark">x2c</span>. A fresh machine cannot translate
@@ -423,13 +422,12 @@ to grammar productions, lexical rules, example spellings, and a reference
 section. The table in <a href="../guide/x2c-syntax-map.html">What <span class="x2c-wordmark">x2c</span> Adds to C Syntax</a>
 is generated from those records.</p>
 <h2 id="package-extensions"><a class="header" href="#package-extensions">Package extensions</a></h2>
-<p><code>--extension &lt;dir&gt;</code> links a package’s compile-time part into a compiler that
-<code>build</code> makes;
-<a href="../reference/cli.html#build-native-artifacts">build native artifacts</a>
-describes the option. The compiler’s own sources are inputs, so run the
-build from a checkout whose compiler is built. Name every compiler unit and
-both header search roots. In this example, <code>packages/tally</code> is the
-package’s directory:</p>
+<p>To include a package’s compile-time functions in the compiler itself, pass
+<code>--extension &lt;dir&gt;</code> to <code>x2c build</code>. See <a href="../reference/cli.html#build-native-artifacts">build native
+artifacts</a> for the option.</p>
+<p>Start in a checkout with a working compiler. The build uses the compiler’s
+own source files, so list every compiler unit and both header search roots.
+This example uses the package in <code>packages/tally</code>.</p>
 <pre><code class="language-sh">tools/sources.sh |
   xargs ./x2c build --extension packages/tally \
     --x-include-dir src --c-include-dir builds/0/src --output /tmp/x2c
@@ -475,8 +473,8 @@ the <a href="implementation-map.html">Implementation Map</a> for feature ownersh
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Packages - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/packages.html">
         <meta property="og:type" content="website">
@@ -219,15 +219,16 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="packages"><a class="header" href="#packages">Packages</a></h1>
-<p><span class="x2c-wordmark">x2c</span> has one flat namespace, so an included <code>.x</code> library merges its names into
-yours. A package’s public names carry its prefix. It is compiled once into an
-archive, and an importing program reaches its names through an alias.</p>
+<p>When you include a library’s <code>.x</code> file, its names share a single namespace
+with yours. When you build the library as a package, the compiler prefixes
+its public names and compiles the package once into an archive. Programs
+that import the package use an alias to refer to those names.</p>
 <p><a id="what-a-package-looks-like"></a></p>
 <h2 id="package-directory-layout"><a class="header" href="#package-directory-layout">Package directory layout</a></h2>
-<p>A package is a directory named for the package. Only its <code>src/</code> directory
-holds package sources; everything else in the directory consumes it like any
-other program. The teaching package in <code>examples/packages/greet</code> has the
-whole layout a package with no native dependency needs:</p>
+<p>Put the package sources in <code>src/</code> under a directory named for the package.
+Code elsewhere in that directory uses the package the same way any other
+program would. The example in <code>examples/packages/greet</code> shows everything you
+need for a package without native dependencies.</p>
 <pre><code class="language-text">examples/packages/greet/
   Makefile          PACKAGE := greet, ROOT, and the package.mk include
   src/greet.x       the entry unit; nonstatic definitions are public
@@ -278,13 +279,13 @@ include ../../../packages/package.mk
 package’s own C, such as <code>--c-include-dir</code> for the dependency’s headers.
 <code>PACKAGE_LINK</code> holds the native arguments a consumer needs to link the
 package, such as the dependency’s archives and <code>-l</code> libraries.</p>
-<p>An explicit <code>--package-dir</code>, or a target’s <code>package-dirs</code> in <code>x2c.toml</code>,
-selects package ownership when compiling that package’s source files. For
-<code>examples/packages/greet/src/greet.x</code>, pass <code>--package-dir examples/packages</code>;
-its public names then use the <code>greet__</code> prefix. <code>package.mk</code> supplies this
-directory for you.
-The automatic <code>&lt;home&gt;/packages</code> search locates imports; source compilation
-uses explicit package directories.</p>
+<p>When compiling a package’s own sources, specify the parent directory of the
+package with <code>--package-dir</code> or the target’s <code>package-dirs</code> in <code>x2c.toml</code>.
+This tells the compiler which package owns the sources. The automatic search
+of <code>&lt;home&gt;/packages</code> applies only to imports.</p>
+<p>For example, when compiling <code>examples/packages/greet/src/greet.x</code>, pass
+<code>--package-dir examples/packages</code>. The public names then have the prefix
+<code>greet__</code>. The shared <code>package.mk</code> recipe supplies the directory for you.</p>
 <p><code>make build</code> translates the <code>.x</code> and <code>.xp</code> units in <code>src/</code> in package mode.
 For <code>greet</code>, the outputs are:</p>
 <pre><code class="language-text">builds/greet.h           the generated public header
@@ -295,12 +296,13 @@ builds/greet.native.rsp  PACKAGE_LINK, one argument per line, empty when
 builds/greet.module      the compile-time part, only for a package that
                          has one
 </code></pre>
-<p><code>make test</code> builds and runs <code>tests/test-*.x</code>, and <code>make clean</code> removes
-<code>builds/</code>. A package with a pinned native dependency adds a <code>dependency.json</code>
-and one more Makefile line, <code>DEPENDENCY_PREFIX_VAR := GREET_PREFIX</code>, naming
-the variable that overrides the cache prefix; <code>make prepare</code> then fetches and
-builds the dependency into a shared cache outside the checkout and leaves a
-<code>deps</code> symlink in the package directory.</p>
+<p>Run <code>make test</code> to build and run <code>tests/test-*.x</code>. Run <code>make clean</code> to
+remove <code>builds/</code>.</p>
+<p>To pin a native dependency, add <code>dependency.json</code> and one line to the
+Makefile. For <code>greet</code>, the line is <code>DEPENDENCY_PREFIX_VAR := GREET_PREFIX</code>.
+This names the variable you can set to override the cache prefix. The
+command <code>make prepare</code> fetches and builds the dependency in a shared cache
+outside the checkout and creates a <code>deps</code> symlink in the package directory.</p>
 <h3 id="generating-a-package-from-an-installed-c-header"><a class="header" href="#generating-a-package-from-an-installed-c-header">Generating a package from an installed C header</a></h3>
 <p>A package author can start in an empty directory with <span class="x2c-wordmark">x2c</span> on <code>PATH</code>.
 This example uses the SQLite library supplied by the host. On macOS, use
@@ -396,10 +398,11 @@ need no <code>with</code> entry. You can write <code>Image.new(...)</code>, read
 <code>a + b</code>. The types come from the header and the methods use the <code>raylib__</code>
 prefix.</p>
 <h2 id="packages-with-compile-time-parts"><a class="header" href="#packages-with-compile-time-parts">Packages with compile-time parts</a></h2>
-<p>A package has a compile-time part when its sources declare a native <code>meta</code>
-function, with a <code>meta native</code> definition or a bodyless <code>meta</code> prototype. Building the package then also builds a
-<a href="meta-functions.html#native-modules">native module</a> from the package’s
-sources, <code>builds/&lt;name&gt;.module</code>, and importing the package loads it:</p>
+<p>If the package sources contain a <code>meta native</code> definition or a bodyless
+<code>meta</code> prototype, the package has a compile-time part. The build also
+compiles the package sources into a <a href="meta-functions.html#native-modules">native
+module</a> at <code>builds/&lt;name&gt;.module</code>.
+Importing the package loads that module.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">meta</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> native</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> tally_sum</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> n</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">=&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> n </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">*</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (n </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">+</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">/</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 2</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span></span></code></pre>
 
 <!-- ignore: an import needs a registered --package-dir root. -->
@@ -407,17 +410,17 @@ sources, <code>builds/&lt;name&gt;.module</code>, and importing the package load
 </span><span class="line">
 </span><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">meta</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> static</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> ten</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">=&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> tally.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">tally_sum</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">4</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span></span></code></pre>
 
-<p><code>$ten()</code> runs the package’s <code>tally_sum</code> during translation. The import
-alone loads the module; no <code>--native-module</code> option or <code>native-modules</code>
-entry is needed. A module named by either one is still consulted first. A
-package whose sources declare no native <code>meta</code> function builds no module
-and is only linked. <code>x2c install</code> builds the module of a source package, and
-<code>make bundle</code> carries it in the bundle.</p>
-<p>The consumer’s translation records the module as a prerequisite, so
-rebuilding the package retranslates the units that import it. The import
-never builds the package. Only the compiler that built a module loads it,
-so a package with a compile-time part must be rebuilt after the compiler
-changes; until then the import reports:</p>
+<p>During translation, <code>$ten()</code> calls the package’s <code>tally_sum</code>. The import
+alone loads the module. If you also specify a module with <code>--native-module</code>
+or a <code>native-modules</code> entry, the compiler checks that module first.</p>
+<p>For a source package, <code>x2c install</code> builds the module. The command <code>make bundle</code> includes it in the bundle. If the package declares no native <code>meta</code>
+functions, the build produces no module and consumers only link the package.</p>
+<p>The compiler records the module as a prerequisite of each unit that imports
+it. Rebuilding the package therefore triggers retranslation of those units.
+An import never builds the package.</p>
+<p>Only the compiler that built a module can load it. If you change compilers,
+rebuild any package that has a compile-time part. Until you do, the import
+reports the following error.</p>
 <div class="reading-wide">
 <pre><code class="language-text">main.x:1:1: driver: package 'tally' was built by another compiler; rebuild it
 </code></pre>
@@ -623,21 +626,24 @@ x2c install https://example.com/mylib-1.2.tar.gz --sha256 &lt;hex&gt;
 x2c list
 x2c remove pcre2
 </code></pre>
-<p>A name resolves through the package index, <code>index.txt</code> at
-<code>https://x2c-lang.dev/packages/</code> unless <code>--index &lt;url-or-path&gt;</code> names
-another. Each index row is <code>name version kind platform url sha256</code>. The
-compiler takes the bundle row for its own platform, otherwise the source row,
-downloads the archive with <code>curl</code>, and rejects it when its digest differs. A
-URL given directly needs <code>--sha256</code>.</p>
+<p>When you specify a name, the installer looks it up in <code>index.txt</code> at
+<code>https://x2c-lang.dev/packages/</code>. To use another index, pass <code>--index &lt;url-or-path&gt;</code>.</p>
+<p>Each index row contains <code>name version kind platform url sha256</code>. The
+installer selects a bundle for the compiler’s platform if one exists,
+otherwise the source archive. It downloads the archive with <code>curl</code> and
+rejects it if the digest differs. If you supply the archive URL directly,
+you must also supply <code>--sha256</code>.</p>
 <p>A bundle, the output of <code>make bundle</code> below, installs as built. Its
 <code>BUNDLE.json</code> records the <span class="x2c-wordmark">x2c</span> version that built it. Another compiler
 version rejects the bundle unless <code>--force</code> is given, because a bundle has no
 stable ABI across releases.
 A source package has a <code>&lt;name&gt;/src/&lt;name&gt;.x</code> or <code>.xp</code> entry. The installer
-builds the archive in staging and records its origin and available digest in
-<code>SOURCE.json</code>. A directory or archive carries no version of its own, so
-installing one over an installed package keeps the version that package
-recorded and a first install records none, which <code>x2c list</code> shows as <code>-</code>.
+builds the archive in staging and records its origin and any available
+digest in <code>SOURCE.json</code>.</p>
+<p>A directory or archive has no version of its own. On a first install the
+installer records no version, which <code>x2c list</code> displays as <code>-</code>. If you
+install over an existing package, the installer keeps the previously
+recorded version.
 For a package with <code>dependency.json</code>, installation runs the package
 Makefile’s <code>build</code> target with the matching compiler and shared package
 recipe. Outside Git, set <code>X2C_DEPS_DIR</code> to a persistent dependency cache:</p>
@@ -663,15 +669,16 @@ them. Each entry pins one exact version:</p>
 <pre><code class="language-toml">[dependencies]
 pcre2 = "10.48"
 </code></pre>
-<p><code>x2c build</code> and <code>x2c run</code> install anything missing through the index before
-planning the build, then write <code>x2c.lock</code> beside the manifest recording what
-they resolved. A package can declare its own <code>[dependencies]</code> in an
-<code>x2c.toml</code> next to its <code>src</code> directory. The installer follows these pins
-before building that package. The project lockfile holds one row per package.
-Dependency cycles and conflicting versions stop resolution. Commit that file. A later build whose lockfile is already
-satisfied by the installed packages reads no index, so it works offline, and
-one that has to reinstall a package takes it from the archive the lockfile
-recorded, so every build uses the same archives.</p>
+<p>Before planning a build, <code>x2c build</code> and <code>x2c run</code> use the index to install
+any missing packages. A package can pin dependencies of its own in the
+<code>[dependencies]</code> section of an <code>x2c.toml</code> beside its <code>src</code> directory. The
+installer follows those pins before building the package. A dependency cycle
+or conflicting versions stop resolution.</p>
+<p>The compiler records the result in <code>x2c.lock</code> beside the project manifest,
+one row per package. Commit this file. Whenever the installed packages
+satisfy the lockfile, you can build offline because the compiler skips the
+index. If a package needs reinstalling, the compiler uses the archive
+recorded in the lockfile.</p>
 <p>To change a version, edit the manifest and build again; the lockfile is
 rewritten. <code>x2c remove</code> still deletes an installed package, and the next
 build reinstalls it. See
@@ -707,20 +714,26 @@ torch bundle contains those libraries under <code>native/lib</code>, and a progr
 against it records a run-time search path to that directory. The program
 loads libtorch from the installed package, so moving or removing that package
 breaks the program.</p>
-<p>Every package carries <code>builds/&lt;name&gt;.native.rsp</code>. The compiler reads its
-quoted native arguments, expands the literal <code>{package}</code> to the resolved
-package directory, uses explicit <code>--x-include-dir</code> paths to read the
-imported package’s public declarations, and applies C options during native
-compilation and ordered archives/system options during final linking.
-Arguments remain individual argv values even when an expanded path contains
-spaces. They are not shell commands and <code>@</code> does not expand another response
-file. Definitions do not change the preceding <span class="x2c-wordmark">x2c</span> source preprocessing.</p>
+<p>Each package supplies native build arguments in <code>builds/&lt;name&gt;.native.rsp</code>.
+The compiler reads the quoted arguments and replaces each literal
+<code>{package}</code> with the resolved package directory.</p>
+<p>The compiler reads public declarations using explicit <code>--x-include-dir</code>
+paths. It applies C options during native compilation, then passes archives
+and system options to the linker in order. Definitions in the response file
+have no effect on earlier <span class="x2c-wordmark">x2c</span> preprocessing.</p>
+<p>Each argument stays a single argv value, even if the expanded path contains
+spaces. The compiler never runs these arguments as shell commands or expands
+another response file at <code>@</code>.</p>
 <p><code>make bundle</code> works for every package with native inputs. Releases publish
 bundles for PCRE2, yyjson, libcurl, termbox2, libuv, and BLIS on macOS
 (arm64, x86_64) and Linux (arm64, x86_64), and for torch on macOS arm64 and
 Linux x86_64; <a href="https://x2c-lang.dev/packages/index.txt">the package index</a>
 lists them. Build any other package’s bundle, including raylib’s,
-SQLite’s, and x2cui’s, from a checkout.
+SQLite’s, and x2cui’s, from a checkout. Experimental <code>x2cui</code>, <code>file_store</code>,
+and <code>gpu</code> are checkout-only. Set <code>GPU=1</code> to include <code>gpu</code> in local package
+checks; <code>gpu/cui</code> presents a CUI interface on a WebGPU drawable. See the
+<a href="https://github.com/gwf/x2c/blob/dev/packages/gpu/README.md">gpu package</a>
+and <a href="https://github.com/gwf/x2c/blob/dev/packages/gpu/cui/README.md">presenter</a>.
 Pure and mixed C/<span class="x2c-wordmark">x2c</span> packages with no external native inputs need no dependency
 manifest; their bundle carries an empty native response file. Distribute any
 other <span class="x2c-wordmark">x2c</span> package imports alongside them under the registered package root.</p>
@@ -782,9 +795,11 @@ in dependency order after the wrapper archive. Options that replace the
 consumer’s output, command, or tools are not package metadata, and neither
 are optimization, debug, or <code>-Xcc</code> options.</p>
 <h2 id="shared-native-and-browser-files"><a class="header" href="#shared-native-and-browser-files">Shared native and browser files</a></h2>
-<p>The optional <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/packages/file_store/README.md">file_store package</a>
+<p>The optional <a href="https://github.com/gwf/x2c/blob/dev/packages/file_store/README.md">file_store package</a>
 provides named byte files and conditional saves through the same interface
-on native POSIX systems and browser IndexedDB. It is built from a checkout.
+on native POSIX systems and browser IndexedDB. It is experimental and built
+from a checkout. <code>FileStore.preferences(app_id)</code> selects an application’s
+settings directory using its stable application identifier.
 <code>FileStore</code>, <code>FileOp</code>, and <code>FileVersion</code> are classes with explicit Cleanup
 ownership. Native operations complete synchronously; browser operations
 capture inputs and publish asynchronous completion on the application thread.</p>
@@ -833,8 +848,8 @@ platform metadata behavior, unsupported cases, and installation commands.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

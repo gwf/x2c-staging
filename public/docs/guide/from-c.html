@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>From C to x2c - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/from-c.html">
         <meta property="og:type" content="website">
@@ -219,14 +219,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="from-c-to-x2c"><a class="header" href="#from-c-to-x2c">From C to <span class="x2c-wordmark">x2c</span></a></h1>
-<p>This chapter lists where <span class="x2c-wordmark">x2c</span> syntax or meaning differs from C. Each section
-links to the chapter that explains it.</p>
-<p><span class="x2c-wordmark">x2c</span> translates to C and uses the native compiler, linker, object layout, and
-calling conventions. Scalars, aggregates, pointers, arrays, and ordinary
-functions remain useful representations. Each <code>.x</code> unit also loads the
-standard runtime prelude. <code>Var</code>, collections, protocols, and closures add
-operations where you use them. Memory ownership is explicit: there is
-no garbage collector or reference counting.</p>
+<p>In <span class="x2c-wordmark">x2c</span> you can keep the scalars, structs, arrays, pointers, and functions
+you would use in C. The compiler translates your source to C and uses the
+native compiler, linker, object layout, and calling conventions.</p>
+<p>Each <code>.x</code> unit loads the standard runtime prelude. You can use <code>Var</code>,
+collections, protocols, and closures wherever they help. You still decide
+who owns the memory. There is no garbage collector or reference counting.</p>
+<p>The sections below cover differences in syntax and behavior. Each links to
+the chapter that explains the rules.</p>
 <h2 id="files-visibility-and-the-native-build"><a class="header" href="#files-visibility-and-the-native-build">Files, visibility, and the native build</a></h2>
 <p>The commands below use an installed compiler on <code>PATH</code>. From the repository
 root, use <code>./x2c</code> to select the current development build instead.</p>
@@ -247,12 +247,14 @@ root, use <code>./x2c</code> to select the current development build instead.</p
 </tbody>
 </table>
 </div>
-<p>Declarations are public by default. A type that a public declaration needs
-becomes public; its body is published only when the interface needs the
-layout. Including a local <code>.x</code> exposes its declarations, and the build must
-also link its implementation. See
-<a href="../reference/language.html#source-files-and-visibility">units and visibility</a>
-and <a href="../reference/language.html#type-owned-initialization">type-owned initialization</a>.</p>
+<p>Declarations are public by default. If a public declaration requires a type,
+the compiler makes that type public too. It publishes the body only if the
+interface needs the layout.</p>
+<p>Including a local <code>.x</code> file makes its declarations visible. You must also
+link the implementation. See <a href="../reference/language.html#source-files-and-visibility">units and
+visibility</a> and
+<a href="../reference/language.html#type-owned-initialization">type-owned
+initialization</a>.</p>
 <p>A first-line <code>#!/usr/bin/env -S x2c script</code> makes a script unit, whose
 top-level statements form the program body. See <a href="scripting.html">scripting</a>.</p>
 <p>An <code>.xp</code> file, or <code>#pragma indent</code> before code, uses indentation in place of
@@ -345,11 +347,12 @@ connects a type to boxing and runtime operations. See
 </tbody>
 </table>
 </div>
-<p>Initializers, assignments, typed arguments, and returns can call converters:
-<code>Var v = 42;</code> boxes, and a typed destination unboxes. Some pairs have no
-converter. <code>NULL</code>, an empty <code>String</code> or <code>List</code>, and <code>void</code> are three
-different values, and a condition on a runtime value uses its truth
-operation, so an empty <code>Array</code> is false. See <a href="values.html">values and Var</a>.</p>
+<p>An initializer, assignment, typed argument, or return can trigger a
+conversion. For example, <code>Var v = 42;</code> boxes the integer. Assigning <code>v</code> to
+an <code>int</code> unboxes it. Only some pairs of types have converters.</p>
+<p>Distinguish <code>NULL</code>, an empty <code>String</code> or <code>List</code>, and <code>void</code>. In a condition,
+<span class="x2c-wordmark">x2c</span> applies the value’s truth operation. For example, an empty <code>Array</code> is
+false. See <a href="values.html">values and Var</a>.</p>
 <h2 id="literals-evaluated-expressions-versus-quoted-data"><a class="header" href="#literals-evaluated-expressions-versus-quoted-data">Literals: evaluated expressions versus quoted data</a></h2>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> n </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 4</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Array</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> evaluated </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> [n, n </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">+</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">];</span>
@@ -445,11 +448,13 @@ values normally last for the process. See <a href="memory.html">scopes and lifet
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">return</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p><code>auto</code> opens an allocation region around a statement, and initializer
-<code>auto</code> releases the acquired value at block exit. <code>$lock</code> and <code>with</code> give
-scoped locking and temporary assignment. See
-<a href="system-macros.html">classes and system macros</a>. <code>defer statement;</code> runs the
-statement at block exit, in reverse order of registration.</p>
+<p>The two uses of <code>auto</code> do different jobs here. The outer <code>auto</code> opens a
+region for the block, so leaving the block frees the scratch array. The
+<code>auto</code> after <code>=</code> arranges to close the file at block exit.</p>
+<p>Use <code>$lock</code> to hold a lock for a block and <code>with</code> to make a temporary
+assignment. See <a href="system-macros.html">classes and system macros</a>. For other
+cleanup, write <code>defer statement;</code>. Deferred statements run at block exit in
+reverse order of registration.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> n </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> -</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">try</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> {</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  if</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (n </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">raise</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> %</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(bad</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">-</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">arg</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (value </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">$</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">n));</span>
@@ -497,13 +502,14 @@ each use of <code>name</code>. See <a href="macros.html">macros</a>,
 <a href="meta-functions.html">meta functions</a>, and
 <a href="generating-code.html">generating code</a>.</p>
 <h2 id="before-bringing-over-a-c-source-file"><a class="header" href="#before-bringing-over-a-c-source-file">Before bringing over a C source file</a></h2>
-<p>Use <code>--cpp</code> when an existing C file needs macros to supply grammar before
-<span class="x2c-wordmark">x2c</span> parses it. Expansion is off by default and is a C compatibility bridge,
-not an <span class="x2c-wordmark">x2c</span> authoring facility. With the switch, <span class="x2c-wordmark">x2c</span> decides a conditional only
-when every name the condition tests is visible to it, so a branch on a platform
-macro such as <code>__APPLE__</code> or a feature a system header defines must parse
-together with the other branches of its group, including ones the native
-build disables. A macro such a branch defines stays for the C compiler. See
+<p>If a C file depends on macro expansion to make its syntax parseable, use
+<code>--cpp</code>. This compatibility option is off by default. Use <span class="x2c-wordmark">x2c</span> macros for new
+<span class="x2c-wordmark">x2c</span> code.</p>
+<p>Even with <code>--cpp</code>, <span class="x2c-wordmark">x2c</span> can select a conditional branch only when it can see
+every name the condition tests. Suppose a condition depends on <code>__APPLE__</code>
+or a feature defined by a system header that <span class="x2c-wordmark">x2c</span> cannot see. All branches in
+that group must parse together, even those the native build disables. The C
+compiler handles macros defined in such branches. See
 <a href="../reference/language.html#preprocessing">preprocessing</a>.</p>
 <ul>
 <li>Use <code>(void)</code> for an ordinary no-argument function declaration. Do not assume
@@ -566,8 +572,8 @@ twelve families.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

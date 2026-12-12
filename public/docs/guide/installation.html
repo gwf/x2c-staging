@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Install a Native Compiler - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/installation.html">
         <meta property="og:type" content="website">
@@ -235,10 +235,11 @@ information.</p>
 </tbody>
 </table>
 </div>
-<p>Ubuntu 24.04 and Debian 13 meet the Linux requirement. Every route needs a
-C compiler named <code>cc</code>: clang 15 or later, or gcc. On macOS,
-<code>xcode-select --install</code> provides one. Native executables and archives run
-only on the platform and architecture that built them.</p>
+<p>Ubuntu 24.04 and Debian 13 meet the Linux requirement. For either
+installation method, you need a C compiler named <code>cc</code> (Clang 15 or later, or
+GCC). On macOS, <code>xcode-select --install</code> provides one. Native executables
+and archives are specific to the platform and architecture on which you
+build them.</p>
 <h2 id="install-a-release"><a class="header" href="#install-a-release">Install a release</a></h2>
 <p>The release installer needs <code>curl</code>, <code>tar</code>, <code>shasum</code> or <code>sha256sum</code>, and
 <code>cc</code>:</p>
@@ -246,29 +247,30 @@ only on the platform and architecture that built them.</p>
 export PATH="$HOME/.local/x2c/bin:$PATH"
 x2c --version
 </code></pre>
-<p>Add the <code>export</code> line to your shell startup file to keep <code>x2c</code> on <code>PATH</code>.
-<code>X2C_PREFIX</code> or <code>--prefix &lt;dir&gt;</code> chooses another prefix, and <code>--version &lt;n&gt;</code>
-pins a release; pass options to the script with <code>sh -s --</code>. The current
-version comes from <code>https://x2c-lang.dev/x2c-version.txt</code>. Releases publish
-the compiler for macOS on arm64 and x86_64 and for Linux on x86_64 and
-aarch64, and every release’s downloads stay available.</p>
+<p>To keep <code>x2c</code> on your <code>PATH</code>, add the <code>export</code> line to your shell startup
+file. To install elsewhere, set <code>X2C_PREFIX</code> or pass <code>--prefix &lt;dir&gt;</code> to the
+installer.</p>
+<p>By default the installer reads the current version from
+<code>https://x2c-lang.dev/x2c-version.txt</code>. To select a particular release, use
+<code>--version &lt;n&gt;</code>. Pass options to the script with <code>sh -s --</code>. Downloads for
+earlier releases remain available for all the macOS and Linux architectures
+listed above.</p>
 <p>After an official installation, check for and install compiler updates with:</p>
 <pre><code class="language-sh">x2c update --check
 x2c update
 </code></pre>
-<p>The update uses the invoked compiler’s installation and recorded release
-source, including a custom prefix. <code>X2C_HOME</code> does not redirect it. An ordinary
-update never downgrades; <code>x2c update --version &lt;n&gt;</code> explicitly selects a
-version; an explicit version also permits reinstallation. An ordinary update
-to an equal version needs no download. Checking does not change files.
-See <a href="../reference/cli.html#compiler-updates">compiler updates</a> for compatibility
-and recovery behavior.</p>
-<p>The installer can also be run again. An older installation without recorded
-origin needs one installer run with <code>--replace-origin</code> before <code>x2c update</code>
-can manage it. A source installation also requires <code>--replace-origin</code> to
-convert it to a release.
-Do not use that option to update a personal compiler from a local checkout;
-use <code>make install</code> there instead.</p>
+<p>The copy of <code>x2c</code> you run determines which installation gets updated. The
+updater uses that installation’s recorded release source and prefix, even if
+you set <code>X2C_HOME</code> to another directory.</p>
+<p>Checking for updates leaves your files alone. An ordinary update never
+downgrades the compiler and skips the download if the versions match. To
+reinstall a release or select an older one, use <code>x2c update --version &lt;n&gt;</code>.
+See <a href="../reference/cli.html#compiler-updates">compiler updates</a> for
+compatibility and recovery instructions.</p>
+<p>You can also rerun the installer. If an older installation has no record of
+its origin, run the installer once with <code>--replace-origin</code> before using <code>x2c update</code>. Use that option for a source installation only if you want to
+switch to releases. To keep using your own source, run <code>make install</code> in
+your checkout.</p>
 <p>To uninstall, remove the prefix directory and the <code>export</code> line from your
 shell startup file. Removing the prefix also removes the packages installed
 in it:</p>
@@ -300,12 +302,12 @@ to update that installation from your current source, including local edits.
 It does not fetch Git changes. <code>PREFIX=/another/path</code> selects a different
 destination. The installation records its source directory; <code>x2c update</code>
 shows the corresponding Make command instead of replacing it with a release.</p>
-<p>The install command builds the compiler and its commands, then installs the
-compiler, the shipped commands under <code>libexec/x2c/</code>, and the matching
-runtime, headers, compiler prelude, runtime Lisp assets, unit interfaces
-written by the installed compiler, runnable examples, an empty package
-directory, and license. <a href="../internals/building.html">Building the compiler</a>
-describes the build in detail.</p>
+<p>The installer builds the compiler and its commands. It puts the commands in
+<code>libexec/x2c/</code> and installs the matching runtime, headers, compiler prelude,
+and Lisp files. The installation also includes unit interfaces written by
+the installed compiler, runnable examples, an empty package directory, and
+the license. See <a href="../internals/building.html">Building the compiler</a> for
+details.</p>
 <h2 id="next-steps"><a class="header" href="#next-steps">Next steps</a></h2>
 <p>With <code>x2c</code> on your <code>PATH</code>, create a project, run it, and run its test:</p>
 <pre><code class="language-sh">x2c new hello &amp;&amp; cd hello &amp;&amp; x2c run &amp;&amp; x2c test
@@ -341,13 +343,14 @@ native debug information and disable optimization:</p>
 <pre><code class="language-sh">x2c build -g -O0 src/main.x -o hello
 lldb ./hello
 </code></pre>
-<p>Source mapping is on by default. On macOS the build also produces <code>hello.dSYM</code>;
-move that directory with the executable. The build removes generated objects;
-pass <code>--build-dir</code> to keep and reuse them. Bare <code>--save-temps</code> uses
-<code>.x2c-build</code> for retained files. <code>--debug</code> enables compiler logging, not native
-debug information. <a href="../reference/cli.html#source-mapping">Source mapping</a> gives
-the location rules. To use a C library through a package, see
-<a href="packages.html">packages</a>.</p>
+<p>Source mapping is on by default. On macOS, keep the generated <code>hello.dSYM</code>
+directory with the executable if you move it. The build normally removes
+intermediate objects. Use <code>--build-dir</code> to keep and reuse them, or
+<code>--save-temps</code> alone to keep them in <code>.x2c-build</code>.</p>
+<p>Use <code>-g</code> for native debug information. The <code>--debug</code> flag turns on compiler
+logging. See <a href="../reference/cli.html#source-mapping">Source mapping</a> for the
+location rules and <a href="packages.html">packages</a> for instructions on using a C
+library.</p>
 <h2 id="set-up-an-editor"><a class="header" href="#set-up-an-editor">Set up an editor</a></h2>
 <p>For VS Code, install the
 <a href="https://marketplace.visualstudio.com/items?itemName=x2c-lang.x2c-syntax"><span class="x2c-wordmark">x2c</span> extension</a>.
@@ -359,9 +362,11 @@ Any other editor with a Language Server Protocol client can start <code>x2c lsp<
 <p>An installed prefix and a source checkout share one layout, the <span class="x2c-wordmark">x2c</span> home:</p>
 <pre><code class="language-text">&lt;home&gt;/bin/x2c           the compiler (in a checkout, the bootstrap
                          compiler until `make build-install`)
+&lt;home&gt;/bin/x2c-app-package  application packaging command
 &lt;home&gt;/include/x2c/      runtime sources and generated headers
 &lt;home&gt;/lib/              the runtime archive and unit interfaces
 &lt;home&gt;/etc/              compiler prelude and runtime Lisp assets
+&lt;home&gt;/etc/app-support.js  browser application support
 &lt;home&gt;/libexec/x2c/      external commands (installed prefix)
 &lt;home&gt;/packages/         installed packages, one directory each
 &lt;home&gt;/examples/         runnable examples (installed prefix)
@@ -369,14 +374,14 @@ Any other editor with a Language Server Protocol client can start <code>x2c lsp<
                          all compiler sources (checkout)
 &lt;home&gt;/licenses/         license files (installed prefix)
 </code></pre>
-<p>The compiler finds its home by walking up from its own executable, then from
-the current directory, to the nearest directory holding <code>include/</code> and
-<code>etc/compiler-prelude.x</code>. <code>X2C_HOME</code> sets the home explicitly and takes
-precedence.
-<code>x2c env</code> prints the resolved home, layout, package roots, and host tools;
-<code>x2c env home</code> prints one value. Every <code>import</code> searches <code>&lt;home&gt;/packages</code>
-after the explicit <code>--package-dir</code> and manifest directories, so a package
-placed there needs no build flags.</p>
+<p>If you set <code>X2C_HOME</code>, the compiler uses that directory. Otherwise it
+searches upward from its executable for the nearest directory containing
+both <code>include/</code> and <code>etc/compiler-prelude.x</code>. If that search fails, it
+repeats the search from the current directory.</p>
+<p>Run <code>x2c env home</code> to see which directory the compiler selected. Run <code>x2c env</code> to see the layout, package roots, and host tools as well. An <code>import</code>
+searches the explicit <code>--package-dir</code> and manifest directories before
+<code>&lt;home&gt;/packages</code>. You need no extra build flags for a package in that last
+directory.</p>
 <h2 id="compile-c-against-the-x2c-runtime"><a class="header" href="#compile-c-against-the-x2c-runtime">Compile C against the <span class="x2c-wordmark">x2c</span> runtime</a></h2>
 <p>A C program can call <span class="x2c-wordmark">x2c</span> code through the generated header. Point <code>-I</code> at the
 include root and write the runtime header as <code>&lt;x2c/x2c.h&gt;</code>, so every system
@@ -390,6 +395,23 @@ header still resolves to the C library:</p>
 <p>To compile C generated by <code>x2c translate</code> by hand, see
 <a href="../reference/cli.html#dependencies-and-external-builds">external builds</a>. To
 build a package from a source archive, see <a href="packages.html">packages</a>.</p>
+<h2 id="package-an-application"><a class="header" href="#package-an-application">Package an application</a></h2>
+<p>Run the installed <code>x2c-app-package</code> in the directory containing the app’s
+<code>app-release.json</code>. The same name, identifier, and version can be used
+in native code, the browser, the macOS bundle, and the Linux launcher.</p>
+<pre><code class="language-sh">x2c-app-package identity builds/app-identity.h
+x2c-app-package identity-js builds/web/app-identity.js
+x2c-app-package mac-bundle builds/editor builds/licenses builds/Editor.app
+x2c-app-package web-zip builds/web builds/licenses builds/dist/editor-web.zip
+</code></pre>
+<p>The tool also builds Debian packages and stages a tagged web build and
+native downloads in a GitHub Pages checkout for review. See the
+<a href="https://github.com/gwf/x2c/blob/dev/tools/app-package/README.md">manifest and command reference</a>.
+Native apps can offer user-initiated updates from the same Pages site with
+the <a href="https://github.com/gwf/x2c/blob/dev/packages/app_update/README.md">app_update package</a>.
+A web host can copy <code>etc/app-support.js</code> from the installed prefix and call
+<code>showAppFailure(element, appIdentity, message, error)</code> when its module
+fails to load or aborts. The user can copy the report or select it manually.</p>
 <h2 id="packaging-and-relocation"><a class="header" href="#packaging-and-relocation">Packaging and relocation</a></h2>
 <p>The <code>PREFIX</code> given to <code>make install</code> must be absolute and dedicated to <span class="x2c-wordmark">x2c</span>.
 Move or rename the complete prefix to relocate it. Keep <code>bin</code>, <code>include</code>,
@@ -397,16 +419,16 @@ Move or rename the complete prefix to relocate it. Keep <code>bin</code>, <code>
 may contain spaces. Quote the compiler path when invoking it:</p>
 <pre><code class="language-sh">"/path with spaces/x2c/bin/x2c" build src/main.x -o hello
 </code></pre>
-<p>A source upgrade stages a complete payload, replaces files owned by the
-previous installation, and removes obsolete owned files using its inventory.
-It leaves unrelated files alone and does not overwrite an unrelated file
-with the same name. Publication replaces individual files.</p>
-<p>A release upgrade replaces the complete compiler tree and moves its packages
-into the new tree. It refuses unrelated files outside <code>packages/</code> instead of
-deleting them. Both routes require an idle prefix: do not install while
-programs are compiling against it. Keep <code>.x2c-install-manifest</code> and
-<code>.x2c-install-origin</code> with the prefix; they record payload ownership and
-installation origin respectively.</p>
+<p>Before you upgrade, make sure no one is compiling against the installation.
+Keep <code>.x2c-install-manifest</code> and <code>.x2c-install-origin</code> in the prefix. The
+first records which files the installer owns. The second records where the
+installation came from.</p>
+<p>A source upgrade prepares the complete installation, then replaces files one
+at a time. It removes obsolete files listed in the old inventory and leaves
+unrelated files alone, even if a new file would have the same name.</p>
+<p>A release upgrade replaces the whole compiler tree and moves the packages
+into the new tree. If the installer finds unrelated files outside
+<code>packages/</code>, it refuses the upgrade.</p>
 <p>For a packaging staging directory, use <code>DESTDIR</code> with the intended prefix:</p>
 <pre><code class="language-sh">make install PREFIX=/opt/x2c DESTDIR="$PWD/staging"
 </code></pre>
@@ -438,18 +460,18 @@ home, because builds under <code>/mnt/c</code> are slower. Use clang
 initializers in the runtime.</p>
 <p>Native Windows is not supported.</p>
 <h2 id="developer-workflow"><a class="header" href="#developer-workflow">Developer workflow</a></h2>
-<p>The <code>main</code> branch holds released source, and release tags mark published
-versions. The <code>dev</code> branch holds current development. A source checkout is
-the development install. After
-<code>make build-safe</code> and <code>make commands</code>, the checkout is a complete home with
-its own <code>packages/</code> directory, and <code>./x2c</code> runs the checkout’s compiler with
-its commands. <code>bin/x2c</code> starts as the bootstrap compiler, so run
-<code>make build-install</code> before putting <code>bin/</code> on <code>PATH</code>. It links <code>bin/x2c</code> to a
-copy of the current compiler and copies its shipped commands into
-<code>libexec/x2c/</code>. A compiler in the checkout’s <code>bin/</code> links
-<code>builds/0/libx2c.a</code>, the runtime built with the headers in <code>include/x2c</code>.
-Select the checkout for one shell with <code>PATH</code>, or for one command with
-<code>X2C_HOME</code>:</p>
+<p>Use <code>main</code> for released source, a release tag for a particular version, or
+<code>dev</code> for current development.</p>
+<p>After <code>make build-safe</code> and <code>make commands</code>, the checkout is a complete <span class="x2c-wordmark">x2c</span>
+home with its own <code>packages/</code> directory. Run <code>./x2c</code> to use the compiler and
+commands you just built.</p>
+<p>Initially <code>bin/x2c</code> is the bootstrap compiler. Before putting <code>bin/</code> on your
+<code>PATH</code>, run <code>make build-install</code>. This links <code>bin/x2c</code> to a copy of the
+current compiler and copies the shipped commands into <code>libexec/x2c/</code>. A
+compiler in the checkout’s <code>bin/</code> links against <code>builds/0/libx2c.a</code>, the
+runtime built with the headers in <code>include/x2c</code>.</p>
+<p>Use <code>PATH</code> to select the checkout for a shell session or <code>X2C_HOME</code> to
+select it for one command.</p>
 <pre><code class="language-sh">export PATH="$HOME/src/x2c/bin:$PATH"
 X2C_HOME="$HOME/src/x2c" x2c env
 </code></pre>
@@ -495,8 +517,8 @@ on which compiler <code>PATH</code> selects.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

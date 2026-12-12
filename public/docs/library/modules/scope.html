@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Scope - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-95962d32.js"></script>
+        <script src="../../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/scope.html">
         <meta property="og:type" content="website">
@@ -241,14 +241,14 @@
 <tr><td><a href="#Scope.contains"><code>Scope.contains</code></a></td><td>Reports whether <code>scope</code> owns <code>candidate</code> through lifetime parent links.</td></tr>
 <tr><td><a href="#Scope.malloc_finalized"><code>Scope.malloc_finalized</code></a></td><td>Allocates <code>size</code> uninitialized bytes in the active scope with a finalizer.</td></tr>
 <tr><td><a href="#Scope.malloc_finalized_in"><code>Scope.malloc_finalized_in</code></a></td><td>Allocates <code>size</code> bytes with finalizer <code>drop</code> in the scope held by <code>s</code>.</td></tr>
-<tr><td><a href="#Scope.new"><code>Scope.new</code></a></td><td>Creates a detached, unnamed scope and returns it.</td></tr>
-<tr><td><a href="#Scope.new_arena"><code>Scope.new_arena</code></a></td><td>Creates a detached, unnamed bump-arena scope and returns it.</td></tr>
+<tr><td><a href="#Scope.new"><code>Scope.new</code></a></td><td>Returns a detached, unnamed scope.</td></tr>
+<tr><td><a href="#Scope.new_arena"><code>Scope.new_arena</code></a></td><td>Returns a detached, unnamed bump-arena scope.</td></tr>
 <tr><td><a href="#Scope.new_arena_named"><code>Scope.new_arena_named</code></a></td><td>Creates a detached bump-arena scope carrying a copy of <code>name</code>.</td></tr>
-<tr><td><a href="#Scope.open"><code>Scope.open</code></a></td><td>Opens a new scope in the active slot and makes it the current one.</td></tr>
+<tr><td><a href="#Scope.open"><code>Scope.open</code></a></td><td>Opens a new scope in the active slot for subsequent allocations.</td></tr>
 <tr><td><a href="#Scope.open_arena"><code>Scope.open_arena</code></a></td><td>Opens a new bump-arena scope in the active slot and makes it current.</td></tr>
 <tr><td><a href="#Scope.parent"><code>Scope.parent</code></a></td><td>Returns this scope’s lifetime parent, or NULL for a detached scope.</td></tr>
 <tr><td><a href="#Scope.pop"><code>Scope.pop</code></a></td><td>Restores the slot that was active before the matching <code>Scope.push</code>.</td></tr>
-<tr><td><a href="#Scope.push"><code>Scope.push</code></a></td><td>Makes the scope in <code>scope</code> active until a matching <code>Scope.pop</code>.</td></tr>
+<tr><td><a href="#Scope.push"><code>Scope.push</code></a></td><td>Makes a caller-owned slot active until the matching <code>Scope.pop</code>.</td></tr>
 <tr><td><a href="#Scope.transfer"><code>Scope.transfer</code></a></td><td>Reparents this storage scope and its adopted descendants without copying.</td></tr>
 </tbody>
 </table>
@@ -318,8 +318,9 @@ this same slot. Closing an empty slot, a directly allocated root, or a
 region opened on another pushed slot is an imbalance and raises. An
 extra close cannot destroy the surrounding region, and an empty open
 region still closes normally.</p>
-<p>A pointer into a closed region is not diagnosed. Neither the compiler
-nor the runtime tracks it, and using it afterwards is undefined behavior.
+<p>The compiler diagnoses some escapes from closed regions and reports them
+as errors with <code>--strict-regions</code>. The runtime does not track pointers
+after close; using one afterwards is undefined behavior.
 With accounting enabled, <code>Scope.stats</code> confirms that nothing stays live.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-state&gt;</code> when no matching open owns the active region. The
 failure leaves the active region intact. Before <code>Error</code> initialization it
@@ -367,22 +368,23 @@ the size overflows, or <code>&lt;alloc-fail&gt;</code> when allocation fails. Be
 <p><a id="Scope.new"></a></p>
 <h4 id="scopenew"><a class="header" href="#scopenew">Scope.new</a></h4>
 <p><code>meta native Scope Scope.new(void)</code></p>
-<p>Creates a detached, unnamed scope and returns it.
-A detached scope sits in no slot and is not active, so nothing is charged
-to it until you allocate through <code>Scope.malloc_in</code> and friends or make it
-active with <code>Scope.push</code>. End it with <code>Scope.destroy</code>. Prefer
-<code>Scope.new_named</code> for anything long-lived; the name appears in the
-exit-time leak report when accounting is enabled.</p>
+<p>Returns a detached, unnamed scope.
+A detached scope starts outside all active slots. To allocate in it, use an
+explicit allocator such as <code>Scope.malloc_in</code> or make it active with
+<code>Scope.push</code>. Release it with <code>Scope.destroy</code>. For long-lived scopes,
+prefer <code>Scope.new_named</code> so the name appears in the exit-time leak report
+when accounting is enabled.</p>
 <p><strong>Raises:</strong> <code>&lt;alloc-fail&gt;</code> when the scope cannot be allocated. Before <code>Error</code>
 initialization it terminates at the error floor.</p>
 <p>Source: <code>lib/scope/regions.x</code></p>
 <p><a id="Scope.new_arena"></a></p>
 <h4 id="scopenew_arena"><a class="header" href="#scopenew_arena">Scope.new_arena</a></h4>
 <p><code>meta native Scope Scope.new_arena(void)</code></p>
-<p>Creates a detached, unnamed bump-arena scope and returns it.
-Small unfinalized allocations bump from geometric slabs released on
-<code>Scope.destroy</code>; oversized and finalized allocations use the ordinary
-list. Individual arena allocations cannot move to another scope.</p>
+<p>Returns a detached, unnamed bump-arena scope.
+Small allocations without finalizers use space in slabs that grow
+geometrically. <code>Scope.destroy</code> releases the slabs. Oversized allocations
+and those with finalizers use the ordinary list. Individual arena
+allocations cannot move to another scope.</p>
 <p><strong>Raises:</strong> <code>&lt;alloc-fail&gt;</code> when the scope cannot be allocated. Before <code>Error</code>
 initialization it terminates at the error floor.</p>
 <p>Source: <code>lib/scope/regions.x</code></p>
@@ -399,16 +401,14 @@ Before <code>Error</code> initialization this failure terminates the process.</p
 <p><a id="Scope.open"></a></p>
 <h4 id="scopeopen"><a class="header" href="#scopeopen">Scope.open</a></h4>
 <p><code>meta native void Scope.open(void)</code></p>
-<p>Opens a new scope in the active slot and makes it the current one.
-Allocations that follow are charged to the new scope. The scope that was
-there is linked below it and becomes current again on close, so open
-regions nest. Open a nested region when a group of temporaries should die
-before the surrounding work does. Each <code>Scope.open</code> must be paired with
-exactly one <code>Scope.close</code>.</p>
-<p>Pair them with <code>defer</code>. <code>Error</code> transfer does not close a region. A raise
-that jumps past a plain <code>Scope.close</code> leaves that region live for the
-rest of the process, so use <code>defer</code> in any function that both opens a
-region and can raise.</p>
+<p>Opens a new scope in the active slot for subsequent allocations.
+The previous scope stays linked below the new one and becomes current again
+when you close it. Use a nested region to reclaim a group of temporaries
+before the surrounding work finishes.</p>
+<p>Pair each <code>Scope.open</code> with exactly one <code>Scope.close</code>. Use <code>defer</code> in any
+function that opens a region and can raise. An <code>Error</code> transfer does not
+close the region. If it skips a plain <code>Scope.close</code>, the region stays live
+for the rest of the process.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">static</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> void</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> report</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> width</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">Scope.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">open</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span>
 </span><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">defer</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Scope.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">close</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span>
@@ -432,9 +432,10 @@ initialization they terminate at the error floor.</p>
 <h4 id="scopeopen_arena"><a class="header" href="#scopeopen_arena">Scope.open_arena</a></h4>
 <p><code>meta native void Scope.open_arena(void)</code></p>
 <p>Opens a new bump-arena scope in the active slot and makes it current.
-Small unfinalized allocations bump from geometric slabs released on
-<code>Scope.close</code>; oversized and finalized allocations use the ordinary list.
-Individual arena allocations cannot move to another scope.</p>
+Small allocations without finalizers use space in slabs that grow
+geometrically. <code>Scope.close</code> releases the slabs. Oversized allocations and
+those with finalizers use the ordinary list. Individual arena allocations
+cannot move to another scope.</p>
 <p><strong>Raises:</strong> <code>&lt;alloc-fail&gt;</code> when the scope or its region record cannot be
 allocated, or <code>&lt;size-limit&gt;</code> when that record cannot grow. Before <code>Error</code>
 initialization they terminate at the error floor.</p>
@@ -461,11 +462,11 @@ error floor.</p>
 <p><a id="Scope.push"></a></p>
 <h4 id="scopepush"><a class="header" href="#scopepush">Scope.push</a></h4>
 <p><code>meta native void Scope.push(Scope *scope)</code></p>
-<p>Makes the scope in <code>scope</code> active until a matching <code>Scope.pop</code>.
-<code>scope</code> is the address of a caller-owned <code>Scope</code> variable, and it may hold
-NULL: the slot is filled lazily by the first allocation that lands in it.
-Pushing lets several operations share one lifetime without threading a
-slot through every call. Slots stack, and each push needs one pop.</p>
+<p>Makes a caller-owned slot active until the matching <code>Scope.pop</code>.
+Pass the address of a <code>Scope</code> variable as <code>scope</code>. The variable may
+initially contain NULL. In that case, the first allocation in the slot
+fills it. Several operations can then share one lifetime without passing
+the slot to each call. Pushes nest, and each push requires one pop.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Scope</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> work </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF"> NULL</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">Scope.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">push</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">work);</span>
@@ -516,9 +517,9 @@ Transfer does not follow payload references or revoke aliases.</p>
 <tr><td><a href="#Scope.memdup_in"><code>Scope.memdup_in</code></a></td><td>Copies <code>size</code> bytes from <code>ptr</code> into the scope held by <code>slot</code>.</td></tr>
 <tr><td><a href="#Scope.move"><code>Scope.move</code></a></td><td>Relinks one allocation onto the scope held by <code>slot</code>.</td></tr>
 <tr><td><a href="#Scope.name"><code>Scope.name</code></a></td><td>Returns the diagnostic name of <code>scope</code>, or NULL if it has none.</td></tr>
-<tr><td><a href="#Scope.new_named"><code>Scope.new_named</code></a></td><td>Creates a detached scope carrying a copy of <code>name</code> for diagnostics.</td></tr>
+<tr><td><a href="#Scope.new_named"><code>Scope.new_named</code></a></td><td>Creates a detached scope with a copy of <code>name</code> for diagnostics.</td></tr>
 <tr><td><a href="#Scope.owner"><code>Scope.owner</code></a></td><td>Returns the <code>Scope</code> that currently owns <code>ptr</code>.</td></tr>
-<tr><td><a href="#Scope.realloc"><code>Scope.realloc</code></a></td><td>Resizes one scope-owned allocation and returns the new pointer.</td></tr>
+<tr><td><a href="#Scope.realloc"><code>Scope.realloc</code></a></td><td>Resizes a scope-owned allocation and returns the new pointer.</td></tr>
 <tr><td><a href="#Scope.stats"><code>Scope.stats</code></a></td><td>Returns a snapshot of the allocator’s counters.</td></tr>
 <tr><td><a href="#Scope.top"><code>Scope.top</code></a></td><td>Returns the address of the active scope slot.</td></tr>
 </tbody>
@@ -597,10 +598,9 @@ initialization it terminates at the error floor.</p>
 <code>Scope.memdup</code>, one of their <code>_in</code> forms, or <code>Scope.realloc</code>. It is
 unlinked from whichever scope owns it now, which after a <code>Scope.move</code> may
 not be the active one.</p>
-<p>Shortening a lifetime this way is normal. Freeing anything else, such as a
-stack address, an interned <code>String</code>, or a plain <code>malloc</code> result, is
-undefined, as is freeing the same pointer twice. Nothing diagnoses
-either.</p>
+<p>Freeing a pointer twice or passing a pointer from another source is
+undefined behavior. The runtime diagnoses neither case. Invalid pointers
+include stack addresses, interned <code>String</code>s, and plain <code>malloc</code> results.</p>
 <p>A NULL <code>ptr</code> does nothing.</p>
 <p>Source: <code>lib/scope/allocation.x</code></p>
 <p><a id="Scope.malloc"></a></p>
@@ -633,10 +633,9 @@ initialization they terminate at the error floor.</p>
 <h4 id="scopememdup"><a class="header" href="#scopememdup">Scope.memdup</a></h4>
 <p><code>meta native void *Scope.memdup(const void *ptr, size_t size)</code></p>
 <p>Copies <code>size</code> bytes from <code>ptr</code> into a new allocation in the active scope.
-The copy is ordinary scope-owned memory, freed by <code>Scope.free</code> or by the
-close that ends the region. Nothing about the source is remembered, so
-duplicating a C string means copying its terminator too:
-<code>xmemdup(text, strlen(text) + 1)</code>.</p>
+The scope owns the copy and reclaims it on close. Use <code>Scope.free</code> to
+release it sooner. The copy retains no information about the source. To
+duplicate a C string, include the terminator as in <code>xmemdup(text, strlen(text) + 1)</code>.</p>
 <p>A NULL <code>ptr</code> or a zero <code>size</code> returns NULL and allocates nothing.</p>
 <p><strong>Raises:</strong> <code>&lt;size-limit&gt;</code> or <code>&lt;alloc-fail&gt;</code> from the underlying allocation.
 A NULL <code>ptr</code> or zero <code>size</code> returns NULL without raising.</p>
@@ -644,11 +643,10 @@ A NULL <code>ptr</code> or zero <code>size</code> returns NULL without raising.<
 <p><a id="Scope.memdup_in"></a></p>
 <h4 id="scopememdup_in"><a class="header" href="#scopememdup_in">Scope.memdup_in</a></h4>
 <p><code>void *Scope.memdup_in(Scope *slot, const void *ptr, size_t size)</code></p>
-<p>Copies <code>size</code> bytes from <code>ptr</code> into the scope held by <code>slot</code>.
-The slot-targeted form of <code>Scope.memdup</code>, with the same NULL-for-nothing
-rule and the same lazy scope creation as <code>Scope.malloc_in</code>. It is the
-usual way to hand a snapshot of caller data to a scope that outlives the
-current region.</p>
+<p>Copies <code>size</code> bytes from <code>ptr</code> into the scope held by <code>slot</code>. Use this form
+of <code>Scope.memdup</code> when the copy must outlive the current region. An empty
+slot gets a scope on first allocation, as in <code>Scope.malloc_in</code>. A NULL
+source or zero size returns NULL without allocating.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> when <code>slot</code> is NULL, or <code>&lt;size-limit&gt;</code> or
 <code>&lt;alloc-fail&gt;</code> from the underlying allocation. A NULL <code>ptr</code> or zero
 <code>size</code> returns NULL without raising.</p>
@@ -683,21 +681,19 @@ terminate at the error floor.</p>
 <p><a id="Scope.name"></a></p>
 <h4 id="scopename"><a class="header" href="#scopename">Scope.name</a></h4>
 <p><code>const char *Scope.name(Scope scope)</code></p>
-<p>Returns the diagnostic name of <code>scope</code>, or NULL if it has none.
-The string belongs to the allocator’s name registry and stays valid until
-the scope is destroyed; do not free it. A scope from <code>Scope.new</code>, and one
-the runtime created implicitly for the first allocation into an empty
-slot, both have no name.</p>
+<p>Returns the diagnostic name of <code>scope</code>, or NULL if it has none. The scope
+owns the string until destruction. Do not free it. Both <code>Scope.new</code> and the
+first allocation into an empty slot create unnamed scopes.</p>
 <p>Source: <code>lib/scope/accounting.x</code></p>
 <p><a id="Scope.new_named"></a></p>
 <h4 id="scopenew_named"><a class="header" href="#scopenew_named">Scope.new_named</a></h4>
 <p><code>meta native Scope Scope.new_named(const char *name)</code></p>
-<p>Creates a detached scope carrying a copy of <code>name</code> for diagnostics.
-The name is copied, so a temporary buffer is fine. <code>Scope.name</code> reports
-it in either accounting mode. With accounting enabled, the allocator
-prints it at exit if anything the scope owns is still alive, as a line
-like <code>scope "request": 3 allocations</code>. A NULL <code>name</code> behaves like
-<code>Scope.new</code>.</p>
+<p>Creates a detached scope with a copy of <code>name</code> for diagnostics.
+You can pass a temporary buffer. <code>Scope.name</code> reports the name in either
+accounting mode. With accounting enabled, the allocator reports any
+remaining allocations at exit in a line such as
+<code>scope "request": 3 allocations</code>. Passing NULL for <code>name</code> is equivalent to
+calling <code>Scope.new</code>.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Scope</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> work </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Scope.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">new_named</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"request"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">char</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">copy </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Scope.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">memdup_in</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">work, </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"payload"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">8</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
@@ -722,13 +718,12 @@ undefined behavior, matching <code>Scope.free</code> and <code>Scope.move</code>
 <p><a id="Scope.realloc"></a></p>
 <h4 id="scoperealloc"><a class="header" href="#scoperealloc">Scope.realloc</a></h4>
 <p><code>meta native void *Scope.realloc(void *ptr, size_t size)</code></p>
-<p>Resizes one scope-owned allocation and returns the new pointer.
-Ownership does not change: the allocation stays with the scope that
-already held it, even if that is not the active one. Two edge cases follow
-C’s <code>realloc</code>: a NULL <code>ptr</code> allocates <code>size</code> bytes in the active scope, and
-a <code>size</code> of zero frees the allocation and returns NULL. A NULL result is
-not by itself a failure.</p>
-<p>As with C, the old pointer must be treated as dead once a resize succeeds.</p>
+<p>Resizes a scope-owned allocation and returns the new pointer. The original
+scope retains ownership even if another scope is active. As with C’s
+<code>realloc</code>, a NULL <code>ptr</code> allocates <code>size</code> bytes in the active scope. A
+<code>size</code> of zero frees the allocation and returns NULL, so a NULL result
+alone does not indicate failure.</p>
+<p>After a successful resize, stop using the old pointer.</p>
 <p><strong>Raises:</strong> <code>&lt;size-limit&gt;</code> when the size overflows, or <code>&lt;alloc-fail&gt;</code> when
 allocation fails. Before <code>Error</code> initialization these failures terminate at
 the error floor.</p>
@@ -763,12 +758,11 @@ statistics and enable automatic exit-time leak reports.</p>
 <h4 id="scopetop"><a class="header" href="#scopetop">Scope.top</a></h4>
 <p><code>Scope *Scope.top(void)</code></p>
 <p>Returns the address of the active scope slot.
-The result is the slot, not the scope. Pass it to the <code>_in</code> allocators to
-name the active slot explicitly. Dereferencing it gives the scope, which
-may be NULL before anything has been allocated into the slot. It names the
-slot that was active at the call; a later <code>Scope.push</code>, <code>Scope.pop</code>,
-<code>Scope.open</code>, or <code>Scope.close</code> changes which slot is active, so read
-it again instead of caching it.</p>
+Pass the address to an <code>_in</code> allocator to select that slot explicitly.
+Dereference it to get the scope, which may be NULL before the first
+allocation. Call <code>Scope.top</code> again after <code>Scope.push</code>, <code>Scope.pop</code>,
+<code>Scope.open</code>, or <code>Scope.close</code>. A cached address still refers to the slot
+that was active at the time of the call.</p>
 <p>Source: <code>lib/scope/regions.x</code></p>
 <h2 id="runtime-internal-callables"><a class="header" href="#runtime-internal-callables">Runtime-internal callables</a></h2>
 <p>These callables connect runtime translation units. They are documented
@@ -835,8 +829,7 @@ environment changes do not change the selected mode.</p>
 <p>Moves one allocation immediately before another in its owner’s list.
 Both pointers must name distinct live Scope allocations under exclusive
 access. This internal storage-replacement operation preserves payloads
-and finalizers. Ordinary list blocks relink without owner lookup.
-An arena block can stay with an anchor in the same scope.</p>
+and finalizers. An arena block can stay with an anchor in the same scope.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-state&gt;</code> when moving an arena-allocated block to a different
 owner.</p>
 <p>Source: <code>lib/scope/allocation.x</code></p>
@@ -947,8 +940,8 @@ and automatic leak reporting are disabled.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

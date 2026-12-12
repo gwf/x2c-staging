@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Lexical Specification - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-95962d32.js"></script>
+        <script src="../../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/reference/syntax/lexical.html">
         <meta property="og:type" content="website">
@@ -228,9 +228,9 @@ with a <a href="lexical-data.html">generated inventory</a>.</p>
 <a href="grammar.html#notation-and-entry-points">module collection</a>.</p>
 <h2 id="input-and-output"><a class="header" href="#input-and-output">Input and output</a></h2>
 <p>Input is a NUL-terminated byte sequence. The first NUL ends scanning in
-every mode. There is no global UTF-8 validation pass. Identifiers use ASCII
-classes; quoted text and atoms can contain other bytes subject to their
-own delimiters. The separate <code>scan_utf8_length</code> helper is not such a pass.</p>
+every mode. Identifiers use ASCII classes. Quoted text and atoms can contain
+other bytes subject to their own delimiters. Neither the scanner nor the
+separate <code>scan_utf8_length</code> helper validates the entire input as UTF-8.</p>
 <p>A token is <code>(type, text, pos, len, line, col)</code>. <code>pos</code> is a zero-based byte
 offset; <code>len</code> is a byte count. Lines and columns start at one. LF increments
 the line and sets the next column to one. Every other byte, including CR
@@ -577,26 +577,28 @@ group if one follows. Keep <code>match</code> when the inspected token is <code>
 </ul>
 <p>Here the six atomic literal kinds are <code>lit-int</code>, <code>lit-float</code>, <code>lit-char</code>,
 <code>lit-char*</code>, <code>lit-atom</code>, and <code>lit-symbol</code>.</p>
-<p>Directives are not expanded by the tokenizer. Later conditional handling
-hides selected inactive branches and retains conditional structure.
-Lexical failures can therefore occur in inactive branches: scanning precedes
-that selection. Host preprocessing for imported declarations is a separate
-phase. A source shebang is handled by the frontend before ordinary lexing;
-it substitutes the scripting include while retaining subsequent line numbers.
-See <a href="../language.html#host-preprocessing">host preprocessing</a>.</p>
+<p>Before ordinary lexing, the frontend replaces a source shebang with the
+scripting include and preserves subsequent line numbers.</p>
+<p>The tokenizer scans directives without expanding them. A later pass hides
+selected inactive branches and retains the conditional structure. Since
+scanning comes first, lexical errors can occur even in inactive branches.
+The compiler uses a separate phase for <a href="../language.html#host-preprocessing">host
+preprocessing</a> of imported declarations.</p>
 <h2 id="failure-and-implementation-edges"><a class="header" href="#failure-and-implementation-edges">Failure and implementation edges</a></h2>
-<p>Most scanner helpers return a positive matched length, zero for no match,
-or a negative failure, with some prefix preconditions enforced by <code>Error</code>.
-The individual interfaces matter: <code>scan_keyword</code> and <code>scan_c_operator</code> use
-<code>-1</code> for an unsupported start; <code>scan_white_space</code> also returns <code>-1</code> at NUL.
-Status-aware scanners distinguish <code>incomplete</code> from <code>malformed</code>; wrappers
-without a status preserve only <code>malformed</code>. The tokenizer records the first
-failure status and appends zero-width <code>error</code> and <code>eof</code> at the refused
-position. Physical storage can contain another sentinel pair or tokens after
-that first EOF because failure callbacks return zero to chained dispatch.
+<p>Most scanner helpers return a positive length for a match, zero for no
+match, and a negative value on failure. Some enforce prefix preconditions
+with <code>Error</code>. Check the individual interfaces. Both <code>scan_keyword</code> and
+<code>scan_c_operator</code> return <code>-1</code> for an unsupported start. The
+<code>scan_white_space</code> helper also returns <code>-1</code> at NUL.</p>
+<p>Status-aware scanners distinguish <code>incomplete</code> from <code>malformed</code>. Wrappers
+without a status preserve only <code>malformed</code>. At the first failure, the
+tokenizer records the status and appends zero-width <code>error</code> and <code>eof</code> tokens
+at the failure position.</p>
+<p>Failure callbacks return zero to chained dispatch, so physical storage can
+contain another sentinel pair or tokens after the first EOF.
 <code>Tokenizer.next</code> stops at the first EOF. Layout failure uses <code>indent</code>.
-Consumers must not equate lexical
-success with balanced delimiters or a valid program.</p>
+Successful scanning guarantees neither balanced delimiters nor a valid
+program.</p>
 
                     </main>
                     <script>
@@ -633,8 +635,8 @@ success with balanced delimiters or a valid program.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

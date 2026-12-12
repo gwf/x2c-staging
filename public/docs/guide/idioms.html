@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Programming Idioms - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/idioms.html">
         <meta property="og:type" content="website">
@@ -219,18 +219,18 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="programming-idioms"><a class="header" href="#programming-idioms">Programming Idioms</a></h1>
-<p>Use the shipped <a href="system-macros.html">classes and system macros</a> where they
-express a complete constructor or block lifetime: initializer <code>auto</code> for an owned local,
-region <code>auto</code> for a region, <code>with</code> for saved storage, and <code>$lock</code> for a Mutex.</p>
-<p>These idioms combine the features introduced in the guide.</p>
+<p>Use the <a href="system-macros.html">classes and system macros</a> to keep cleanup next
+to the operation that needs it. Use initializer <code>auto</code> for an owned value
+and block <code>auto</code> for a whole region. Use <code>with</code> to change a value
+temporarily and <code>$lock</code> to hold a Mutex while a statement runs.</p>
 <h2 id="keep-native-values-native"><a class="header" href="#keep-native-values-native">Keep native values native</a></h2>
 <p>Use C scalar, pointer, struct, union, and enum types when the value’s type is
 known at compile time. Use <code>Var</code> where the value is dynamic: heterogeneous
 collection elements, dynamic arithmetic, generic callbacks, or interchange
 data.</p>
 <h2 id="use-values-for-local-state-and-references-for-updates"><a class="header" href="#use-values-for-local-state-and-references-for-updates">Use values for local state and references for updates</a></h2>
-<p>Declare a record as a value when it belongs to one operation and needs no
-retained identity. A method that updates that record takes a reference:</p>
+<p>If you need a record only for one operation, declare it as a value. Pass it
+by reference to a method that updates it.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">class</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Counter { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value; };</span>
 </span><span class="line">
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">static</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Counter.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">step</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(Counter </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">&amp;</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF">c</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> amount</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">=&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> c.value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">+=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> amount;</span>
@@ -246,10 +246,11 @@ retained identity. A method that updates that record takes a reference:</p>
 
 <pre><code class="language-text">5 6
 </code></pre>
-<p><code>counter</code> holds the record directly; constructing it needs no allocation for
-the record. <code>step</code> changes the caller’s object, and its call needs no <code>&amp;</code> or
-explicit dereference. Copying the record creates a separate Counter. Pass a
-small record by value when reading a copy is the intended contract.</p>
+<p>The record is part of <code>counter</code>, so there is no separate allocation. The
+call to <code>counter.step(3)</code> changes <code>counter.value</code> from 2 to 5. You need
+neither <code>&amp;</code> nor an explicit dereference at the call site. Assignment copies
+the record, so <code>copy.step(1)</code> changes only the copy. Pass a small record by
+value when the caller wants to keep the original.</p>
 <p><code>class</code> adds constructors, boxing, and other methods to the declared
 representation. Use an ordinary value typedef for a context that
 does not need that bundle. In either case, pass its mutable state through
@@ -289,13 +290,15 @@ through reference methods.</p>
 <pre><code class="language-text">1
 0
 </code></pre>
-<p>Use <code>T &amp;?</code> when supplying the object is optional, and test its presence before
-using it. A required reference takes an addressable value, not a pointer or
-NULL. An existing pointer <code>p</code> supplies its object as <code>*p</code>. Keep pointers for
-buffers and arrays, retained addresses, nullable links, native signatures,
-and callback state. A nested context that borrows its mutable parent needs a
-pointer field so both contexts reach the same parent. See
-<a href="../reference/language.html#reference-parameters">Reference parameters</a>.</p>
+<p>For an optional argument, use <code>T &amp;?</code> and check that the caller supplied an
+object before you use it. A required reference takes an addressable value.
+If you already have a pointer <code>p</code>, pass <code>*p</code>. You cannot pass the pointer
+itself or NULL.</p>
+<p>Keep pointers for buffers and arrays, retained addresses, nullable links,
+native signatures, and callback state. If a nested context borrows its
+mutable parent, use a pointer field so both contexts refer to the same
+parent. See <a href="../reference/language.html#reference-parameters">Reference
+parameters</a>.</p>
 <p><a id="adopt-a-protocol-for-one-real-contract"></a></p>
 <h2 id="adopt-a-protocol-for-a-shared-interface"><a class="header" href="#adopt-a-protocol-for-a-shared-interface">Adopt a protocol for a shared interface</a></h2>
 <p>Adopt a protocol when a concrete type should support a shared interface.
@@ -330,10 +333,10 @@ when a macro needs substantial <code>meta</code> code or AST manipulation to sav
 tokens. The macro body, imports, and generated declarations are part of the
 maintenance cost.</p>
 <h2 id="write-generated-code-as-the-code-it-builds"><a class="header" href="#write-generated-code-as-the-code-it-builds">Write generated code as the code it builds</a></h2>
-<p>A <code>meta</code> function that returns code should show that code. A quotation
-shows the C that will land; a <code>%(...)</code> List of node tags hides it. Choose the
-first row that fits. <a href="generating-code.html#quoting-code-with-">Generating Code</a>
-explains each form with examples.</p>
+<p>When a <code>meta</code> function generates code, write the code in a quotation so you
+can read it as C. Use a <code>%(...)</code> List of node tags for forms you cannot
+write directly. Choose the first row that fits. <a href="generating-code.html#quoting-code-with-">Generating
+Code</a> gives examples of each form.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -344,7 +347,7 @@ explains each form with examples.</p>
 <tr><td>Code that one function builds</td><td>a quotation: <code>$!( expression )</code>, <code>$!{ statements }</code>, or <code>$!Unit{ ... }</code></td></tr>
 <tr><td>Code that uses a field, an element, or a call result</td><td>a <a href="generating-code.html#holes-that-name-an-expression"><code>$(expression)</code> hole</a>, evaluated once where the quotation is written</td></tr>
 <tr><td>Code in which separate quotations share one name</td><td><code>List name = x2c_ident("total");</code>, then <code>$name</code> in each quotation</td></tr>
-<tr><td>An expression whose type is read before it lands</td><td>a <a href="generating-code.html#code-that-knows-its-type">typed quotation</a>, such as <code>$!double{ $value * 2 }</code></td></tr>
+<tr><td>An expression whose type you need before inserting it</td><td>a <a href="generating-code.html#code-that-knows-its-type">typed quotation</a>, such as <code>$!double{ $value * 2 }</code></td></tr>
 <tr><td>Code the function inspects before it returns</td><td>a typed quotation, which builds the code where it is written</td></tr>
 <tr><td>A pattern, a data row, or a form with no source spelling</td><td>a <code>%(...)</code> List</td></tr>
 </tbody>
@@ -445,8 +448,8 @@ or <code>String.try_long</code> for parse success:</p>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">if</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">!</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">map.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">try_get</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(key, value))</span>
 </span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">  printf</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"missing</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">\n</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span></span></code></pre>
 
-<p>Sentinel-returning adapters are concise only when the sentinel is impossible
-in the result domain and the caller does not need a failure reason.</p>
+<p>Use a sentinel only if it can never be a valid result and the caller has no
+need to know why the operation failed.</p>
 <h2 id="put-cleanup-beside-acquisition"><a class="header" href="#put-cleanup-beside-acquisition">Put cleanup beside acquisition</a></h2>
 <p><code>Scope</code> groups allocations by lifetime and <code>auto</code> opens one region
 around a statement. Initializer <code>auto</code> attaches cleanup to the acquired value,
@@ -534,8 +537,8 @@ have <code>defer</code> or <code>finally</code> cleanup in place.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

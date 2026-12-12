@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Generating Code - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/generating-code.html">
         <meta property="og:type" content="website">
@@ -256,12 +256,17 @@ description at the <code>$</code> call:</p>
 <pre><code class="language-text">((name "Point") (kind struct) (type ("Point"))
  (fields (("x" (int)) ("y" (int)) ("z" (int)))) (methods ()))
 </code></pre>
-<p><code>name</code> is the type’s name, or <code>""</code> when it has none. <code>kind</code> is <code>struct</code>,
-<code>union</code>, <code>enum</code>, <code>pointer</code>, <code>scalar</code> or <code>other</code>. <code>type</code> is the canonical
-type, and <code>fields</code> lists the <code>(name type)</code> rows of a struct or union’s
-named fields in declaration order. <code>methods</code> lists the names of the type’s
-direct dotted methods. Read a part with <code>List.assoc</code>. Pass the same hole twice when a function needs both the code
-and its type, as <code>shape_reads</code> does below.</p>
+<p>Use <code>List.assoc</code> to read the parts of the type description.</p>
+<ul>
+<li><code>name</code> gives the type’s name, or <code>""</code> for an unnamed type.</li>
+<li><code>kind</code> is <code>struct</code>, <code>union</code>, <code>enum</code>, <code>pointer</code>, <code>scalar</code>, or <code>other</code>.</li>
+<li><code>type</code> is the canonical type.</li>
+<li><code>fields</code> lists the named fields of a struct or union as <code>(name type)</code>
+rows in declaration order.</li>
+<li><code>methods</code> lists the names of the type’s direct dotted methods.</li>
+</ul>
+<p>If a function needs both the code and its type, pass the same hole twice, as
+<code>shape_reads</code> does below.</p>
 <p>The function’s result determines the expansion. A <code>List</code> that a
 quotation built represents code. A typed quotation of one value, such as
 <code>$!int{ $count }</code> or <code>$!String{ $name }</code>, is an expression holding that
@@ -426,14 +431,14 @@ statement sequences. The macro owns the fresh scratch names and passes those
 same names to the fragment helpers, keeping all generated references in the
 intended function scope.</p>
 <h2 id="quoting-code-with-"><a class="header" href="#quoting-code-with-">Quoting code with <code>$!</code></a></h2>
-<p>A template that a <code>meta</code> function uses once can be written where it is used.
-<code>$!( expression )</code> builds an expression, <code>$!{ items }</code> builds statements, and
-<code>$!Unit{ ... }</code>, <code>$!Field{ ... }</code>, or another category name before the braces
-builds that kind of code. A <code>$name</code> inside refers to the function’s local
-<code>name</code> and inserts its value: syntax where the position takes syntax, and a
-number, String, or Symbol as a literal. <code>@name</code> splices a <code>List</code> local.
-<code>$(expression)</code> inserts any value; see below. Each local’s first position
-determines what it fills.</p>
+<p>If a <code>meta</code> function uses a template only once, you can write it inline as a
+quotation. Use <code>$!( expression )</code> for an expression and <code>$!{ items }</code> for
+statements. For other kinds of code, put the category before the braces, as
+in <code>$!Unit{ ... }</code> or <code>$!Field{ ... }</code>.</p>
+<p>Within the quotation, <code>$name</code> inserts the value of the local variable
+<code>name</code>. Its first use determines what it supplies. A syntax position takes
+syntax. A number, String, or Symbol becomes a literal. Use <code>@name</code> to splice
+a local <code>List</code> or <code>$(expression)</code> to insert a computed value.</p>
 <div class="reading-wide">
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "meta.x"</span>
 </span><span class="line">
@@ -461,21 +466,22 @@ determines what it fills.</p>
 </code></pre>
 </div>
 
-<p>A quotation is an anonymous macro applied at once to the locals its body
-names, so it follows the same rules as any template: arguments arrive as the
-syntax or values the locals hold, names the body declares are private to the
-expansion, and other names resolve where the code lands. It keeps nothing
-from the function once it has been applied. Inside a <code>%(...)</code> List, <code>$</code>
-inserts a value, so bind a quotation to a local first and insert the local.
-<code>$</code> inserts one value and <code>@</code> splices a sequence in templates and
-quotations. Runtime List literals use the same prefixes. Native C varargs
-retain their <code>...</code> spelling. An <code>@name</code> sequence splices into call arguments
-and braced initializers such as <code>$!( { @items } )</code> or <code>(T){ $first, @rest }</code>,
-and <code>%[@items]</code> Array literals; Map entries splice as <code>%{$(@rows)}</code>.
-A quotation expands where code is bound, spliced, or resolved: return it,
-pass it to a slot, or use it as another quotation’s hole. A quotation inside
-hand-built expression syntax, such as a call’s argument list or a declaration
-initializer, expands when the compiler resolves that expression.</p>
+<p>A quotation works like an anonymous macro applied immediately to the locals
+its body names. The arguments are the syntax or values in those locals.
+Declarations in the body are private to the expansion. Other names resolve
+at the point of insertion. Once applied, the quotation retains nothing from
+the function.</p>
+<p>In templates, quotations, and runtime list literals, <code>$</code> inserts a single
+value and <code>@</code> splices a sequence. To insert a quotation into a <code>%(...)</code>
+list, first assign it to a local, then insert the local with <code>$</code>. Native C
+varargs still use <code>...</code>.</p>
+<p>You can splice <code>@name</code> into call arguments, braced initializers such as <code>$!( { @items } )</code> or <code>(T){ $first, @rest }</code>, and array literals such as
+<code>%[@items]</code>. For map entries, write <code>%{$(@rows)}</code>.</p>
+<p>A quotation expands when the compiler binds, splices, or resolves the code.
+You can return it, pass it to a slot, or insert it in another quotation. If
+you build expression syntax by hand, you can put a quotation in a call’s
+argument list or a declaration initializer. The compiler expands it when it
+resolves that expression.</p>
 <p>A local declared <code>Type</code> fills a type position, which lets a quotation
 declare a variable whose type it computes:</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">meta</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> static</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> List</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> counter</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">String</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> name</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
@@ -588,11 +594,11 @@ where it expands. In a named template’s code, <code>$(a, b)</code> is an evalu
 List in the generated code.</p>
 <p><a id="code-that-knows-its-type"></a></p>
 <h3 id="code-with-an-explicit-type"><a class="header" href="#code-with-an-explicit-type">Code with an explicit type</a></h3>
-<p>A quotation is bound where it lands, so until then its code has no type.
-Sometimes the code a function builds must state its type at once: another
-operation reads the type before the code lands, or the code goes where
-nothing binds it again. Write the type between <code>$!</code> and the braces that hold
-the expression:</p>
+<p>Normally the compiler determines the type of a quoted expression when it
+binds the code at the point of insertion. You may need the type sooner, or
+you may use the code somewhere the compiler never binds it again. In either
+case, write the type between <code>$!</code> and the braces that enclose the
+expression.</p>
 <!-- ignore: a meta function fragment without its includes -->
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight ignore"><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">meta</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> static</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> List</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> doubled</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">List</span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF"> value</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">  List</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> twice </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> $!</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">double</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">{ </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">$</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">*</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 2</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> };</span>
@@ -750,16 +756,15 @@ the field name. <code>Type.layout</code>, <code>Type.resolve</code> and
 selects. This information is stored in the compiler’s symbol table, so a
 macro body cannot derive it from the code it captured.</p>
 <h3 id="source-text-and-location"><a class="header" href="#source-text-and-location">Source text and location</a></h3>
-<p>A parameter declared <code>Source</code> receives a
-captured hole together with the text the developer wrote for it:
-<code>((text T) (file F) (syntax S))</code>. <code>Code.source_text</code> returns that text, and
-<code>x2c_embed_text</code> reads the file a captured <code>String</code> literal names beside
-the source that wrote it and records it as a translation dependency. Both
-read what the argument carries. <code>x2c_embed_text</code> also accepts an
-absolute <code>String</code> path.
-<code>Code.binding_spelling</code> returns the name a binding was declared with.
-<code>x2c_invocation_file</code>, <code>x2c_invocation_line</code> and <code>x2c_invocation_column</code>
-give the site of the macro invocation.</p>
+<p>A <code>Source</code> parameter contains a captured hole and its original text, in the
+form <code>((text T) (file F) (syntax S))</code>. Use <code>Code.source_text</code> to read the
+text or <code>Code.binding_spelling</code> to get the name used in a declaration.</p>
+<p>If the capture is a <code>String</code> literal naming a file, <code>x2c_embed_text</code> reads
+that file and records it as a translation dependency. The path is relative
+to the source file containing the literal. You can also pass an absolute
+<code>String</code> path.</p>
+<p>To locate the macro call, use <code>x2c_invocation_file</code>, <code>x2c_invocation_line</code>,
+and <code>x2c_invocation_column</code>.</p>
 <h3 id="failing-with-a-diagnostic"><a class="header" href="#failing-with-a-diagnostic">Failing with a diagnostic</a></h3>
 <p><code>x2c_diagnostic_fail</code> reports a message at
 the invocation and stops the expansion. It does not return. Use it when the
@@ -796,28 +801,32 @@ invocation:</p>
 <code>&lt;type&gt;</code>, at a node the macro received, such as one captured statement,
 instead of at the invocation.</p>
 <h3 id="placing-code-beyond-the-result"><a class="header" href="#placing-code-beyond-the-result">Placing code beyond the result</a></h3>
-<p><code>x2c_enclosing</code> returns the syntax
-around the invocation: the initialized <code>&lt;declarator&gt;</code>, the block item
-(<code>&lt;statement&gt;</code>), the <code>&lt;function&gt;</code>, or the <code>&lt;unit&gt;</code>. <code>x2c_place</code> adds code
-the result cannot hold: <code>%(after-statement)</code> after that declarator or block
-item, <code>%(block-exit)</code> on every exit from the block after it, as a <code>defer</code>
-there runs, <code>%(function-entry)</code> at the entry of the enclosing function
-before its first statement, <code>%(unit-support KEY)</code> among the unit’s
-file-scope declarations once for each key, and <code>%(unit-init)</code> in the
-unit’s initialization. Code placed at function entry follows the parameters
-and keeps the order of its placements. A macro in a lambda body places it in
-the function that holds the lambda; a <code>$rewrite</code> rule, which runs while the
-body lowers, places it in the lambda’s own function. A macro in a <code>defer</code>
-finalizer places it in the function that holds the <code>defer</code>; a <code>$rewrite</code>
-rule that places it while the finalizer lowers is rejected, because the
-finalizer runs as its own callback. A failed expansion leaves none of it
-behind. Placed code that declares a name takes it from
-<code>x2c_binding_fresh(role)</code>, which returns a binding the compiler names, so
-the result can refer to the same binding. Code placed once under
-<code>%(unit-support KEY)</code> takes its name from <code>x2c_binding_for(KEY, role)</code>,
-which returns the same binding for the same key in a unit, so every result
-that refers to it agrees.
-Here the counter runs after each statement that traces a value:</p>
+<p>Use <code>x2c_enclosing</code> to get the syntax around a macro invocation. You can
+request the initialized <code>&lt;declarator&gt;</code>, the block item (<code>&lt;statement&gt;</code>), the
+<code>&lt;function&gt;</code>, or the <code>&lt;unit&gt;</code>.</p>
+<p>Use <code>x2c_place</code> when you need to add code outside the expansion result. The
+placement specifies where the code belongs.</p>
+<ul>
+<li><code>%(after-statement)</code> follows the declarator or block item.</li>
+<li><code>%(block-exit)</code> runs on every subsequent exit from the block, as a
+<code>defer</code> at that point would.</li>
+<li><code>%(function-entry)</code> follows the parameters and precedes the first
+statement. Multiple placements keep their original order.</li>
+<li><code>%(unit-support KEY)</code> adds a file-scope declaration once per key.</li>
+<li><code>%(unit-init)</code> adds code to the unit’s initialization.</li>
+</ul>
+<p>In a lambda body, a macro places entry code in the function containing the
+lambda. A <code>$rewrite</code> rule that runs while the compiler lowers the lambda
+body places it in the lambda’s own function.</p>
+<p>In a <code>defer</code> finalizer, a macro places entry code in the function containing
+the <code>defer</code>. The compiler rejects an attempt to place entry code from a
+<code>$rewrite</code> rule while lowering the finalizer, because the finalizer runs as
+a separate callback.</p>
+<p>If expansion fails, no placed code remains. To declare a name in placed code
+and use it in the result, call <code>x2c_binding_fresh(role)</code>. The compiler names
+the binding. For <code>%(unit-support KEY)</code>, use <code>x2c_binding_for(KEY, role)</code> so
+that every use of the same key in the unit refers to the same binding.</p>
+<p>Here the counter runs after each statement that traces a value.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "meta.x"</span>
 </span><span class="line">
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">static</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> traced </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
@@ -852,25 +861,26 @@ restrict a rule to your own type. For example, a rule for <code>Level += int</co
 can pass the address of the selected <code>Level</code> and the increment to a
 function that bounds the result.</p>
 <h3 id="rewriting-a-function-definition"><a class="header" href="#rewriting-a-function-definition">Rewriting a function definition</a></h3>
-<p><code>$rewrite</code> from <code>rewrite.x</code> registers
-a <code>meta</code> function as a rule for the code its macro builds. When that macro
-is a <code>Unit</code> macro whose body is one function definition, or only its one
-<code>Function</code> hole, the rule receives each function definition the program
-writes once, after binding and typing and before the body lowers. A
-definition that the program’s own <code>meta</code> code places or returns is the
-program’s. A <code>meta</code> function whose body uses only what the runtime library
-provides also has a runtime form, an ordinary C function in its unit, and
-that definition is the program’s, so the rule receives it. A definition
-that the compiler writes while lowering is not offered: a lambda’s function,
-a <code>defer</code>’s cleanup, a <code>Func</code> adapter, a protocol’s forwarding member, or
-the compiler’s own replacement of a definition. The
-statements such a definition holds from the program still reach the
-program’s statement rules. The rule returns the definition unchanged to
-decline, or a replacement definition. The replacement is lowered as written
-and offered to the other rules, but not again to the rule that returned it.
-A pattern that spells its return type, such as <code>int $name(...)</code>, is tried
-only on definitions with that return type and storage, before the rules
-whose pattern holds a hole there:</p>
+<p>The <code>$rewrite</code> decorator in <code>rewrite.x</code> registers a <code>meta</code> function as a
+rule for the code its macro builds. To match function definitions, use a
+<code>Unit</code> macro whose body is one function definition or a single <code>Function</code>
+hole.</p>
+<p>The compiler offers each program definition to the rule once, after binding
+and type checking and before lowering the body. This includes definitions
+your own <code>meta</code> code places or returns. A <code>meta</code> function that uses only the
+runtime library also has a runtime form, an ordinary C function in its unit.
+The rule receives that definition too.</p>
+<p>The compiler skips definitions it creates during lowering. These include
+lambda functions, <code>defer</code> cleanup functions, <code>Func</code> adapters, protocol
+forwarding methods, and the compiler’s own replacement definitions.
+Statements from your program inside those functions still reach the
+statement rules.</p>
+<p>Return the original definition to decline a match, or return a replacement.
+The compiler offers a replacement to the other rules and lowers it as
+written. It never sends the replacement back to the rule that produced it.</p>
+<p>If a pattern specifies a return type, as in <code>int $name(...)</code>, the compiler
+tries it only on definitions with that return type and storage. It tries
+these rules before rules with a hole in that position.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "rewrite.x"</span>
 </span><span class="line">
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">static</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> entries </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
@@ -975,8 +985,8 @@ reads 2 3 4
 the <code>meta</code> functions built <code>"x, y, z"</code> and <code>{ p.x, p.y, p.z }</code> from them.</p>
 <h2 id="where-to-go-next"><a class="header" href="#where-to-go-next">Where to go next</a></h2>
 <ul>
-<li><a href="deriving-records.html">Deriving Record Mappings</a> generates conversions
-from a struct’s fields.</li>
+<li><a href="deriving-records.html">Deriving Record Mappings</a> shows how to generate
+conversions from a struct’s fields.</li>
 </ul>
 
                     </main>
@@ -1014,8 +1024,8 @@ from a struct’s fields.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Scopes and Lifetime - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/memory.html">
         <meta property="og:type" content="website">
@@ -219,97 +219,102 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="scopes-and-lifetime"><a class="header" href="#scopes-and-lifetime">Scopes and Lifetime</a></h1>
-<p><span class="x2c-wordmark">x2c</span> has no garbage collector and no reference counting. As in C, you
-decide when each allocation is freed. <span class="x2c-wordmark">x2c</span> storage is of three kinds:</p>
-<ul>
-<li>Small values stored inside a <code>Var</code> allocate nothing.</li>
-<li>Canonical <code>String</code> and <code>List</code> values belong to an interning pool. By
-default they last until the process exits.</li>
-<li>Mutable storage belongs to a <em>scope</em>. A scope frees its allocations
-together.</li>
-</ul>
-<p>A <em>region</em> is a stretch of code whose allocations end together, such as an
-<code>auto</code> block; <a href="regions.html">The Region Model</a> lists every form. The <a href="system-macros.html">system
-macros</a> provide <code>auto</code> for an open region, <code>auto (pointer)</code>
-for a temporary destination, and initializer <code>auto</code> for an explicitly owned
-local. Classes can also supply early <code>free</code> operations. The <a href="../library/overview.html">standard library
-overview</a> links to the detailed API reference.</p>
+<p>If you build a table of word counts, you may allocate a little memory for
+each distinct word. When you finish with the table, you can free all that
+memory at once. In <span class="x2c-wordmark">x2c</span> you do this by grouping the allocations in a <em>scope</em>.</p>
+<p>As in C, you decide when to free the memory. <span class="x2c-wordmark">x2c</span> uses neither garbage
+collection nor reference counting.</p>
 <h2 id="where-each-value-is-stored"><a class="header" href="#where-each-value-is-stored">Where each value is stored</a></h2>
-<p>A <code>Var</code> is eight bytes. Integers that fit, doubles, pointers, <code>Symbol</code>s,
-<code>Null</code>, and <code>void</code> are stored in those bytes and allocate nothing. The wide
-scalars do not fit alongside a tag: <code>long</code>, <code>unsigned long</code>, <code>long long</code>,
-<code>unsigned long long</code>, and <code>long double</code>. Those go in an immutable box
-allocated in the active scope, and the <code>Var</code> holds its address:</p>
+<p>A <code>Var</code> takes eight bytes, including a tag that identifies the type of
+value it holds. Most values fit in those eight bytes. Storing a small
+integer, a <code>double</code>, a pointer, a <code>Symbol</code>, <code>Null</code>, or <code>void</code> in a <code>Var</code>
+requires no allocation.</p>
+<p>Five scalar types need more room than the tag leaves available. They are
+<code>long</code>, <code>unsigned long</code>, <code>long long</code>, <code>unsigned long long</code>, and <code>long double</code>.
+For these types, the runtime allocates an immutable <em>box</em> in the active
+scope, puts the value in the box, and stores its address in the <code>Var</code>.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> small </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 42</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">long</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> huge </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 1</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">L</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> &lt;&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 60</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> boxed </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> huge;</span>
 </span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">printf</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%ld</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8"> %ld\n</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, small.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">integer</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(), boxed.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">integer</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">());</span></span></code></pre>
 
-<p>Both <code>Var</code>s are eight bytes; only the second one allocated. A boxed <code>Var</code>
-is valid while the scope that allocated the box is alive. See
-<a href="values.html">Values and Var</a> for the encoding itself.</p>
-<p>A non-empty <code>String</code> and every <code>List</code> cell built by <code>cons</code> are interned:
-equal content becomes one canonical pointer. An interning pool holds these
-values. By default they stay valid for the rest of the process.
-You do not free them, and you do not keep a scope alive to hold them. A
-canonical <code>List</code> does not extend the lifetime of a mutable object stored
-inside it. The
-<code>Pool</code> calls described below give temporary <code>String</code> and <code>List</code> structure a
-shorter lifetime.</p>
-<p>All other storage is mutable and belongs to a scope: <code>Block</code>, <code>Array</code>,
-<code>Map</code>, <code>Buffer</code>, wide <code>Var</code> boxes, and anything you request with
-<code>Scope.malloc</code>, <code>Scope.calloc</code>, or <code>Scope.memdup</code>.</p>
+<p>Both <code>small</code> and <code>boxed</code> take eight bytes. A copy of <code>small</code> contains 42.
+A copy of <code>boxed</code> points to the same box as the original. Once you close
+the scope that owns the box, you can no longer use either pointer.
+See <a href="values.html">Values and Var</a> for details of the encoding.</p>
+<p>Nonempty <code>String</code> values and <code>List</code> cells made with <code>cons</code> live in an
+<em>interning pool</em>. Within a pool, equal values share a single pointer.
+By default, the pool lasts until the process exits. You can close a scope
+and keep using a string you created while that scope was open. You never
+free the string yourself.</p>
+<p>A list can outlive its elements. For example, if you put an <code>Array</code> in a
+list and close the scope that owns the array, the list cell survives
+but the array does not. You can also give the
+cells and strings themselves a shorter lifetime with the <code>Pool</code> operations
+described below.</p>
+<p>A scope owns the storage for mutable objects such as <code>Block</code>, <code>Array</code>,
+<code>Map</code>, and <code>Buffer</code>. It also owns the boxes for wide scalars and the
+memory you allocate with <code>Scope.malloc</code>, <code>Scope.calloc</code>, or <code>Scope.memdup</code>.</p>
 <h2 id="a-scope-is-a-group-of-allocations"><a class="header" href="#a-scope-is-a-group-of-allocations">A scope is a group of allocations</a></h2>
-<p>The public C-style names <code>xmalloc</code>, <code>xcalloc</code>, <code>xrealloc</code>, <code>xfree</code>, and
-<code>xmemdup</code> alias <code>Scope.malloc</code>, <code>Scope.calloc</code>, <code>Scope.realloc</code>, <code>Scope.free</code>,
-and <code>Scope.memdup</code>. They have the same signatures, error behavior, and
-compile-time availability. They are available through the standard prelude:</p>
+<p>The standard prelude defines <code>xmalloc</code>, <code>xcalloc</code>, <code>xrealloc</code>, <code>xfree</code>, and
+<code>xmemdup</code> as aliases for the corresponding <code>Scope</code> methods. For example,
+<code>xrealloc</code> is another name for <code>Scope.realloc</code>. Each alias has the same
+signature, error behavior, and compile-time availability as the method.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">char</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">word </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> xmemdup</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"first"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">6</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">word </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> xrealloc</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(word, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">32</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
 </span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">strcpy</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(word, </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"second"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
 </span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">puts</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(word);</span>
 </span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">xfree</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(word);</span></span></code></pre>
 
-<p>New allocations belong to the active scope. A nested open region
-or pushed scope becomes the destination for new allocations. Resizing an
-existing block preserves its owner. Allocations left in a scope are reclaimed
-when that scope ends; the default root ends at thread or process shutdown.</p>
+<p>The active scope owns the copy of <code>"first"</code>. Opening a nested region or
+pushing another scope changes where new allocations go. Resizing <code>word</code>
+with <code>xrealloc</code> preserves its original owner, even if the block moves.</p>
+<p>Here we free <code>word</code> as soon as we finish with it. If we omit <code>xfree</code>, the
+runtime frees the block when its scope ends. The default root scope ends
+at thread or process shutdown.</p>
 <p><code>xmalloc(0)</code> and zero-sized <code>xcalloc</code> requests return distinct managed
 pointers. <code>xmemdup(NULL, size)</code> and <code>xmemdup(ptr, 0)</code> return NULL.
 <code>xrealloc(NULL, size)</code> allocates, even when <code>size</code> is zero.
 <code>xrealloc(ptr, 0)</code> frees a nonnull pointer and returns NULL. <code>xfree(NULL)</code>
 does nothing. Size overflow and allocation failure follow the corresponding
 <code>Scope</code> operation’s errors.</p>
-<p>Keep native allocations with their native allocator. For example, a buffer
-allocated by <code>getline</code> must use native <code>free</code>. Passing that buffer to <code>xfree</code>
-or <code>xrealloc</code>, or passing managed memory to native <code>free</code> or <code>realloc</code>, is
-undefined behavior.</p>
-<p>A <em>scope slot</em> is a variable of type <code>Scope</code>. New allocations go to the
-scope held by the active slot. Each thread starts with one active slot;
-<code>Scope.push</code>, described below, selects another. <code>Scope.open</code> stores a new
-scope in the active slot, linked to the scope the slot held, and so opens a
-region;
-<code>Scope.close</code> frees everything allocated inside it and restores the earlier
-scope. Between them, the allocation calls go into the open region:</p>
+<p>Use the allocator that owns the memory. For example, <code>getline</code> allocates
+its buffer with the C library, so call <code>free</code> on that buffer. Passing it
+to <code>xfree</code> or <code>xrealloc</code> has undefined behavior. The same applies if you
+pass scope-managed memory to C’s <code>free</code> or <code>realloc</code>.</p>
+<p>To release temporary storage before the surrounding work finishes, open
+a new scope. The stretch of code between <code>Scope.open</code> and <code>Scope.close</code>
+is an allocation <em>region</em>.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Scope</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">open</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">char</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">line </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> xmalloc</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">32</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
 </span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">snprintf</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(line, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">32</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%d</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> bytes"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">32</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
 </span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">puts</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(line);</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Scope</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">close</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span></span></code></pre>
 
-<p>Open regions nest. Each <code>Scope.open</code> must be paired with exactly one
-<code>Scope.close</code>. Use a nested region to free temporaries before the
-surrounding work finishes.</p>
-<p>The runtime checks each close against the active slot. An empty open
-region closes normally. An extra close, or a close from a different
-pushed slot, raises <code>&lt;bad-state&gt;</code> and leaves the open region intact.
-A matching <code>catch</code> can handle the error. Without one, the default policy
-aborts the program.</p>
-<p>These calls return managed memory. <code>Scope.realloc</code> resizes it and may return
-a different pointer. <code>Scope.free</code> frees it before the close. Most storage
-does not need <code>Scope.free</code>, because the close frees the whole region. Pass a
-function to <code>Scope.malloc_finalized</code> to run it when the allocator reclaims
-the storage. See <a href="#attaching-a-finalizer">attaching a finalizer</a>.</p>
+<p>Here <code>Scope.close</code> frees the buffer and restores the previous scope.
+Regions can nest. Pair each <code>Scope.open</code> with exactly one <code>Scope.close</code>,
+even if you allocate nothing in between.</p>
+<p>A <em>scope slot</em> is a variable of type <code>Scope</code>. Each thread starts with
+one active slot. New allocations go to the scope in that slot.
+<code>Scope.open</code> puts a new scope in the slot and links it to the previous
+one. <code>Scope.close</code> follows that link to restore the previous scope. You
+can select a different slot with <code>Scope.push</code>, as described below.</p>
+<p>You must close a region with the same slot active as when you opened it.
+If you close it from another slot or call <code>Scope.close</code> once too often,
+the runtime raises <code>&lt;bad-state&gt;</code> and leaves any open region intact.
+You can handle the error with a matching <code>catch</code>. Otherwise the default
+policy aborts the program.</p>
+<p>An <code>auto</code> block opens a region and closes it on exit. With <code>auto (pointer)</code>
+you can temporarily direct allocations to an existing slot. The <a href="system-macros.html">system
+macros</a> chapter explains both forms and how to use
+<code>auto</code> in a declaration or initializer. <a href="regions.html">The Region Model</a>
+lists the regions the compiler checks.</p>
+<p>You can resize a block with <code>Scope.realloc</code>, which may return a different
+pointer, or release it early with <code>Scope.free</code>. Some classes also provide
+a <code>free</code> method. To run a function when the allocator reclaims a block,
+pass it to <code>Scope.malloc_finalized</code>. See <a href="#attaching-a-finalizer">attaching a
+finalizer</a> and the <a href="../library/overview.html">standard library
+overview</a> for the API reference.</p>
 <p>For storage that must outlive the current region, hold a scope in a variable
 of type <code>Scope</code> and allocate into it directly. <code>Scope.malloc_in</code>,
 <code>Scope.calloc_in</code>, and <code>Scope.memdup_in</code> take the slot’s address. They do
@@ -342,12 +347,13 @@ disabled, every <code>Scope.stats</code> field is zero and automatic leak report
 disabled. Allocation ownership, cleanup, finalizers, and diagnostic scope names
 work in either mode. The compiler enables accounting for its <code>repl</code> and <code>lsp</code>
 commands, which use these counters for statistics and retained-memory limits.</p>
-<p>When several operations should allocate in the same scope without passing a
-slot to every call, <code>Scope.push</code> makes a slot active and <code>Scope.pop</code>
-restores the previous one. <code>Scope.pop</code> with no push outstanding raises
-<code>&lt;bad-state&gt;</code>. <code>Scope.destroy</code> raises the same cause for the current active
-root or a scope named by a slot still on the pushed stack. The scope is left
-intact. Uncaught, <code>&lt;bad-state&gt;</code> aborts the program.</p>
+<p>To direct several allocations to one scope without passing its slot to each
+call, use <code>Scope.push</code>. When you finish, call <code>Scope.pop</code> to restore the
+previous slot.</p>
+<p>Calling <code>Scope.pop</code> without a matching push raises <code>&lt;bad-state&gt;</code>. So does
+trying to destroy the active root or a scope whose slot is still on the
+stack of pushed slots. In that case <code>Scope.destroy</code> leaves the scope intact.
+An uncaught <code>&lt;bad-state&gt;</code> aborts the program.</p>
 <p>The caller must keep a scope alive while open regions or other users
 borrow it. Do not destroy a scope while a region opened on top of it is
 still open; the runtime does not detect that mistake.</p>
@@ -429,14 +435,13 @@ canonical values such as Strings and Lists.</p>
 <pre><code class="language-text">1
 </code></pre>
 <h3 id="pools-and-contexts"><a class="header" href="#pools-and-contexts">Pools and Contexts</a></h3>
-<p>A pool bracket frees only canonical values. A <code>Context</code> frees more: one
-open <code>Context</code> owns a <code>Scope</code>, <code>Error</code> state, <code>Match</code> state,
-and, when it is opened isolated, a canonical-value pool of its own.
-<code>Context.open_isolated</code> calls <code>Pool.open_named</code> to get that pool, and
-<code>Context.close</code> closes it. Use <code>Pool.open</code> when only canonical <code>String</code> and
-<code>List</code> structure must be freed. Use a <code>Context</code> when the <code>Scope</code>, the
-<code>Error</code> state, and the <code>Match</code> state must also end with it. See
-<a href="contexts-and-threads.html">Contexts and Threads</a>.</p>
+<p>Use <code>Pool.open</code> when you only need to reclaim canonical <code>String</code> and <code>List</code>
+values. Use a <code>Context</code> when you also need to reclaim a <code>Scope</code> and discard
+the associated <code>Error</code> and <code>Match</code> state.</p>
+<p>Only an isolated context has a canonical pool of its own.
+<code>Context.open_isolated</code> creates that pool with <code>Pool.open_named</code>, and
+<code>Context.close</code> closes it. See <a href="contexts-and-threads.html">Contexts and
+Threads</a>.</p>
 <h2 id="moving-a-value-out-of-a-scope"><a class="header" href="#moving-a-value-out-of-a-scope">Moving a value out of a scope</a></h2>
 <p>When a region computes one result that must outlive it, move the result to
 a scope that outlives the region. <code>Scope.move</code> relinks a single allocation
@@ -449,11 +454,11 @@ onto another scope without copying it. The pointer does not change:</p>
 </span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">puts</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(text);</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Scope</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">destroy</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(keep);</span></span></code></pre>
 
-<p>A container is more than one allocation. An <code>Array</code>, <code>Map</code>, <code>Block</code>, or
-<code>Buffer</code> is a record that holds separate buffers, so <code>Scope.move</code> moves only
-the record and leaves the buffers in the region. Move a container with its
-<code>move_to</code> method. It moves the record, the buffers, and any owned contents
-together, and the handle does not change:</p>
+<p>To move an <code>Array</code>, <code>Map</code>, <code>Block</code>, or <code>Buffer</code>, call its <code>move_to</code> method.
+The record, buffers, and any owned contents all move together. You can keep
+using the same handle.</p>
+<p>Calling <code>Scope.move</code> on the handle would move only the record. When you
+closed the original scope, you would lose the buffers.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Scope</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> keep </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Scope</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">new_named</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"results"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Array</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> values;</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">auto</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> {</span>
@@ -497,18 +502,22 @@ from a C library, can release it when the record is reclaimed.
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p>The finalizer runs exactly once with the record’s pointer: on <code>Scope.free</code>,
-on a <code>Scope.realloc</code> to size zero, when the owning scope is closed or
-destroyed, or when shutdown destroys its owning root scope. A detached
-<code>Scope</code> that is still live at shutdown is reported as a leak, and its
-finalizers do not run. The finalizer follows the record through <code>Scope.move</code>,
-and <code>Scope.realloc</code> keeps it and passes the resized pointer.
-Records are reclaimed most recent first, so a finalizer can still read older
-records in the same scope.</p>
-<p>A finalizer has three rules. The record is already unlinked when its
-finalizer runs, so the finalizer must not free or move the record itself.
-It must not raise. It may allocate into other scopes, and into the scope
-being destroyed only for scratch that the same destruction reclaims.</p>
+<p>The allocator calls the finalizer exactly once with the record’s pointer
+when you free the record with <code>Scope.free</code>, resize it to zero with
+<code>Scope.realloc</code>, or close or destroy the owning scope. This includes
+destruction of the root scope at shutdown. A detached <code>Scope</code> left alive at
+shutdown appears in the leak report, and its finalizers do not run.</p>
+<p><code>Scope.move</code> keeps the finalizer with the record. After a resize, the
+finalizer receives the resized pointer. The allocator reclaims the newest
+record first, so a finalizer can still read older records in the same scope.</p>
+<p>Observe three rules inside a finalizer.</p>
+<ul>
+<li>Do not free or move the record itself. The allocator has already
+unlinked it.</li>
+<li>Do not raise an error.</li>
+<li>Allocate in another scope unless you need scratch space that the scope
+being destroyed will reclaim during the same operation.</li>
+</ul>
 <p>A wrapper can also release the native handle early. If its own <code>free</code>
 method clears the native field, the finalizer has nothing left to do.</p>
 <h2 id="block-and-buffer"><a class="header" href="#block-and-buffer"><code>Block</code> and <code>Buffer</code></a></h2>
@@ -523,17 +532,17 @@ even if you never call <code>Block.free</code>.</p>
 </span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">printf</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%zu</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> of </span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%zu</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">, last </span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%d\n</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, ids.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">len</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(), ids.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">capacity</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(), </span><span style="--shiki-light:#B85008;--shiki-dark:#E9E5DF">values</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">[</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">3</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">]);</span>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">ids.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">free</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span></span></code></pre>
 
-<p>The example reads <code>values</code> after the last push. Growth reallocates and
-moves the <code>bytes</code> pointer, so a copy taken before an append can be stale
-afterwards. The <code>Block</code> handle stays valid across growth, so pass the handle
-around. If you work
-through the raw <code>Bytes</code> pointer, use the forms that return the pointer,
-<code>Bytes.append</code> and <code>Bytes.reserve</code>, or recover the handle with <code>Bytes.block</code>.
-<code>Block.append</code> and <code>Block.reserve</code> raise <code>&lt;bad-arg&gt;</code> on a bad argument and
-leave the storage unchanged. Capacity and allocation failures raise
-<code>&lt;size-limit&gt;</code> and <code>&lt;alloc-fail&gt;</code>. None of these errors returns to the
-call. <code>Array</code> is a <code>Block</code> whose element width is
-<code>sizeof(Var)</code>; see <a href="collections.html">Strings, Lists, Arrays, and Maps</a>.</p>
+<p>Read the <code>bytes</code> pointer after the last push, as in the example. When the
+block grows, the buffer can move and an earlier copy of the pointer can
+become stale. The <code>Block</code> handle stays valid. If you use a raw <code>Bytes</code>
+pointer, keep the pointer returned by <code>Bytes.append</code> or <code>Bytes.reserve</code>, or
+recover the handle with <code>Bytes.block</code>.</p>
+<p>For an invalid argument, <code>Block.append</code> and <code>Block.reserve</code> raise
+<code>&lt;bad-arg&gt;</code> and leave the storage unchanged. Capacity failures raise
+<code>&lt;size-limit&gt;</code> and allocation failures raise <code>&lt;alloc-fail&gt;</code>. None returns to
+the failed call.</p>
+<p>An <code>Array</code> is a <code>Block</code> with element width <code>sizeof(Var)</code>. See <a href="collections.html">Strings,
+Lists, Arrays, and Maps</a>.</p>
 <p><code>Buffer</code> is a text builder built on <code>Block</code>. It rejects an embedded NUL,
 because it builds canonical <code>String</code>s, and it tracks the byte position and
 leading indentation of the current line for <code>push</code>, <code>pop</code>, <code>indent</code>, and
@@ -706,8 +715,8 @@ own scopes.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

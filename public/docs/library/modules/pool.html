@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Pool - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-95962d32.js"></script>
+        <script src="../../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/pool.html">
         <meta property="og:type" content="website">
@@ -236,7 +236,7 @@
 <tr><td><a href="#Pool.detach"><code>Pool.detach</code></a></td><td>Removes the innermost open bracket without destroying it.</td></tr>
 <tr><td><a href="#Pool.epoch"><code>Pool.epoch</code></a></td><td>Returns a counter that changes whenever any pool level is destroyed.</td></tr>
 <tr><td><a href="#Pool.intern_new"><code>Pool.intern_new</code></a></td><td>Returns the canonical value equal to <code>object</code>, installing it in <code>inner</code>.</td></tr>
-<tr><td><a href="#Pool.open"><code>Pool.open</code></a></td><td>Opens a child of the shared <code>String</code> and <code>List</code> canonical-value pool.</td></tr>
+<tr><td><a href="#Pool.open"><code>Pool.open</code></a></td><td>Opens a child of the shared pool for canonical <code>String</code>s and <code>List</code>s.</td></tr>
 <tr><td><a href="#Pool.open_named"><code>Pool.open_named</code></a></td><td>Opens and returns a named child of the pool active on this thread.</td></tr>
 <tr><td><a href="#Pool.stats"><code>Pool.stats</code></a></td><td>Returns this level’s canonical counts plus process-wide storage counters.</td></tr>
 </tbody>
@@ -273,10 +273,10 @@ active pool unchanged.</p>
 <h4 id="poolepoch"><a class="header" href="#poolepoch">Pool.epoch</a></h4>
 <p><code>unsigned long Pool.epoch(void)</code></p>
 <p>Returns a counter that changes whenever any pool level is destroyed.
-A cache that borrows canonical identities reads this before trusting an
-entry: a released level’s addresses can be reused, so identities admitted
-under an earlier value prove nothing. The counter only advances, so a
-reader needs no lock to tell that something was released.</p>
+Check the counter before using a cached canonical identity. After a pool
+level is released, its addresses can be reused, so an identity cached under
+an earlier count may be stale. The counter only increases. You can detect a
+release without taking a lock.</p>
 <p>Source: <code>lib/pool/threads.x</code></p>
 <p><a id="Pool.intern_new"></a></p>
 <h4 id="poolintern_new"><a class="header" href="#poolintern_new">Pool.intern_new</a></h4>
@@ -293,12 +293,14 @@ causes propagate and leave the object unregistered.</p>
 <p><a id="Pool.open"></a></p>
 <h4 id="poolopen"><a class="header" href="#poolopen">Pool.open</a></h4>
 <p><code>Pool Pool.open(void)</code></p>
-<p>Opens a child of the shared <code>String</code> and <code>List</code> canonical-value pool.
-New canonical misses enter the child, while equal ancestor values retain
-their existing owner. Promote anything that must outlive the bracket with
-<code>String.promote</code> or <code>List.promote</code>: unpromoted values are discarded and
-their identities no longer resolve. Brackets nest. The caller must match
-this with one <code>Pool.close</code> or detach it for transfer.</p>
+<p>Opens a child of the shared pool for canonical <code>String</code>s and <code>List</code>s.
+The child owns new canonical values. If an equal value already exists in an
+ancestor, that ancestor keeps ownership. Before closing the child, use
+<code>String.promote</code> or <code>List.promote</code> for values you still need. Closing the
+child discards unpromoted values it owns, and their identities no longer
+resolve.
+Brackets nest. Match each open with one <code>Pool.close</code> or detach the pool for
+transfer.</p>
 <p><strong>Raises:</strong> <code>&lt;alloc-fail&gt;</code> while opening the pool.</p>
 <p><strong>See:</strong> <a href="#Pool.close"><code>Pool.close</code></a>, <a href="#Pool.open_named"><code>Pool.open_named</code></a>,
 <a href="list.html#List.promote"><code>List.promote</code></a></p>
@@ -307,9 +309,9 @@ this with one <code>Pool.close</code> or detach it for transfer.</p>
 <h4 id="poolopen_named"><a class="header" href="#poolopen_named">Pool.open_named</a></h4>
 <p><code>Pool Pool.open_named(const char *name)</code></p>
 <p>Opens and returns a named child of the pool active on this thread.
-New canonical misses enter the child; an equal ancestor value keeps its
-existing owner and lifetime. The caller must match this with one
-<code>Pool.close</code> or detach it for transfer. The name appears in <code>Scope</code>
+The child owns new canonical values. An equal value already in an ancestor
+keeps its original owner and lifetime. Match each open with one
+<code>Pool.close</code> or detach the pool for transfer. The name appears in <code>Scope</code>
 diagnostics.</p>
 <p><strong>Raises:</strong> <code>&lt;alloc-fail&gt;</code> while opening the pool.</p>
 <p><strong>See:</strong> <a href="#Pool.open"><code>Pool.open</code></a>, <a href="#Pool.close"><code>Pool.close</code></a></p>
@@ -328,7 +330,7 @@ snapshot; nothing in the result stays live with the pool.</p>
 <tr><th>Function</th><th>Summary</th></tr>
 </thead>
 <tbody>
-<tr><td><a href="#x2c_pool_lookup_string"><code>x2c_pool_lookup_string</code></a></td><td>Finds an existing nonempty String from borrowed NUL-free bytes and their x2c_hash_bytes content hash, searching inner and its ancestors.</td></tr>
+<tr><td><a href="#x2c_pool_lookup_string"><code>x2c_pool_lookup_string</code></a></td><td>Finds an existing nonempty String from borrowed NUL-free bytes and their x2c_hash_text content hash, searching inner and its ancestors.</td></tr>
 <tr><td><a href="#Pool.release"><code>Pool.release</code></a></td><td>Destroys one pool and returns its parent, or returns NULL for NULL input.</td></tr>
 <tr><td><a href="#Pool.retain"><code>Pool.retain</code></a></td><td>Returns an unnamed child of <code>inner</code>, without making it thread-active.</td></tr>
 <tr><td><a href="#Pool.retain_named"><code>Pool.retain_named</code></a></td><td>Returns a new named child of <code>inner</code> without making it thread-active.</td></tr>
@@ -340,7 +342,7 @@ snapshot; nothing in the result stays live with the pool.</p>
 <h4 id="x2c_pool_lookup_string"><a class="header" href="#x2c_pool_lookup_string">x2c_pool_lookup_string</a></h4>
 <p><code>String x2c_pool_lookup_string(Pool inner, const char *bytes, int length, unsigned hash)</code></p>
 <p>Finds an existing nonempty String from borrowed NUL-free bytes and their
-x2c_hash_bytes content hash, searching inner and its ancestors.
+x2c_hash_text content hash, searching inner and its ancestors.
 Returns NULL on a miss and allocates nothing. Native comparisons cannot
 raise, so each acquired pool lock is released directly.</p>
 <p>Source: <code>lib/pool/interning.x</code></p>
@@ -625,8 +627,8 @@ active thread’s chain of child and ancestor levels.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

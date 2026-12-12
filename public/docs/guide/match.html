@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Pattern Matching - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/match.html">
         <meta property="og:type" content="website">
@@ -256,12 +256,12 @@ with <code>if</code>:</p>
 
 <p>Arm order is also cost order, so put cheap, common shapes first.</p>
 <h3 id="typed-captures-and-expression-guards"><a class="header" href="#typed-captures-and-expression-guards">Typed captures and expression guards</a></h3>
-<p>Write <code>?(typename name)</code> to capture a value as a native typed local. The
-pattern tests the value’s <code>Var</code> tag; a different tag fails the pattern without
-converting the value. The tag test precedes the native local declaration. The
-supported types are the same as for <code>value is typename</code>. The <code>?(</code> opener must
-be adjacent; <code>? (String text)</code> remains a wildcard followed by a sublist
-pattern.</p>
+<p>Write <code>?(typename name)</code> to capture a value in a local variable of the
+specified native type. The compiler tests the <code>Var</code> tag before declaring the
+local. If the tag differs, the pattern fails without a conversion. You can
+use any type that works in <code>value is typename</code>.</p>
+<p>Keep the <code>?</code> and <code>(</code> together. With a space, <code>? (String text)</code> matches a
+wildcard followed by a sublist pattern.</p>
 <p>Inside <code>?(</code>, <code>typename</code> uses ordinary source type syntax, so write
 <code>?(String text)</code> or <code>?(List payload)</code>. This is an exception to the pattern’s
 bare-spelling rule. The compiler represents a named type such as <code>String</code>
@@ -291,13 +291,13 @@ lowers to an ordinary <code>if</code>.</p>
 <p>Patterns are written in <code>List</code>-literal notation, which is described in
 <a href="collections.html">strings, lists, arrays, and maps</a>.</p>
 <h3 id="literals"><a class="header" href="#literals">Literals</a></h3>
-<p>A bare spelling in a pattern is an exact <code>Atom</code> that must appear in that
-position. Strings compare by value. A number matches only a number of the
-same type and value, so <code>%(3)</code> matches <code>3</code> but not <code>3L</code>, <code>3.0</code>, or <code>3u</code>, and
-<code>%(?x ?x)</code> does not match <code>%(3 3L)</code>. This differs from <code>==</code> on two numbers,
-which follows C and calls <code>3</code> and <code>3L</code> equal. <code>$name</code> or <code>$(expression)</code>
-unquotes a value to compare against by the same rule. A pattern can require
-a <code>match</code> with something computed at run time.</p>
+<p>A bare name matches the exact <code>Atom</code> at that position. Strings compare by
+value. For numbers, both the type and the value must match. For example,
+<code>%(3)</code> matches <code>3</code> but rejects <code>3L</code>, <code>3.0</code>, and <code>3u</code>. The same rule explains
+why <code>%(?x ?x)</code> fails to match <code>%(3 3L)</code> even though C’s numeric comparison
+gives <code>3 == 3L</code>.</p>
+<p>To compare against a value computed at run time, unquote it with <code>$name</code> or
+<code>$(expression)</code>. The same matching rules apply.</p>
 <h3 id="wildcards"><a class="header" href="#wildcards">Wildcards</a></h3>
 <p><code>?</code> matches exactly one element and discards it. <code>*</code> matches any number of
 elements and discards them.</p>
@@ -405,10 +405,10 @@ shadows any outer name for the length of that arm:</p>
 </span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span>
 </span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">printf</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"outside the match value is still </span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%d\n</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, value);</span></span></code></pre>
 
-<p>The same binder name can appear in two different arms, and a binder does not
-exist after the <code>match</code> statement ends. There is no
-“result of the <code>match</code>” to read afterwards; assign to a variable you declared
-outside if you need to carry something out.</p>
+<p>Different arms can use the same binder name. Each binder goes out of scope
+at the end of its arm. A <code>match</code> statement has no result value, so if you
+need a value afterward, assign it to a variable declared outside the
+statement.</p>
 <p>Method syntax follows those types:</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">match</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">%(</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">node</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> (</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">a</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF"> b</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">))</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  case</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> %(</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">node</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> ?child</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">)</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">:</span>
@@ -421,26 +421,31 @@ leading binder is, and a binder under <code>!or</code> or membership-style <code
 occur in every alternative. <code>!quote</code> is opaque
 literal data. The compiler diagnoses a maybe-bound name at the pattern.</p>
 <h2 id="lists-var-and-nil"><a class="header" href="#lists-var-and-nil">Lists, Var, and nil</a></h2>
-<p>The subject of a <code>match</code> is a <code>List</code>, so the shapes you can match are <code>List</code>
-shapes. <code>Array</code>s, <code>Map</code>s, and <code>String</code>s are not <code>match</code> subjects.</p>
-<p>A <code>Var</code> subject works because the compiler inserts the conversion to <code>List</code>
-for you. A <code>Var</code> whose tag is not <code>&lt;list&gt;</code> is not a <code>List</code>: it matches no
-<code>List</code> pattern, not even <code>%()</code> or <code>%(*rest)</code>, and reaches the <code>default</code> arm
-when there is one. A <code>Var</code> holding an empty <code>List</code> still matches <code>%()</code>. See
-<a href="values.html">values and Var</a> for the tag rules and
-<a href="symbols.html">symbols and atoms</a> for what a bare pattern spelling means.</p>
-<p>Nil is typed <code>List</code> data, not the absence of a <code>List</code>. A null <code>List</code> is a legal
-subject, <code>%(*rest)</code> matches it and binds an empty <code>List</code>, and an explicitly
-stored empty <code>List</code> inside a larger structure is a visible node that search can
-find. What is <em>not</em> a node is the implicit terminal cdr of a proper <code>List</code>.</p>
-<p>A <code>match</code> statement binds captured values to arm-local variables. Captured
-values keep their ordinary <a href="memory.html">lifetime rules</a>. The compiler tests a
-pattern written in the source in place: it emits direct checks and captures
-for literals, nested Lists, binders, and every pattern operator. Three kinds
-of pattern use the runtime matcher instead, with the same semantics: a <code>*</code> or
-<code>*name</code> before the end of its List, which needs a search; a binder that only
-some alternatives of an <code>!or</code> set and that the pattern uses again; and a
-pattern with parts known only when the program runs.</p>
+<p>Use <code>match</code> on a <code>List</code>. You cannot match an <code>Array</code>, <code>Map</code>, or <code>String</code>
+directly.</p>
+<p>For a <code>Var</code> subject the compiler inserts a conversion to <code>List</code>. If the tag
+is <code>&lt;list&gt;</code>, even an empty list can match a pattern such as <code>%()</code>. With any
+other tag, every list pattern fails, including <code>%()</code> and <code>%(*rest)</code>.
+Execution continues with the <code>default</code> arm if you supplied one. See <a href="values.html">values
+and Var</a> for the tag rules and <a href="symbols.html">symbols and atoms</a>
+for the meaning of bare names in patterns.</p>
+<p>A null <code>List</code> (<code>nil</code>) is a valid subject. The pattern <code>%(*rest)</code> matches it
+and binds <code>rest</code> to an empty <code>List</code>. A search can find an empty list stored
+explicitly inside a larger structure. It skips the implicit terminal cdr of
+a proper list.</p>
+<p>A <code>match</code> statement binds captured values to local variables in the arm. The
+values retain their ordinary <a href="memory.html">lifetimes</a>. For most source
+patterns the compiler emits direct tests and captures for literals, nested
+lists, binders, and all the pattern operators.</p>
+<p>The compiler uses the runtime matcher in three cases. The matching rules
+stay the same.</p>
+<ul>
+<li>A <code>*</code> or <code>*name</code> appears before the end of its list, so the matcher
+must search for a split.</li>
+<li>Only some alternatives of an <code>!or</code> set a binder that appears again
+later in the pattern.</li>
+<li>The program computes part of the pattern at run time.</li>
+</ul>
 <h2 id="break-and-continue-inside-an-arm"><a class="header" href="#break-and-continue-inside-an-arm">break and continue inside an arm</a></h2>
 <p><code>break</code> in an arm body exits the <code>match</code>, not any enclosing loop. <code>continue</code>
 skips to the next iteration of the enclosing loop:</p>
@@ -501,17 +506,16 @@ bindings, <code>%(())</code> for a binder-free success, or <code>nil</code> on a
 scalar replacement. <code>search</code> returns its results in reverse visitation order,
 so do not read the list as document order. <a href="../library/overview.html">The standard library
 overview</a> has the full API list.</p>
-<p>Each of these operations runs a pattern program rather than the pattern value.
-When the pattern argument is a literal written at the call, the compiler gives
-that call its own program, prepared once for the life of the process. A
-pattern computed at run time – built with <code>cons</code>, interpolated with <code>$</code>, or
-received as a parameter – goes through a plan cache instead: the first call
-prepares its program and later calls with the same pattern reuse it, so a loop
-over one computed pattern pays a single preparation. The cache is local to the
-enclosing <code>Context</code> and holds a bounded number of recent patterns, so a loop
-that alternates between more distinct patterns than the cache holds prepares
-evicted patterns again. Hoist the pattern out of the loop when that matters.
-The arms of a filtered <code>catch</code> get their own per-site program, like a literal.</p>
+<p>The runtime prepares a small program for each pattern. A literal pattern at
+a call site gets its own program, prepared once for the life of the process.
+Each arm of a filtered <code>catch</code> works the same way.</p>
+<p>For patterns you build with <code>cons</code>, interpolate with <code>$</code>, or receive as
+arguments, the runtime caches the prepared programs in the enclosing
+<code>Context</code>. A loop that uses one computed pattern prepares it on the first
+call and reuses the program on subsequent calls.</p>
+<p>The cache holds a limited number of recent patterns. If your loop cycles
+through more patterns than fit, the runtime must prepare evicted patterns
+again. When that cost matters, move the pattern out of the loop.</p>
 <h2 id="match-for-shape-traversal-for-search"><a class="header" href="#match-for-shape-traversal-for-search">Match for shape, traversal for search</a></h2>
 <p>Use <code>match</code> when the data’s structure determines what to do. Literal elements
 specify what must be present; <code>?name</code> and <code>*tail</code> name the parts you will use.
@@ -595,8 +599,8 @@ operations by API tier.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

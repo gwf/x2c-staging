@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Sockets - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-95962d32.js"></script>
+        <script src="../../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/net.html">
         <meta property="og:type" content="website">
@@ -236,12 +236,12 @@
 <tr><td><a href="#Listener.bind"><code>Listener.bind</code></a></td><td>Binds a TCP listener.</td></tr>
 <tr><td><a href="#Listener.close"><code>Listener.close</code></a></td><td>Releases the listener.</td></tr>
 <tr><td><a href="#Listener.port"><code>Listener.port</code></a></td><td>Returns the actual bound port, including when bind requested port zero.</td></tr>
-<tr><td><a href="#Listener.stop"><code>Listener.stop</code></a></td><td>Requests stopping from any thread.</td></tr>
+<tr><td><a href="#Listener.stop"><code>Listener.stop</code></a></td><td>Requests that the listener stop accepting connections.</td></tr>
 <tr><td><a href="#Socket.adopt"><code>Socket.adopt</code></a></td><td>Takes ownership of fd, including on failure, and creates separate File streams.</td></tr>
 <tr><td><a href="#Socket.close"><code>Socket.close</code></a></td><td>Closes both streams.</td></tr>
 <tr><td><a href="#Socket.connect"><code>Socket.connect</code></a></td><td>Connects to host, trying resolved addresses in order.</td></tr>
 <tr><td><a href="#Socket.peer"><code>Socket.peer</code></a></td><td>Returns numeric host:port text, with IPv6 in brackets.</td></tr>
-<tr><td><a href="#Socket.read_some"><code>Socket.read_some</code></a></td><td>Reads up to capacity bytes, parking a native Task when data is pending.</td></tr>
+<tr><td><a href="#Socket.read_some"><code>Socket.read_some</code></a></td><td>Reads up to <code>capacity</code> bytes, parking a native Task while it waits for data.</td></tr>
 <tr><td><a href="#Socket.set_timeout"><code>Socket.set_timeout</code></a></td><td>Sets receive and send timeouts in milliseconds.</td></tr>
 <tr><td><a href="#Socket.shutdown_write"><code>Socket.shutdown_write</code></a></td><td>Flushes output and sends EOF to the peer while retaining input.</td></tr>
 <tr><td><a href="#Socket.write_some"><code>Socket.write_some</code></a></td><td>Writes up to size bytes, parking a native Task on backpressure.</td></tr>
@@ -281,8 +281,9 @@ Repeated calls are harmless.</p>
 <p><a id="Listener.stop"></a></p>
 <h4 id="listenerstop"><a class="header" href="#listenerstop">Listener.stop</a></h4>
 <p><code>void Listener.stop(Listener listener)</code></p>
-<p>Requests stopping from any thread. A blocked accept returns within one
-poll interval. The listener descriptor remains owned until close.</p>
+<p>Requests that the listener stop accepting connections. You can call this
+from any thread. A blocked accept returns within one poll interval. The
+listener retains its descriptor until close.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for NULL.</p>
 <p>Source: <code>lib/net.x</code></p>
 <h3 id="socket"><a class="header" href="#socket"><code>Socket</code></a></h3>
@@ -297,8 +298,9 @@ enables TCP_NODELAY.</p>
 <p><a id="Socket.close"></a></p>
 <h4 id="socketclose"><a class="header" href="#socketclose">Socket.close</a></h4>
 <p><code>void Socket.close(Socket socket)</code></p>
-<p>Closes both streams. Repeated calls are harmless. Close, like File.close,
-discards the close result; flush explicitly to report write errors.</p>
+<p>Closes both streams. Repeated calls are harmless. Like File.close, this
+operation discards the close result. To report write errors, flush
+explicitly before closing.</p>
 <p>Source: <code>lib/net.x</code></p>
 <p><a id="Socket.connect"></a></p>
 <h4 id="socketconnect"><a class="header" href="#socketconnect">Socket.connect</a></h4>
@@ -319,10 +321,11 @@ connect ignores SIGPIPE process-wide.</p>
 <p><a id="Socket.read_some"></a></p>
 <h4 id="socketread_some"><a class="header" href="#socketread_some">Socket.read_some</a></h4>
 <p><code>size_t Socket.read_some(Socket socket, void *bytes, size_t capacity)</code></p>
-<p>Reads up to capacity bytes, parking a native Task when data is pending.
-A nonempty read returns zero at EOF. The buffering owner uses the byte
-operations throughout the connection, including any duplicate descriptor.
-Positive short reads are valid. Socket.set_timeout applies to this call.</p>
+<p>Reads up to <code>capacity</code> bytes, parking a native Task while it waits for
+data. For a nonzero capacity, a zero result means EOF. A positive result
+can be less than <code>capacity</code>. The buffering owner uses byte operations for
+the whole connection, including any duplicate descriptor.
+Socket.set_timeout applies to this call.</p>
 <p><strong>Raises:</strong> bad-arg for NULL and io-fail for a host error or timeout.</p>
 <p>Source: <code>lib/net.x</code></p>
 <p><a id="Socket.set_timeout"></a></p>
@@ -444,8 +447,8 @@ listener only after its accepting thread has finished.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Classes and System Macros - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/system-macros.html">
         <meta property="og:type" content="website">
@@ -309,16 +309,16 @@ stored in its fields requires your own cleanup code.</p>
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> point.x </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">==</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 3</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> &amp;&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> point.y </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">==</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 4</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> ?</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> :</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p><code>Point</code> is a value aggregate; the short braces abbreviate a struct definition.
-<code>HeapPoint</code> explicitly names a pointer representation; short braces accept
-the same trailing <code>*</code> as an explicit struct declaration. Prefer a value for
-local state without retained identity, and use <code>Point &amp;</code> for a method that
-updates the caller’s Point. A value may live in a local, a field, an array,
-or allocated storage. Its declaration does not select a storage location.
-<code>Values</code> follows the existing Array type chain and constructor; it does not
-acquire a second allocation layout. A forward declaration such as
-<code>class Point;</code> reserves the identity
-until its visible definition supplies the representation.</p>
+<p>The short braces in <code>Point</code> stand for a struct definition. The trailing <code>*</code>
+in <code>HeapPoint</code> declares a pointer, just as it would after an explicit struct
+definition.</p>
+<p>Choose a value for local state when you have no need to preserve object
+identity. Use <code>Point &amp;</code> for a method that updates the caller’s point. You
+can store the value in a local, a field, an array, or allocated memory. The
+class declaration leaves that choice to you.</p>
+<p><code>Values</code> inherits the existing <code>Array</code> type chain, constructor, and
+allocation layout. A forward declaration such as <code>class Point;</code> reserves the
+type’s identity until its visible definition supplies the representation.</p>
 <p>An enum cannot be a class’s value representation, because a <code>Var</code> has no fixed
 tag for a type whose integer width C leaves to the implementation. Give the
 enum a typedef and name that typedef, as <code>class Tone Shade;</code> does for
@@ -386,17 +386,17 @@ releases what the fields own:</p>
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> history.limit </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">==</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 8</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> ?</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF"> :</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p>A heap class’s <code>init</code> may return <code>int</code> instead of <code>void</code>. When it returns
-zero, <code>new</code> releases the storage with <code>Scope.free</code> and returns NULL; <code>drop</code> is
-not called, so an <code>init</code> that returns zero must first release whatever it
-acquired. A class that replaces <code>alloc</code> so the object lives outside its Scope
-allocation also replaces <code>free</code>.</p>
-<p>An explicit <code>new</code> replaces the default and may take different arguments. It
-also replaces the default constructor’s obligation to call <code>init</code>. An explicit
-<code>free</code> replaces the default, and with it the call to <code>drop</code>. Explicit
-methods can appear later in the owning source; only the selected default or
-explicit method is emitted. Two ordinary definitions still conflict, and an
-importing consumer cannot replace a provider’s defaults.</p>
+<p>For a heap class, <code>init</code> can return <code>int</code> or <code>void</code>. If <code>init</code> returns zero,
+<code>new</code> calls <code>Scope.free</code> on the storage and returns NULL. It skips <code>drop</code>,
+so release any resources you acquired before returning zero. If you replace
+<code>alloc</code> to store the object outside its scope allocation, also replace
+<code>free</code>.</p>
+<p>Your own <code>new</code> can take different arguments and need not call <code>init</code>. If you
+write your own <code>free</code>, you decide whether it calls <code>drop</code>.</p>
+<p>You can define these methods later in the same source file. The compiler
+emits either your method or the default. Two ordinary definitions still
+conflict. An importing unit cannot replace the defaults in the unit it
+imports.</p>
 <p>Derived classes forward an existing parent’s constructor with its arguments
 and retain parent cleanup. For example, Array’s constructor still chooses
 storage for Var elements. A variadic parent requires an explicit constructor
@@ -432,17 +432,20 @@ A repeated identity on that path prints its pointer form; a repeated reference
 outside the active path prints fully again. Custom printers that recurse
 outside these operations must manage their own recursion. Readable output
 containing addresses is not a serialization format.</p>
-<p>Class boxing uses the existing Var descriptor registry. Every record and heap
-class declares its descriptor at startup, and declaration freezes when worker
-startup freezes registration. A class takes a <code>Var</code> row only when a value of
-it is first boxed, which may happen on any thread. The first 30 custom tags
-boxed in a process get direct rows; these include classes and <code>protocol Var(T)</code> participants. Later heap classes box through a small process-lifetime
-cell, one per class and address, and later records carry their descriptor in
-front of the boxed copy, so a program can box any number of classes. Scalar
-and alias classes declare nothing. Class tags derive from the canonical source
-file and full name, keeping private classes in different files distinct. Tags
-use deterministic compact spellings, while diagnostics retain the full name.
-Tag collisions are errors.</p>
+<p>Every record and heap class declares a descriptor in the <code>Var</code> registry at
+startup. Starting workers closes registration. Scalar and alias classes
+declare no descriptors. The compiler derives a compact, deterministic tag
+from the canonical source file and full class name, so private classes in
+different files remain distinct. Diagnostics use the full name. A tag
+collision is an error.</p>
+<p>A class first needs a row when a thread boxes a value of that class. The
+first 30 custom tags boxed in the process get direct rows. Classes and other
+<code>protocol Var(T)</code> participants share those rows.</p>
+<p>The program can keep boxing new classes after all 30 rows are in use. For
+subsequent heap classes the runtime allocates a small cell for each
+combination of class and address. The cell lasts for the life of the
+process. For subsequent record classes the runtime stores the descriptor
+before the boxed copy.</p>
 <h2 id="retain-or-select-a-scope"><a class="header" href="#retain-or-select-a-scope">Retain or select a Scope</a></h2>
 <p>Region <code>auto</code> precedes a block, control statement, or function definition.
 <code>auto (destination)</code> selects a Scope destination for a following statement or
@@ -646,18 +649,19 @@ initializer <code>auto</code> below protects its own Array:</p>
 </span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">  return</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
 
-<p>Both Arrays are cleaned up at block exit. Reassignment neither releases the
-first Array early nor transfers its cleanup to the replacement. Returning or
-storing an alias does not cancel cleanup; the caller must choose an
-appropriate lifetime. A managed local cannot be managed again: initializing
-another managed local from that name is a compile-time error, because the
-value would be released twice. There is no move or recursive ownership system.
-Var itself has no owning cleanup contract, and Pool’s <code>free</code> operation requires
-a separate allocation argument.</p>
-<p>Only an initialized automatic local that is a compound-statement item accepts
-initializer <code>auto</code>. Static or threaded storage, fields, assignment, returns,
-call arguments, for-header declarations, and wrappers nested inside arithmetic
-or conditionals do not supply this enclosing-block lifetime.</p>
+<p>Both arrays are released at block exit. Reassigning the local leaves the
+first array alive and its cleanup in place. Returning or storing an alias
+also leaves cleanup in place, so choose a lifetime that covers every use.</p>
+<p>The compiler rejects an attempt to initialize a second managed local from
+the name of the first. Otherwise both cleanups would release the same value.
+There is no implicit move or recursive ownership. <code>Var</code> has no owning
+cleanup contract. The <code>free</code> method of <code>Pool</code> needs a separate allocation
+argument.</p>
+<p>Use initializer <code>auto</code> only in an initialized automatic local declaration
+directly inside a compound statement. It cannot appear in a declaration of
+static or thread-local storage, a field, or a <code>for</code> header. You also cannot
+use it in an assignment, return, call argument, or part of an arithmetic or
+conditional expression.</p>
 <p>The <code>$auto(value)</code> macro has the same acquired-value cleanup.
 Parentheses and forwarding macros can preserve its complete-initializer
 position; nested <code>$auto</code> calls are rejected. Initializer <code>auto</code> itself must
@@ -672,10 +676,10 @@ line:</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "system-macros.x"</span></span></code></pre>
 
 <h3 id="write-indented-text-without-indenting-the-text"><a class="header" href="#write-indented-text-without-indenting-the-text">Write indented text without indenting the text</a></h3>
-<p><code>$dedent</code> removes the indentation a block of text was written with. The prefix
-is the run of spaces and tabs opening the first content line, after one leading
-LF or CRLF newline is dropped, so indentation past that prefix survives and
-the block renormalizes as a unit:</p>
+<p>Use <code>$dedent</code> to indent a text block to match the surrounding code. It drops
+one leading LF or CRLF newline, if present, then takes the spaces and tabs
+at the start of the first content line as the prefix to remove. Any
+indentation beyond that prefix remains.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "system-macros.x"</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">  String</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> usage </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> $</span><span style="--shiki-light:#6F42C1;--shiki-dark:#FF715A">dedent</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">%"</span>
@@ -752,7 +756,7 @@ explicit.</p>
 
 <h2 id="where-to-go-next"><a class="header" href="#where-to-go-next">Where to go next</a></h2>
 <ul>
-<li><a href="macros.html">Compile-time Macros</a> writes new source forms.</li>
+<li><a href="macros.html">Compile-time Macros</a> shows how to define new source forms.</li>
 </ul>
 
                     </main>
@@ -790,8 +794,8 @@ explicit.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

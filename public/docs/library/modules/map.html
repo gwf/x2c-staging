@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Map - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-95962d32.js"></script>
+        <script src="../../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/map.html">
         <meta property="og:type" content="website">
@@ -322,9 +322,9 @@ A null map is treated as an empty one.</p>
 <p><a id="Map.getindex"></a></p>
 <h4 id="mapgetindex"><a class="header" href="#mapgetindex">Map.getindex</a></h4>
 <p><code>Var Map.getindex(Map map, Var key)</code></p>
-<p>Returns the value selected by bracket indexing.
-This is the bracket-facing form of <code>Map.get</code>, with the same failure
-behavior. Prefer bracket indexing in ordinary code.</p>
+<p>Returns the value selected by bracket indexing. Bracket reads have the
+same failure behavior as <code>Map.get</code>. Prefer bracket indexing in ordinary
+code.</p>
 <p>Source: <code>lib/map/map.x</code></p>
 <p><a id="Map.iter"></a></p>
 <h4 id="mapiter"><a class="header" href="#mapiter">Map.iter</a></h4>
@@ -360,10 +360,11 @@ while boxing a key.</p>
 <p><a id="Map.merge"></a></p>
 <h4 id="mapmerge"><a class="header" href="#mapmerge">Map.merge</a></h4>
 <p><code>Map Map.merge(Map map, Map other)</code></p>
-<p>Copies every entry of <code>other</code> into <code>map</code> and returns the destination.
-<code>other</code> wins conflicts. A null <code>other</code> is a no-op; a null destination is
-replaced by a fresh map. When a supplied destination fails partway,
-entries already copied remain; a newly created destination is discarded.</p>
+<p>Copies every entry of <code>other</code> into <code>map</code> and returns the destination. If
+both maps contain a key, the value from <code>other</code> replaces the existing
+value. A null <code>other</code> has no effect. A null destination is replaced with
+a fresh map. If copying fails, a supplied destination keeps the entries
+already copied. A newly created destination is discarded on failure.</p>
 <p><strong>Raises:</strong> an allocation, size, or invariant cause while inserting.</p>
 <p>Source: <code>lib/map/map.x</code></p>
 <p><a id="Map.merge_with"></a></p>
@@ -424,9 +425,8 @@ size failures leave the table unchanged.</p>
 <p><a id="Map.setindex"></a></p>
 <h4 id="mapsetindex"><a class="header" href="#mapsetindex">Map.setindex</a></h4>
 <p><code>Var Map.setindex(Map map, Var key, Var val)</code></p>
-<p>Stores <code>val</code> under <code>key</code> and returns <code>val</code>.
-This is the bracket-facing form of <code>Map.set</code>, with the same cursor
-invalidation and failure behavior.</p>
+<p>Stores <code>val</code> under <code>key</code> and returns <code>val</code>. Bracket assignments follow
+the same rules as <code>Map.set</code> for cursor invalidation and failure.</p>
 <p>Source: <code>lib/map/map.x</code></p>
 <p><a id="Map.str"></a></p>
 <h4 id="mapstr"><a class="header" href="#mapstr">Map.str</a></h4>
@@ -479,7 +479,7 @@ size, or invariant cause while inserting.</p>
 <tbody>
 <tr><td><a href="#Map.cleanup"><code>Map.cleanup</code></a></td><td>Destroys owned contents and frees the Map’s record and backing Blocks.</td></tr>
 <tr><td><a href="#Map.compare"><code>Map.compare</code></a></td><td>Compares typed Maps by size and then sorted native key/value contents.</td></tr>
-<tr><td><a href="#Map.get_hashed"><code>Map.get_hashed</code></a></td><td>Returns the value stored under <code>key</code>, or <code>void</code> when absent, probing with the caller’s precomputed <code>key_hash</code>.</td></tr>
+<tr><td><a href="#Map.get_hashed"><code>Map.get_hashed</code></a></td><td>Looks up <code>key</code> by its precomputed hash and returns the value or <code>void</code> if absent.</td></tr>
 <tr><td><a href="#Map.move_to"><code>Map.move_to</code></a></td><td>Moves the record, backing Blocks, and nullable owned contents together.</td></tr>
 <tr><td><a href="#Map.scope"><code>Map.scope</code></a></td><td>Acquires the Map’s scope for explicitly owned contents.</td></tr>
 <tr><td><a href="#Map.update_n"><code>Map.update_n</code></a></td><td>Adds exactly <code>pair_count</code> key/value pairs to <code>map</code> in argument order.</td></tr>
@@ -511,11 +511,11 @@ key/value comparison causes during the final comparison after sorting.</p>
 <p><a id="Map.get_hashed"></a></p>
 <h4 id="mapget_hashed"><a class="header" href="#mapget_hashed">Map.get_hashed</a></h4>
 <p><code>meta native Var Map.get_hashed(Map map, Var key, unsigned key_hash)</code></p>
-<p>Returns the value stored under <code>key</code>, or <code>void</code> when absent, probing with
-the caller’s precomputed <code>key_hash</code>.
-<code>key_hash</code> must be <code>Var.hash</code> of <code>key</code>; another value reports the key as
-absent. This serves a caller that probes several <code>Map</code>s with one key,
-and is <code>Map.get</code> in every other respect. A null <code>Map</code> reports absence.</p>
+<p>Looks up <code>key</code> by its precomputed hash and returns the value or <code>void</code> if
+absent. Use this operation to look up the same key in several <code>Map</code>s. Pass
+the result of <code>Var.hash</code> for <code>key</code> as <code>key_hash</code>. Any other hash reports
+the key as absent, as does a null <code>Map</code>. All other behavior matches
+<code>Map.get</code>.</p>
 <p><strong>Raises:</strong> a cause raised by custom key equality. Hashing happens in the
 caller, so a <code>void</code> key raises there instead.</p>
 <p>Source: <code>lib/map/map.x</code></p>
@@ -689,8 +689,8 @@ canonical values reachable through them.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

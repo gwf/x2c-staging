@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Error - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-95962d32.js"></script>
+        <script src="../../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/error.html">
         <meta property="og:type" content="website">
@@ -235,10 +235,10 @@
 <tr><td><a href="#Error.policy_get"><code>Error.policy_get</code></a></td><td>Returns the default disposition for <code>code</code>.</td></tr>
 <tr><td><a href="#Error.policy_set"><code>Error.policy_set</code></a></td><td>Sets the default disposition for <code>code</code>.</td></tr>
 <tr><td><a href="#Error.pop"><code>Error.pop</code></a></td><td>Closes the observing handler on top of the handler stack.</td></tr>
-<tr><td><a href="#Error.push"><code>Error.push</code></a></td><td>Pushes an observing handler and returns its removal handle.</td></tr>
+<tr><td><a href="#Error.push"><code>Error.push</code></a></td><td>Registers an observing handler and returns a handle for removing it.</td></tr>
 <tr><td><a href="#Error.raise"><code>Error.raise</code></a></td><td>Raises one cause with optional structured detail.</td></tr>
 <tr><td><a href="#Error.since"><code>Error.since</code></a></td><td>Returns the accumulated errors at and after <code>mark</code>, oldest first.</td></tr>
-<tr><td><a href="#Error.snapshot"><code>Error.snapshot</code></a></td><td>Copies one admissible error value into the caller’s ordinary owners.</td></tr>
+<tr><td><a href="#Error.snapshot"><code>Error.snapshot</code></a></td><td>Copies an error value so you can use it after a handler or catch arm ends.</td></tr>
 </tbody>
 </table>
 </div>
@@ -258,13 +258,12 @@ Unknown codes and an unavailable <code>Error</code> runtime default to <code>&lt
 <p><a id="Error.policy_set"></a></p>
 <h4 id="errorpolicy_set"><a class="header" href="#errorpolicy_set">Error.policy_set</a></h4>
 <p><code>void Error.policy_set(Symbol code, Symbol disposition)</code></p>
-<p>Sets the default disposition for <code>code</code>.
-Supported policy values are <code>&lt;abort&gt;</code>, <code>&lt;collect&gt;</code>, <code>&lt;log&gt;</code>, and
-<code>&lt;ignore&gt;</code>. Another value raises <code>&lt;bad-arg&gt;</code> and leaves the previous policy
-unchanged. Shared non-returning causes accept only <code>&lt;abort&gt;</code>; another
-disposition raises <code>&lt;bad-arg&gt;</code> and leaves their policy unchanged. The call
-is a no-op while <code>Error</code> is unavailable; failure to update <code>Error</code>-owned
-storage reaches the non-reentrant error floor.</p>
+<p>Sets the default disposition for <code>code</code>. For a shared non-returning cause,
+the only valid policy is <code>&lt;abort&gt;</code>. For other causes, use <code>&lt;abort&gt;</code>,
+<code>&lt;collect&gt;</code>, <code>&lt;log&gt;</code>, or <code>&lt;ignore&gt;</code>. An invalid policy raises <code>&lt;bad-arg&gt;</code>
+and leaves the previous policy unchanged. The call has no effect while
+<code>Error</code> is unavailable. Failure to update <code>Error</code>-owned storage reaches the
+non-reentrant error floor.</p>
 <p>Source: <code>lib/error/policy.x</code></p>
 <p><a id="Error.pop"></a></p>
 <h4 id="errorpop"><a class="header" href="#errorpop">Error.pop</a></h4>
@@ -278,16 +277,17 @@ non-reentrant error floor; a null handle does nothing.</p>
 <p><a id="Error.push"></a></p>
 <h4 id="errorpush"><a class="header" href="#errorpush">Error.push</a></h4>
 <p><code>ErrorHandler Error.push(ErrorHandlerFn fn, Var data)</code></p>
-<p>Pushes an observing handler and returns its removal handle.
-The handler sees a borrowed view of errors raised after this registration;
-the view is valid only during the callback. Use <code>Error.snapshot</code> for any
-value that must escape. Returning <code>&lt;handled&gt;</code> consumes that slice,
-<code>&lt;declined&gt;</code> leaves it for outer handlers, and <code>&lt;fatal&gt;</code> reaches the error
-floor. For a shared non-returning cause, <code>&lt;handled&gt;</code> also reaches the
-floor. A null callback or unavailable runtime returns NULL without
-registering. Raises <code>&lt;alloc-fail&gt;</code> if registration storage cannot be
-allocated. <code>data</code> is retained by value without copying its referent, so
-any referenced storage must outlive the registration.</p>
+<p>Registers an observing handler and returns a handle for removing it. The
+callback borrows a view of errors raised since registration. The view is
+valid only during the callback. Use <code>Error.snapshot</code> to keep a value
+longer. Returning <code>&lt;handled&gt;</code> consumes those errors. Returning <code>&lt;declined&gt;</code>
+leaves them for outer handlers. Returning <code>&lt;fatal&gt;</code> reaches the error
+floor, as does <code>&lt;handled&gt;</code> for a shared non-returning cause.
+If the callback is null or the runtime is unavailable, the call returns
+NULL without registering a handler. It raises <code>&lt;alloc-fail&gt;</code> if
+registration storage cannot be allocated. The registration retains <code>data</code>
+by value without copying its referent. Any referenced storage must outlive
+the registration.</p>
 <p>Source: <code>lib/error/handlers.x</code></p>
 <p><a id="Error.raise"></a></p>
 <h4 id="errorraise"><a class="header" href="#errorraise">Error.raise</a></h4>
@@ -319,13 +319,13 @@ non-reentrant error floor.</p>
 <p><a id="Error.snapshot"></a></p>
 <h4 id="errorsnapshot"><a class="header" href="#errorsnapshot">Error.snapshot</a></h4>
 <p><code>Var Error.snapshot(Var value)</code></p>
-<p>Copies one admissible error value into the caller’s ordinary owners.
-Handler slices and filtered-catch bindings are borrowed. Snapshot a value
-that must outlive its callback or selected arm; <code>String</code>s and <code>List</code>s enter
-the caller’s outermost canonical pools and wide scalar boxes enter its
-outermost <code>Scope</code>, so nested caller brackets may be released safely.
+<p>Copies an error value so you can use it after a handler or catch arm ends.
+Handler slices and filtered-catch bindings are borrowed. <code>Error.snapshot</code>
+stores <code>String</code>s and <code>List</code>s in the caller’s outermost canonical pools and
+wide scalar boxes in its outermost <code>Scope</code>. The copy remains valid after
+the caller closes nested brackets.
 Invalid or identity-bearing values and failures while copying reach the raw
-error floor; they never re-enter handler dispatch.</p>
+error floor without re-entering handler dispatch.</p>
 <p>Source: <code>lib/error/records.x</code></p>
 <h2 id="advanced-and-interop-api"><a class="header" href="#advanced-and-interop-api">Advanced and interop API</a></h2>
 <div class="table-wrapper">
@@ -342,7 +342,7 @@ error floor; they never re-enter handler dispatch.</p>
 <tr><td><a href="#Error.handler_head"><code>Error.handler_head</code></a></td><td>Returns the current thread’s borrowed top <code>Error</code>-handler pointer.</td></tr>
 <tr><td><a href="#Error.initialize_raw"><code>Error.initialize_raw</code></a></td><td>Initializes the current thread’s <code>Error</code> runtime without lifecycle insertion.</td></tr>
 <tr><td><a href="#Error.note_rendered"><code>Error.note_rendered</code></a></td><td>Marks the current nested error dispatch as already rendered by <code>Logger</code>.</td></tr>
-<tr><td><a href="#Error.policy_adopt"><code>Error.policy_adopt</code></a></td><td>Adopts a policy capture on the calling thread and releases it.</td></tr>
+<tr><td><a href="#Error.policy_adopt"><code>Error.policy_adopt</code></a></td><td>Applies a captured policy to the calling thread, then releases the capture.</td></tr>
 <tr><td><a href="#Error.policy_capture"><code>Error.policy_capture</code></a></td><td>Captures the calling thread’s <code>Error</code> policy for another thread to adopt.</td></tr>
 <tr><td><a href="#Error.policy_release"><code>Error.policy_release</code></a></td><td>Releases a policy capture that no thread adopted.</td></tr>
 <tr><td><a href="#Error.raise_at"><code>Error.raise_at</code></a></td><td>Raises one cause with structured detail and an optional source location.</td></tr>
@@ -410,22 +410,21 @@ Calling outside dispatch has no effect.</p>
 <p><a id="Error.policy_adopt"></a></p>
 <h4 id="errorpolicy_adopt"><a class="header" href="#errorpolicy_adopt">Error.policy_adopt</a></h4>
 <p><code>void Error.policy_adopt(void *capture)</code></p>
-<p>Adopts a policy capture on the calling thread and releases it.
-Each captured code takes its captured disposition; codes the capture does
-not name keep the disposition this thread already has. A NULL capture, or
-one adopted while <code>Error</code> is unavailable, is released without effect.
-Failure to update <code>Error</code>-owned storage reaches the non-reentrant error
-floor.</p>
+<p>Applies a captured policy to the calling thread, then releases the capture.
+Only codes in the capture change disposition. A NULL capture or one adopted
+while <code>Error</code> is unavailable is released without effect. Failure to update
+<code>Error</code>-owned storage reaches the non-reentrant error floor.</p>
 <p>Source: <code>lib/error/policy.x</code></p>
 <p><a id="Error.policy_capture"></a></p>
 <h4 id="errorpolicy_capture"><a class="header" href="#errorpolicy_capture">Error.policy_capture</a></h4>
 <p><code>void *Error.policy_capture(void)</code></p>
 <p>Captures the calling thread’s <code>Error</code> policy for another thread to adopt.
-Policy is per-thread state, so a worker starts with only the shared
-non-returning causes locked to <code>&lt;abort&gt;</code>; a capture carries the starting
-thread’s dispositions across. <code>Error.policy_adopt</code> consumes the capture and
-<code>Error.policy_release</code> discards one that no thread adopted. An unavailable
-<code>Error</code> runtime captures nothing and returns NULL.</p>
+Each thread has its own policy. A worker starts with only the shared
+non-returning causes locked to <code>&lt;abort&gt;</code>. To copy the starting thread’s
+dispositions to the worker, call <code>Error.policy_adopt</code> on the worker. That
+call consumes the capture. Use <code>Error.policy_release</code> to discard a capture
+that no thread adopted. If the <code>Error</code> runtime is unavailable,
+<code>Error.policy_capture</code> returns NULL without capturing a policy.</p>
 <p><strong>Raises:</strong> <code>&lt;alloc-fail&gt;</code> when the capture cannot be allocated.</p>
 <p>Source: <code>lib/error/policy.x</code></p>
 <p><a id="Error.policy_release"></a></p>
@@ -677,7 +676,7 @@ identity-bearing values, and failures while copying reach the raw floor.</p>
 <tbody>
 <tr><td><a href="#Error"><code>Error</code></a></td><td>struct</td><td>Names the structured-error runtime and its static operations.</td></tr>
 <tr><td><a href="#ErrorHandler"><code>ErrorHandler</code></a></td><td>struct</td><td>Identifies one <code>Error</code>-owned handler registration.</td></tr>
-<tr><td><a href="#ErrorHandlerFn"><code>ErrorHandlerFn</code></a></td><td>callback</td><td>Handles a borrowed oldest-first <code>List</code> of errors raised since registration.</td></tr>
+<tr><td><a href="#ErrorHandlerFn"><code>ErrorHandlerFn</code></a></td><td>callback</td><td>Receives a borrowed <code>List</code> of errors raised since registration, oldest first.</td></tr>
 </tbody>
 </table>
 </div>
@@ -699,12 +698,13 @@ handle remains valid until <code>x2c_error_catch_close</code>. Enclosing frame o
 <p><a id="ErrorHandlerFn"></a></p>
 <h3 id="errorhandlerfn"><a class="header" href="#errorhandlerfn">ErrorHandlerFn</a></h3>
 <p><code>typedef Symbol (*ErrorHandlerFn)(List errors, Var data)</code></p>
-<p>Handles a borrowed oldest-first <code>List</code> of errors raised since registration.
-<code>Error</code> invokes callbacks synchronously from innermost registration
-outward. Return <code>&lt;handled&gt;</code>, <code>&lt;declined&gt;</code>, or <code>&lt;fatal&gt;</code>; <code>&lt;unwind&gt;</code> is
-reserved for compiler-generated catches. Any other result behaves as
-<code>&lt;declined&gt;</code> and continues outward or to policy. The <code>List</code> and its
-contents expire on return.</p>
+<p>Receives a borrowed <code>List</code> of errors raised since registration, oldest
+first. <code>Error</code> calls handlers synchronously, starting with the innermost
+registration and working outward. Each handler borrows the <code>List</code> of errors
+and its contents only for the duration of the call. Return <code>&lt;handled&gt;</code>,
+<code>&lt;declined&gt;</code>, or <code>&lt;fatal&gt;</code>. Only compiler-generated catches may return
+<code>&lt;unwind&gt;</code>. Any other result counts as <code>&lt;declined&gt;</code>, so dispatch continues
+to the next outer handler or to policy.</p>
 <p>Source: <code>lib/error/error.x</code></p>
 <h2 id="internal-types"><a class="header" href="#internal-types">Internal types</a></h2>
 <p>These types connect runtime translation units and compiler-generated
@@ -774,8 +774,8 @@ reaches the error floor, which allocates nothing.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

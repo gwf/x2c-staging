@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Strings, Lists, Arrays, and Maps - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-95962d32.js"></script>
+        <script src="../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/guide/collections.html">
         <meta property="og:type" content="website">
@@ -254,12 +254,14 @@ expressions, except that a bare identifier key is an <code>Atom</code>:</p>
 
 <pre><code class="language-text">[ 80, 443, 8080 ] "localhost" 0
 </code></pre>
-<p>A symbol value is written <code>&lt;public&gt;</code>, and a computed key is parenthesized, as
-in <code>{(host): port}</code>. <code>[]</code> is always a fresh <code>Array</code>. <code>{}</code> is a fresh empty
-<code>Map</code> when its destination is a <code>Map</code> or a <code>Var</code>, and a fresh empty <code>Array</code>
-when its destination is an <code>Array</code>. For a struct or scalar destination, <code>{}</code>
-is the C zero initializer. A plain string literal is a <code>String</code> wherever one
-is expected, and <code>String</code> methods apply to it directly: <code>"x2c".len()</code> is <code>3</code>.</p>
+<p>Write <code>&lt;public&gt;</code> for a symbol value. Put a computed key in parentheses, as
+in <code>{(host): port}</code>.</p>
+<p><code>[]</code> always creates a fresh <code>Array</code>. The meaning of <code>{}</code> depends on where
+you use it. A <code>Map</code> or <code>Var</code> destination gets a fresh empty <code>Map</code>, and an
+<code>Array</code> destination gets a fresh empty <code>Array</code>. For a struct or scalar, <code>{}</code>
+is the C zero initializer.</p>
+<p>Wherever <span class="x2c-wordmark">x2c</span> expects a <code>String</code>, you can use a plain string literal. You can
+also call methods directly on a literal. For example, <code>"x2c".len()</code> is <code>3</code>.</p>
 <h3 id="evaluated-lists-and-maps"><a class="header" href="#evaluated-lists-and-maps">Evaluated Lists and Maps</a></h3>
 <p>Parentheses in C group and call, so a plain <code>(a, b)</code> is a comma expression,
 whatever its destination. <code>$(a, b, ...)</code> builds a <code>List</code> instead: each
@@ -280,14 +282,15 @@ every key as an expression, so a variable key supplies its value:</p>
 
 <pre><code class="language-text">("answer" 43 [ 42 ]) { &lt;key&gt;: 42 } { "answer": 42 }
 </code></pre>
-<p>Each element, key, and value is evaluated once, in source order. An element
-that is itself a <code>List</code> stays one element; there is no implicit flattening.
-Write <code>@name</code> or <code>@(expression)</code> to splice a <code>List</code>’s elements, as in a quoted
-<code>List</code>: with <code>xs</code> equal to <code>%(1 2)</code>, <code>$(0, @xs, xs)</code> is <code>(0 1 2 (1 2))</code>. Use
-parentheses to make a comma expression one element:
-<code>$((prepare(), value), other)</code>. <code>${}</code> is always an empty <code>Map</code>, while <code>{}</code>
-depends on its destination. Inside <code>${...}</code>, a nested bare <code>{...}</code> keeps the
-natural key rule; write another <code>${...}</code> to evaluate its keys too.</p>
+<p>The compiler evaluates each element, key, and value once, in source order. A
+nested <code>List</code> counts as one element. To insert its elements individually,
+splice it with <code>@name</code> or <code>@(expression)</code>, just as in a quoted <code>List</code>. If
+<code>xs</code> is <code>%(1 2)</code>, then <code>$(0, @xs, xs)</code> produces <code>(0 1 2 (1 2))</code>.</p>
+<p>To make a comma expression a single element, put parentheses around it as in
+<code>$((prepare(), value), other)</code>.</p>
+<p><code>${}</code> always creates an empty <code>Map</code>. The meaning of <code>{}</code> still depends on
+its destination. Within <code>${...}</code>, a nested <code>{...}</code> still quotes a bare
+identifier key. Write <code>${...}</code> again to evaluate the nested keys.</p>
 <p>The table compares the default forms and their explicit quoting or evaluation
 prefixes:</p>
 <div class="table-wrapper">
@@ -342,12 +345,12 @@ not mean every percent form holds unevaluated symbolic data.</p>
 <p>The four forms print differently. <code>repr</code> is the readable representation for
 each type, and the <code>List</code> form round-trips through the Lisp reader
 (<code>Lisp.read</code>).</p>
-<p>A number’s <code>repr</code> prints its own value and, where C has one, the suffix that
-gives the width it was boxed at: <code>5u</code> for an <code>unsigned</code>, <code>5l</code> for a <code>long</code>,
-<code>0.1f</code> for a <code>float</code>. Floating text is the shortest decimal that reads back as
-the same value. The reader itself has no suffixes, so it is the <code>int</code> and
-<code>double</code> forms that read back unchanged; a suffixed form is for you to read,
-not for the reader.</p>
+<p>For numbers, <code>repr</code> includes the C suffix for the boxed type when one
+exists. For example, it prints <code>5u</code> for an <code>unsigned</code>, <code>5l</code> for a <code>long</code>,
+and <code>0.1f</code> for a <code>float</code>. It uses the shortest decimal spelling that
+preserves a floating-point value.</p>
+<p>The Lisp reader accepts the printed <code>int</code> and <code>double</code> forms unchanged. It
+does not recognize the suffixes on other numeric types.</p>
 <h3 id="quoted-data-and-x2c-expressions"><a class="header" href="#quoted-data-and-x2c-expressions">Quoted data and <span class="x2c-wordmark">x2c</span> expressions</a></h3>
 <p>Inside <code>%(...)</code>, <code>%[...]</code>, and <code>%{...}</code>, a bare spelling is an <code>Atom</code>,
 an exact, case-sensitive name. Use <code>$name</code> to insert one identifier expression
@@ -477,15 +480,14 @@ The <code>Atom</code> is a compact <code>Symbol</code> when the encoding reprodu
 the private <code>&lt;lsym&gt;</code> representation otherwise. Do not write <code>&lt;ready&gt;</code> inside
 a <code>List</code>. <code>ready</code> produces the same compact value, and a long bare name keeps
 its full spelling.</p>
-<p>A C preprocessor macro name is a bare name too. The preprocessor does not
-expand names inside a literal, so after <code>#define ROWS 64</code> the List <code>%(ROWS 4)</code>
-is <code>(ROWS 4)</code>, and reading its first element as a number yields the <code>Symbol</code>’s
-numeric value rather than 64. Unquote a typed value, <code>%($((long) ROWS) 4)</code>, to
-insert the macro’s value; the bare <code>$ROWS</code> has no <span class="x2c-wordmark">x2c</span> type either, because the
-preprocessor’s text never reaches the type checker. The compiler warns when a
-bare name in a literal matches an object-like <code>#define</code> it has already passed
-in the same unit; macros from included C headers are not seen and get no
-warning.</p>
+<p>The C preprocessor skips names inside a literal. For example, after <code>#define ROWS 64</code>, the list <code>%(ROWS 4)</code> still contains <code>(ROWS 4)</code>. Reading its first
+element as a number gives you the numeric value of the <code>Symbol</code>.</p>
+<p>To insert 64, unquote a typed expression such as <code>%($((long) ROWS) 4)</code>. The
+cast supplies the type. Writing <code>$ROWS</code> alone leaves the type unknown
+because the <span class="x2c-wordmark">x2c</span> type checker never sees the preprocessor’s replacement text.</p>
+<p>The compiler warns if a bare name in a literal matches an earlier
+object-like <code>#define</code> in the same unit. It cannot issue that warning for
+macros in included C headers.</p>
 <p>Angle brackets quote text that <code>List</code> syntax would read as another kind of
 value. <code>1</code> is an integer, <code>&lt;1&gt;</code> is the <code>Symbol</code> <code>1</code>, and <code>&lt;"a b"&gt;</code> quotes a
 <code>Symbol</code> containing a space. The escaped bare <code>Atom</code> spellings <code>\x31</code> and
@@ -718,15 +720,16 @@ or <code>assoc</code> uses <code>==</code> instead, so it finds <code>3</code> w
 
 <pre><code class="language-text">keys: 2  [3] == [3L]: 1
 </code></pre>
-<p>A <code>List</code> key compares by content only as far as its elements do. <code>List.equal</code>
-and <code>List.hash</code> read the head’s exact bits and the tail’s identity, which is a
-constant-time test that works because cells are canonical. An element that
-lives inside the <code>Var</code> word compares by content: a small number, a <code>Symbol</code>, an
-<code>Atom</code>, a canonical <code>String</code>, or a nested <code>List</code>. An element that the <code>Var</code>
-word only points at compares by address: a wide number boxed in a <code>Scope</code>
-(<code>long</code>, <code>unsigned long</code>, <code>long long</code>, <code>unsigned long long</code>, or
-<code>long double</code>), an <code>Array</code>, or a <code>Map</code>. Two
-<code>List</code>s built from one <code>long</code> value hold two boxes, so they are different keys:</p>
+<p>For a <code>List</code> key, both <code>List.equal</code> and <code>List.hash</code> use the exact bits of
+the head and the identity of the tail. Because cells are canonical, this
+takes constant time.</p>
+<p>For small numbers, <code>Symbol</code>s, <code>Atom</code>s, canonical <code>String</code>s, and nested
+<code>List</code>s, the bits in the <code>Var</code> identify the content. For an <code>Array</code> or a
+<code>Map</code>, they identify the object’s address.</p>
+<p>The same distinction matters for wide numbers. A <code>Var</code> stores the address of
+a <code>Scope</code>-owned box for a <code>long</code>, <code>unsigned long</code>, <code>long long</code>, <code>unsigned long long</code>, or <code>long double</code>. If you build two lists by boxing the same
+<code>long</code> twice, the boxes have different addresses. The lists are different
+keys.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> first </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">box_long</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">5</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">l</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> second </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">box_long</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">5</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">l</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Map</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> counts </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> {};</span>
@@ -780,14 +783,15 @@ lifetime rules.</p>
 
 <pre><code class="language-text">(2 4 6 8) (3 4) 10
 </code></pre>
-<p>For <code>map</code>, <code>filter</code>, <code>foldl</code>, <code>map2</code>, <code>scan</code>, and the queries <code>find</code>, <code>any</code>,
-and <code>all</code>, a callback is required when an element needs an invocation. A
-null callback then raises <code>&lt;bad-arg&gt;</code> through <code>Func</code>. Empty inputs make no
-call, so an empty query still returns <code>void</code>, false, or true. A fold with a
-<code>void</code> seed also makes no call for a singleton: its only element becomes the
-result. This rule applies to these operations on <code>List</code>, <code>Array</code>, <code>String</code>,
-and <code>Iter</code> where provided. Lisp nil callbacks follow the same rule. One
-operation treats a null callback differently: <code>zip_with</code> yields pair <code>List</code>s.</p>
+<p>A null callback raises <code>&lt;bad-arg&gt;</code> through <code>Func</code> only when an operation
+needs to call it. This rule applies to <code>map</code>, <code>filter</code>, <code>foldl</code>, <code>map2</code>,
+<code>scan</code>, <code>find</code>, <code>any</code>, and <code>all</code> wherever <code>List</code>, <code>Array</code>, <code>String</code>, or
+<code>Iter</code> provides them. Lisp nil callbacks follow the same rule.</p>
+<p>Empty inputs require no call. On an empty input, <code>find</code> returns <code>void</code>,
+<code>any</code> returns false, and <code>all</code> returns true. A fold with a <code>void</code> seed and a
+single element returns that element without invoking the callback. The
+exception is <code>zip_with</code>, which yields two-element <code>List</code>s when the callback
+is null.</p>
 <p>Transformations and folds keep the callback’s <code>Var</code> result. The predicates
 <code>List.filter</code>, <code>List.find</code>, <code>List.any</code>, and <code>List.all</code> apply <code>Var</code>
 truthiness, so they accept more than an <code>int</code> result. Direct functions,
@@ -859,22 +863,24 @@ characters.</p>
 <pre><code class="language-text">[name = x2c] -&gt; ("name" " = " "x2c")
 upper=NAME = X2C find=5 startswith=1
 </code></pre>
-<p><code>strip</code>, <code>lstrip</code>, and <code>rstrip</code> use whitespace when called with no arguments.
-Supply a String of characters to remove for a different set; explicit <code>NULL</code>
-also selects whitespace. An empty String selects no characters and leaves the
-input unchanged, including when the argument is a typed <code>String</code> with value
-<code>NULL</code>. This differs from the literal <code>NULL</code> argument.
-<code>partition</code> returns a three-element
-<code>List</code> of before/separator/after. <code>split</code> and <code>split_lines</code> return <code>List</code>s of
-<code>String</code>s. <code>split_lines()</code> removes line endings; <code>split_lines(1)</code> keeps them.
-<code>split(sep, limit)</code> and <code>replace(old, replacement, limit)</code> optionally limit
-the number of changes; an omitted or negative limit means all occurrences.
-<code>startswith</code> and <code>endswith</code> accept any number of alternatives and return true
-when one matches, or false when none were supplied. A List of alternatives
-can be spliced, as in <code>name.endswith(@suffixes)</code>.
-Use <code>words()</code>, <code>lines()</code>, or <code>splits(sep)</code> when the fields should
-stream directly through <code>foreach</code> instead. <code>String.join</code> is the inverse of
-eager <code>split</code>, with the separator as the receiver:</p>
+<p>By default <code>strip</code>, <code>lstrip</code>, and <code>rstrip</code> remove whitespace. You can also
+pass the literal <code>NULL</code> to select whitespace, or supply a <code>String</code> of
+characters to remove. Take care with an empty <code>String</code>. Even when its value
+is <code>NULL</code>, an argument of type <code>String</code> selects no characters, so the input
+stays unchanged.</p>
+<p><code>partition</code> returns a three-element <code>List</code> containing the text before the
+separator, the separator itself, and the text after it. Both <code>split</code> and
+<code>split_lines</code> return lists of strings. Use <code>split_lines()</code> to remove line
+endings or <code>split_lines(1)</code> to keep them.</p>
+<p>The optional last argument in <code>split(sep, limit)</code> and <code>replace(old, replacement, limit)</code> limits the number of changes. Omit it or supply a
+negative value to process every occurrence.</p>
+<p><code>startswith</code> and <code>endswith</code> accept any number of alternatives. They return
+true if any alternative matches and false if you supplied none. You can
+splice a list of alternatives into the call, as in
+<code>name.endswith(@suffixes)</code>.</p>
+<p>Use <code>words()</code>, <code>lines()</code>, or <code>splits(sep)</code> to pass fields directly to
+<code>foreach</code>. To join the fields you collected with <code>split</code>, call <code>String.join</code>
+on the separator.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">List</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> parts </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "a:b:c"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">split</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">":"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
 </span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">printf</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%s</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> -&gt; </span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%s\n</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, parts.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">repr</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(), </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"-"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">join</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(parts));</span></span></code></pre>
 
@@ -971,15 +977,16 @@ returns a <code>size_t</code>.</p>
 <code>reverse</code>, <code>concat</code>, <code>copy</code>, and <code>join</code>. <code>index</code>, <code>contains</code>, and <code>count</code>
 compare with <code>==</code>, so two numbers compare as their native values do in C:
 <code>[1, 1.0, 1L].count(1)</code> is 3.</p>
-<p><code>index(value)</code> returns the first equal element’s zero-based position, or <code>-1</code>.
-<code>find(predicate)</code> returns the first accepted element as <code>Var</code>, or <code>void</code>.
-These names have the same meanings on Array and List; Iter also has <code>find</code>.
-Predicates use ordinary <code>Var</code> truth. A null predicate raises <code>&lt;bad-arg&gt;</code> when
-the first element needs it; an empty search returns <code>void</code> without a call.
-Matching zero, false, or NULL remains distinct from absence: test <code>is void</code>.
-Searching leaves Array and List storage unchanged and borrows matched values.
-Typed Arrays use native equality for <code>index</code> and box <code>find</code> results as their
-iterators do.</p>
+<p>Use <code>index(value)</code> to find the first equal element’s zero-based position. It
+returns <code>-1</code> if there is no match. Use <code>find(predicate)</code> to get the first
+matching element as a <code>Var</code>. Test the result with <code>is void</code> because zero,
+false, and NULL can all be matches.</p>
+<p>Both <code>Array</code> and <code>List</code> support these operations. Searching leaves the
+collection unchanged and borrows the matched value. Typed arrays use native
+equality for <code>index</code> and box the result of <code>find</code> as their iterators do.</p>
+<p><code>Iter</code> also provides <code>find</code>. Predicates use ordinary <code>Var</code> truth. A null
+predicate raises <code>&lt;bad-arg&gt;</code> on the first element. On an empty input, <code>find</code>
+returns <code>void</code> without calling the predicate.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Array</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> array </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> [</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">10</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">20</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">30</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">];</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">List</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> list </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> %(</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">10</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 20</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 30</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">)</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Func</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> over_ten </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> %!</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value) </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">=&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">&gt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 10</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
@@ -1091,11 +1098,10 @@ of the C type, and carries the same positional, slicing, searching, and
 <code>Block</code> operations that <code>Array</code> does. An Array literal builds one when that is
 the declared type, so <code>ArrayInt counts = [1, 2, 3];</code> packs the literal; an
 element that is not a number raises <code>&lt;no-convert&gt;</code>.</p>
-<p>The bracket is where they differ. <code>numbers[i]</code> is native indexing on a
-concrete element pointer: no null test, no bounds test, and no negative-index
-normalization. An index outside the elements is undefined, as it is for the
-equivalent C pointer. The generated code is the same indexed load or store
-that C would use.</p>
+<p>For a packed array, <code>numbers[i]</code> compiles to the same indexed load or store
+as a C pointer to the element type. The compiler inserts no null or bounds
+check and does not count negative indices from the end. An index outside the
+array has undefined behavior.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "typed-array.x"</span>
 </span><span class="line">
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
@@ -1219,10 +1225,10 @@ nobody is absent
 bracket read of a missing key: void
 removed alan=41 remaining=2
 </code></pre>
-<p><code>Map.try_next</code> performs the traversal. It takes a cursor you own, starting
-at zero, and reports status separately from the key and value it writes, so
-it can yield an entry whose key is raw <code>Null</code> without that looking like
-exhaustion.</p>
+<p>To traverse a <code>Map</code>, initialize a cursor to zero and pass it to
+<code>Map.try_next</code>. The function reports success separately from the key and
+value it writes. This lets you distinguish an entry with a raw <code>Null</code> key
+from the end of the traversal.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Map</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> ages </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> {</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"ada"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">36</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"grace"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">45</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">};</span>
 </span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">unsigned</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> cursor </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Var</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> key, value;</span>
@@ -1323,11 +1329,12 @@ reads.</p>
 s x
 out of range: void
 </code></pre>
-<p><code>Array</code>, <code>List</code>, and <code>String</code> accept negative indices, counting from the end.
-An out-of-range <code>Array</code> or <code>List</code> read returns <code>void</code>, and a missing <code>Map</code> key
-returns <code>void</code> through brackets. An out-of-range <code>String</code> read returns <code>-1</code>; a
-successful <code>String</code> read returns one byte as an <code>int</code> between 0 and 255, so
-<code>-1</code> means out of range on every platform and a high byte is never negative.</p>
+<p>For <code>Array</code>, <code>List</code>, and <code>String</code>, a negative index counts from the end. An
+out-of-range <code>Array</code> or <code>List</code> read returns <code>void</code>, as does a bracket lookup
+of a missing <code>Map</code> key.</p>
+<p>A successful <code>String</code> read returns one byte as an <code>int</code> between 0 and 255.
+This leaves <code>-1</code> for an out-of-range read on every platform, even where a
+plain <code>char</code> is signed.</p>
 <p>The packed numeric <code>Array</code>s are the exception on both counts. Their bracket is
 raw native indexing, with no bounds test and no negative-index rule. See
 <a href="#packed-typed-arrays">Packed typed Arrays</a>.</p>
@@ -1484,8 +1491,8 @@ literal, indexing, and slicing rules.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

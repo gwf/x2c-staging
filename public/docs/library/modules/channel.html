@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-0d52ce3a417920229022bd6448d655e0e8a03de1-48474396044-1"><meta name="x2c-site-source" content="0d52ce3a417920229022bd6448d655e0e8a03de1"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1"><meta name="x2c-site-source" content="b8d9bf15921303a2618b35ad7aab685bf0845075"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Channel - The x2c Book</title>
@@ -41,10 +41,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../../searchindex-e065ed11.js";
+            window.path_to_searchindex_js = "../../searchindex-18bb241b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-95962d32.js"></script>
+        <script src="../../toc-4989a023.js"></script>
         <!-- x2c publication metadata -->
         <link rel="canonical" href="https://x2c-lang.dev/docs/library/modules/channel.html">
         <meta property="og:type" content="website">
@@ -234,19 +234,19 @@
 <tr><td><a href="#Channel.cleanup"><code>Channel.cleanup</code></a></td><td>Ends the owned lifetime when a managed local leaves its block.</td></tr>
 <tr><td><a href="#Channel.close"><code>Channel.close</code></a></td><td>Ends sends and wakes waiters; accepted messages remain available to drain.</td></tr>
 <tr><td><a href="#Channel.free"><code>Channel.free</code></a></td><td>Closes the <code>Channel</code> and destroys its storage scope.</td></tr>
-<tr><td><a href="#Channel.iter"><code>Channel.iter</code></a></td><td>Initializes a borrowed iterator that blocks for each received message.</td></tr>
+<tr><td><a href="#Channel.iter"><code>Channel.iter</code></a></td><td>Initializes a borrowed iterator that waits for each message.</td></tr>
 <tr><td><a href="#Channel.new"><code>Channel.new</code></a></td><td>Creates a Channel constrained to an exact Var tag, with capacity zero for rendezvous, a nonnegative integer for bounded buffering, or <code>&lt;unbounded&gt;</code>.</td></tr>
 <tr><td><a href="#Channel.receive"><code>Channel.receive</code></a></td><td>Receives one accepted Var.</td></tr>
 <tr><td><a href="#Channel.recv_case"><code>Channel.recv_case</code></a></td><td>Constructs a receive alternative for Channel.select.</td></tr>
 <tr><td><a href="#Channel.scope"><code>Channel.scope</code></a></td><td>Returns the Channel’s own storage scope.</td></tr>
 <tr><td><a href="#Channel.select"><code>Channel.select</code></a></td><td>Commits one ready case and returns its index.</td></tr>
-<tr><td><a href="#Channel.send"><code>Channel.send</code></a></td><td>Sends non-void representation bits without changing referenced storage ownership.</td></tr>
+<tr><td><a href="#Channel.send"><code>Channel.send</code></a></td><td>Sends the bits of a non-void value without transferring ownership of any storage it references.</td></tr>
 <tr><td><a href="#Channel.send_case"><code>Channel.send_case</code></a></td><td>Constructs a borrowed send alternative for Channel.select.</td></tr>
 <tr><td><a href="#Channel.send_owned"><code>Channel.send_owned</code></a></td><td>Hands off an exclusively owned payload.</td></tr>
 <tr><td><a href="#Channel.send_owned_case"><code>Channel.send_owned_case</code></a></td><td>Constructs an ownership-transfer alternative for Channel.select.</td></tr>
-<tr><td><a href="#Channel.try_receive"><code>Channel.try_receive</code></a></td><td>Receives immediately.</td></tr>
+<tr><td><a href="#Channel.try_receive"><code>Channel.try_receive</code></a></td><td>Tries to receive a message without waiting.</td></tr>
 <tr><td><a href="#Channel.try_send"><code>Channel.try_send</code></a></td><td>Attempts a send immediately.</td></tr>
-<tr><td><a href="#Channel.try_send_owned"><code>Channel.try_send_owned</code></a></td><td>Attempts a transfer immediately.</td></tr>
+<tr><td><a href="#Channel.try_send_owned"><code>Channel.try_send_owned</code></a></td><td>Tries to send an owned payload without waiting.</td></tr>
 <tr><td><a href="#Channel.var"><code>Channel.var</code></a></td><td>Boxes the borrowed Channel handle without changing its lifetime.</td></tr>
 <tr><td><a href="#Var.channel"><code>Var.channel</code></a></td><td>Reads a Channel handle with its exact tag.</td></tr>
 </tbody>
@@ -277,9 +277,9 @@ finalizer to release native queue nodes and resources.</p>
 <p><a id="Channel.iter"></a></p>
 <h4 id="channeliter"><a class="header" href="#channeliter">Channel.iter</a></h4>
 <p><code>Iter Channel.iter(Channel c, Iter dest)</code></p>
-<p>Initializes a borrowed iterator that blocks for each received message.
-Normal close and draining end iteration; cooperative stop raises instead.
-The Channel must outlive traversal.</p>
+<p>Initializes a borrowed iterator that waits for each message. Iteration ends
+when the Channel closes and all accepted messages have been read. A
+cooperative stop raises an error. The Channel must outlive traversal.</p>
 <p>Source: <code>lib/channel.x</code></p>
 <p><a id="Channel.new"></a></p>
 <h4 id="channelnew"><a class="header" href="#channelnew">Channel.new</a></h4>
@@ -330,9 +330,10 @@ and a negative timeout waits indefinitely. Timeout returns -1.</p>
 <p><a id="Channel.send"></a></p>
 <h4 id="channelsend"><a class="header" href="#channelsend">Channel.send</a></h4>
 <p><code>void Channel.send(Channel c, Var value)</code></p>
-<p>Sends non-void representation bits without changing referenced storage
-ownership. Waits for queue capacity or a rendezvous match. Acceptance
-commits under synchronization; later stop cannot retract that send.</p>
+<p>Sends the bits of a non-void value without transferring ownership of any
+storage it references. The call waits for queue space or a rendezvous
+match. The Channel commits the send under synchronization when it accepts
+the value. A later stop cannot retract the send.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for NULL, <code>&lt;void-op&gt;</code> for void, <code>&lt;bad-types&gt;</code> for a tag
 mismatch, <code>&lt;bad-state&gt;</code> for closure or cooperative stop, or <code>&lt;alloc-fail&gt;</code>
 for native buffered queue storage. Failure dispatch holds no queue lock.</p>
@@ -369,8 +370,10 @@ objects are not implicitly adopted for built-in container moves.</p>
 <p><a id="Channel.try_receive"></a></p>
 <h4 id="channeltry_receive"><a class="header" href="#channeltry_receive">Channel.try_receive</a></h4>
 <p><code>Symbol Channel.try_receive(Channel c, Var &amp;out)</code></p>
-<p>Receives immediately. Returns data, empty or closed. An empty queue
-leaves out unchanged. A closed and drained queue sets out to void.</p>
+<p>Tries to receive a message without waiting. On <code>&lt;data&gt;</code>, <code>out</code> holds the
+received value. An empty open queue returns <code>&lt;empty&gt;</code> and leaves <code>out</code>
+unchanged. A closed and drained queue returns <code>&lt;closed&gt;</code> and sets <code>out</code> to
+<code>void</code>.</p>
 <p>Source: <code>lib/channel.x</code></p>
 <p><a id="Channel.try_send"></a></p>
 <h4 id="channeltry_send"><a class="header" href="#channeltry_send">Channel.try_send</a></h4>
@@ -380,7 +383,8 @@ leaves out unchanged. A closed and drained queue sets out to void.</p>
 <p><a id="Channel.try_send_owned"></a></p>
 <h4 id="channeltry_send_owned"><a class="header" href="#channeltry_send_owned">Channel.try_send_owned</a></h4>
 <p><code>int Channel.try_send_owned(Channel c, Var value)</code></p>
-<p>Attempts a transfer immediately. A zero result preserves ownership.</p>
+<p>Tries to send an owned payload without waiting. A zero result preserves the
+sender’s ownership.</p>
 <p>Source: <code>lib/channel.x</code></p>
 <p><a id="Channel.var"></a></p>
 <h4 id="channelvar"><a class="header" href="#channelvar">Channel.var</a></h4>
@@ -401,7 +405,7 @@ leaves out unchanged. A closed and drained queue sets out to void.</p>
 <tr><th>Type</th><th>Kind</th><th>Summary</th></tr>
 </thead>
 <tbody>
-<tr><td><a href="#Channel"><code>Channel</code></a></td><td>struct</td><td>A synchronized non-void Var stream with explicitly managed payload lifetimes.</td></tr>
+<tr><td><a href="#Channel"><code>Channel</code></a></td><td>struct</td><td>A synchronized stream of non-void Var values with explicit payload lifetimes.</td></tr>
 <tr><td><a href="#ChannelCase"><code>ChannelCase</code></a></td><td>struct</td><td>One send or receive alternative.</td></tr>
 </tbody>
 </table>
@@ -409,11 +413,12 @@ leaves out unchanged. A closed and drained queue sets out to void.</p>
 <p><a id="Channel"></a></p>
 <h3 id="channel-2"><a class="header" href="#channel-2">Channel</a></h3>
 <p><code>typedef struct Channel *Channel</code></p>
-<p>A synchronized non-void Var stream with explicitly managed payload
-lifetimes. Ordinary send copies bits without ownership changes;
-send_owned explicitly hands off a detached, exclusively owned storage
-subtree. Close ends sends and lets accepted values drain. Every user
-and waiter must finish before the Channel’s storage scope is destroyed.</p>
+<p>A synchronized stream of non-void Var values with explicit payload
+lifetimes. Ordinary sends copy the bits and leave ownership unchanged. A
+<code>send_owned</code> call transfers a detached storage subtree that the sender owns
+exclusively. Closing the Channel stops further sends. Receivers can still
+drain accepted messages. Wait for all users and waiters to finish before
+destroying the Channel’s storage scope.</p>
 <p>Source: <code>lib/channel.x</code></p>
 <p><a id="ChannelCase"></a></p>
 <h3 id="channelcase"><a class="header" href="#channelcase">ChannelCase</a></h3>
@@ -428,8 +433,8 @@ the stop request with message commitment. Allocation,
 <code>Error</code> dispatch, and payload destruction happen outside the lock.</p>
 <h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
 <ul>
-<li><a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/examples/power/channel-word-count.x"><code>power/channel-word-count</code></a></li>
-<li><a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/examples/power/channel-service.x"><code>power/channel-service</code></a></li>
+<li><a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/examples/power/channel-word-count.x"><code>power/channel-word-count</code></a></li>
+<li><a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/examples/power/channel-service.x"><code>power/channel-service</code></a></li>
 </ul>
 
                     </main>
@@ -467,8 +472,8 @@ the stop request with message commitment. Allocation,
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/0d52ce3a417920229022bd6448d655e0e8a03de1/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b8d9bf15921303a2618b35ad7aab685bf0845075/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>
