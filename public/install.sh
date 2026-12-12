@@ -213,7 +213,7 @@ esac
 version="${version#v}"
 asset="x2c-$version-$platform.tar.gz"
 valid_version "$version" || fail "invalid release version: $version"
-release_tag="${release_tag:-candidate-b8d9bf15921303a2618b35ad7aab685bf0845075-49032443076-1}"
+release_tag="${release_tag:-candidate-8fde32f492a17ee89828280557f87d2bc52431ce-49036991317-1}"
 if [ -n "$current" ]; then
   comparison="$(compare_versions "$version" "$current")"
   echo "x2c: installed $current at $prefix; selected $version"
