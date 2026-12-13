@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-8fde32f492a17ee89828280557f87d2bc52431ce-49036991317-1"><meta name="x2c-site-source" content="8fde32f492a17ee89828280557f87d2bc52431ce"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b14203789357fab942663db722835d50131a207e-49138125931-1"><meta name="x2c-site-source" content="b14203789357fab942663db722835d50131a207e"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>The Region Model - The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-5a1caeb5.js";
+            window.path_to_searchindex_js = "../searchindex-e35c96cb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-4989a023.js"></script>
@@ -282,7 +282,10 @@ The same principle applies when you promote a value to an ancestor pool with
 <p>For an <code>Array</code>, <code>Map</code>, <code>Block</code>, or <code>Buffer</code>, use <code>move_to</code> to move the whole
 container. <code>Scope.move</code> moves only the allocation you give it. The buffers
 stay behind, so the checker still associates the container with its original
-region.</p>
+region. This includes packed arrays such as <code>ArrayInt</code> and families you
+declare with <code>$array.of</code>. If <code>output</code> points to the caller’s <code>Scope</code>, move
+the packed array and its storage with <code>values.block().move_to(output)</code>.
+Keep any borrowed elements alive separately.</p>
 <p>To return mutable storage, you normally move it into a caller’s slot. The
 checker stops tracking the value there. If you move the value into a local
 <code>Scope</code> in the same function, the checker tracks it with that scope. After
@@ -296,9 +299,13 @@ type, as the converter does. A <code>String *</code> or <code>List *</code> poin
 gets no exemption.</p>
 <p>Every region a function opens ends before the function’s own storage. The
 address of a local can therefore be stored into another local, or into an
-object of a region the function opens, without a warning. A reference
-capture, <code>using &amp;name</code>, moves the local into a cell of the active region, so
-the closure holds that cell, which the active region owns.</p>
+object of a region the function opens, without a warning.</p>
+<p>A closure that captures a local with <code>using &amp;name</code> shares a cell in the
+<code>Scope</code> active where you declared the local. Moving the <code>Func</code> with
+<code>Scope.move</code> leaves that cell in its original scope. The checker reports a
+return that would let the closure outlive the cell. A scalar captured by
+value moves with the closure. A reference parameter already aliases the
+caller’s object. Keep that object alive for every call.</p>
 <p>A store into a place that an earlier <code>defer</code> in the same block writes
 back, as <code>with</code> does, is undone before the block ends and is not reported.
 A store made before that <code>defer</code>, or after a <code>defer</code> that runs on only one
@@ -350,7 +357,18 @@ function’s own storage, or a pooled value;</li>
 <li>a release inside a branch, which leaves the region open for the
 statements after that branch.</li>
 </ul>
-<p>The checker also visits statements in source order. A backward jump can
+<p>The checker can miss the backing storage of a typed Map or Set when you
+use <code>Scope.move</code> on its handle. Use <code>values.move_to(output)</code> to move the
+whole collection into the caller’s <code>Scope</code>. Keep any borrowed elements
+alive separately.</p>
+<p>If a closure captures several values, the checker can miss a borrowed
+value even when it tracks the shared cells. Keep all borrowed captures
+alive for every call to the closure.</p>
+<p>The checker can also miss a replacement of an <code>auto</code> local through a
+reference parameter. If you declare <code>auto T h = acquire();</code> and a helper
+replaces <code>h</code> through <code>T &amp;slot</code>, cleanup releases the replacement at block
+exit. A second local holding that same handle does not extend its lifetime.</p>
+<p>The checker visits statements in source order. A backward jump can
 carry a new cleanup owner to an earlier return without a diagnostic.
 When a <code>?:</code> initializer selects between two handles for cleanup, the checker
 can miss one of those owners.</p>
@@ -433,7 +451,7 @@ aggregate copy, or unmodeled scope ending is an obstacle, not a compiler
 warning or error. A project may provide explicit native effect contracts to
 the audit; they are assumptions of its result and do not change compilation.
 The optional command and its contract format are described in the
-<a href="https://github.com/gwf/x2c/blob/8fde32f492a17ee89828280557f87d2bc52431ce/commands/graph/README.md#conditional-lifetime-proof">source graph reference</a>.
+<a href="https://github.com/gwf/x2c/blob/b14203789357fab942663db722835d50131a207e/commands/graph/README.md#conditional-lifetime-proof">source graph reference</a>.
 The proof concerns scoped ownership and lifetime. It does not establish
 general C memory safety or correctness of emitted code.</p>
 <h2 id="how-the-check-works"><a class="header" href="#how-the-check-works">How the check works</a></h2>
@@ -540,8 +558,8 @@ ordinary code.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/8fde32f492a17ee89828280557f87d2bc52431ce/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/8fde32f492a17ee89828280557f87d2bc52431ce/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b14203789357fab942663db722835d50131a207e/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b14203789357fab942663db722835d50131a207e/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

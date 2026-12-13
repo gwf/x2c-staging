@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-8fde32f492a17ee89828280557f87d2bc52431ce-49036991317-1"><meta name="x2c-site-source" content="8fde32f492a17ee89828280557f87d2bc52431ce"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-b14203789357fab942663db722835d50131a207e-49138125931-1"><meta name="x2c-site-source" content="b14203789357fab942663db722835d50131a207e"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Release Notes - The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-5a1caeb5.js";
+            window.path_to_searchindex_js = "../searchindex-e35c96cb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-4989a023.js"></script>
@@ -222,34 +222,75 @@
 <p>Each section summarizes what changed for a user of the compiler, runtime,
 commands, and packages since the previous release.</p>
 <h2 id="0170-2026-12-12"><a class="header" href="#0170-2026-12-12">0.17.0 (2026-12-12)</a></h2>
+<h3 id="upgrading-from-0163"><a class="header" href="#upgrading-from-0163">Upgrading from 0.16.3</a></h3>
+<ol>
+<li>Stop builds and run <code>x2c list</code>. Record the packages and any local
+sources you will need to reinstall. Remove packages built with 0.16.3
+using <code>x2c remove NAME</code>, including source packages such as <code>autodiff</code>.
+The 0.16.3 updater can leave their compiled archives behind.</li>
+<li><a href="../guide/installation.html#install-a-release">Update the compiler</a>
+before installing packages by name. The release index supplies native
+bundles for the new compiler. Rebuild local packages and C consumers
+with the matching headers and runtime. The layout of
+<code>X2CChannelMonitor</code> changed.</li>
+<li>In each project, remove the old native <code>bundle</code> rows from <code>x2c.lock</code>.
+Keep the <code>source</code> rows to preserve their pins. Run <code>x2c build</code> to resolve
+the missing rows and compile source dependencies. Commit the updated
+lockfile. Reinstall other packages with <code>x2c install</code>. If you already
+upgraded, reinstall any source packages compiled with 0.16.3.</li>
+<li>Review <a href="../guide/regions.html">region diagnostics</a> in existing code.
+Rename file-scope identifiers consisting of two underscores followed
+by digits, such as <code>__1</code>. Names such as <code>_1</code> remain reserved.</li>
+<li>For values with a registered exporter, pass the value directly to
+<a href="../guide/channels.html#borrow-or-hand-off-storage"><code>send_owned</code></a>.
+The channel creates a transport scope. Preparing another one as in
+0.16.3 can leave that scope alive. Raw pointers and custom allocations
+without an exporter still need a dedicated scope.</li>
+</ol>
+<p><code>String.hash</code> and <code>Substring.hash</code> changed for text of 64 bytes or more.
+Recompute any saved hashes. A <code>Map</code> with these keys can list entries in a
+different order. On an Apple M4 Max, 128 calls to <code>Substring.hash</code> on 1 MiB
+slices took 38.7 million CPU cycles with the new algorithm and 287.7 million
+with the previous one. These five-run medians include process startup and
+result checks.</p>
+<h3 id="language-and-runtime"><a class="header" href="#language-and-runtime">Language and runtime</a></h3>
 <ul>
-<li>Installations now include <code>x2c repl</code>, <code>x2c bind</code>, <code>x2c lint</code>, and
-<code>x2c graph</code>. Use them to inspect a running session, generate C bindings,
-check source style, and query compiler analysis.</li>
-<li>Rename identifiers consisting of two underscores followed by digits,
-such as <code>__1</code>. The compiler now reserves these names for private
-file-scope declarations. Names such as <code>_1</code> remain reserved.</li>
 <li>Libraries can declare region effects across translation units.
-<code>--strict-regions</code> makes lifetime findings errors. For short-lived
-allocations, <code>Scope.open_arena()</code> opens a slab-backed region.</li>
-<li>Typed collection generators build arrays, maps, and sets. <code>$derive</code>
-supplies record operations, and <code>$ffi.handle</code> wraps a native resource
-with cleanup. Rewrite rules can match statement and operator forms.</li>
+<code>--strict-regions</code> makes lifetime findings errors.
+<code>Scope.open_arena()</code> opens a slab-backed region.</li>
+<li><a href="../guide/collections.html">Typed collection generators</a> build arrays,
+maps and sets. <a href="../guide/deriving-records.html"><code>$derive</code></a> adds
+<code>&lt;hash&gt;</code>, <code>&lt;compare&gt;</code>, <code>&lt;var&gt;</code>, <code>&lt;export&gt;</code> and <code>defaults:</code>. It now
+rejects unknown operation names. <code>$ffi.handle</code> wraps a native resource
+with cleanup. Rewrite rules can match statements and operators.</li>
+<li><a href="../guide/channels.html">Channels</a> add <code>try_send</code>, <code>try_receive</code> and
+<code>Channel.select</code>. <a href="../guide/contexts-and-threads.html">Tasks</a> can call
+<code>Task.sleep</code> and <code>Task.yield</code>. The <a href="../guide/networking.html">HTTP server</a>
+accepts <code>mode: &lt;tasks&gt;</code> to run workers on one OS thread.</li>
+<li>Ordinary datum input rejects <code>x2c.token</code> addresses. Only private
+compiler frames can carry them. Translation and linking use exclusive
+temporary outputs. Recursive directory removal does not follow links.</li>
+</ul>
+<h3 id="commands-and-packages"><a class="header" href="#commands-and-packages">Commands and packages</a></h3>
+<ul>
+<li>Installations now include <code>x2c repl</code>, <code>x2c bind</code>, <code>x2c lint</code> and
+<code>x2c graph</code>. The language server applies incremental edits.
+New projects include a runnable test.</li>
 <li>A host built with <code>--export-runtime</code> can load functions built with
-<code>--kind module</code>. Package consumers now link transitive archive imports.</li>
-<li>The language server applies incremental edits. New projects include a
-runnable test. The x2cui Lisp view renders component trees and routes
-messages through enclosing blocks.</li>
-<li>The hash algorithm changes for text of 64 bytes or more. A <code>Map</code> with
-such keys can list entries in a different order. On an Apple M4 Max,
-128 calls to <code>Substring.hash</code> on 1 MiB slices took 38.7 million CPU
-cycles with the new algorithm and 287.7 million with the previous one.
-These five-run medians include process startup and result checks.</li>
-<li>Experimental checkout-only <code>gpu</code> renders native and browser WebGPU scenes;
-<code>gpu/cui</code> presents x2cui on the same drawable. x2cui also adds <code>AppMenu</code>,
-clipboard actions, and frameless Cocoa windows.</li>
-<li><code>file_store</code> adds application settings through <code>FileStore.preferences</code>.
-<code>x2c-app-package</code> packages native and browser applications from a manifest.</li>
+<code>--kind module</code>. Consumers link transitive archive imports.
+<a href="../guide/packages.html#install-packages">Package installation</a> can build
+source packages with a <code>dependency.json</code> manifest.</li>
+<li>Install the new <code>app_update</code> package with <code>x2c install app_update</code>.
+<code>x2c-app-package</code> packages native and browser applications from a
+manifest. The <a href="../guide/python.html">Python bridge</a> lets Python programs
+import <span class="x2c-wordmark">x2c</span> source files as modules.</li>
+<li>Two new experimental packages require a checkout. <code>file_store</code> provides
+named files and application settings through <code>FileStore.preferences</code>.
+<code>gpu</code> renders native and browser WebGPU scenes. <code>gpu/cui</code> presents
+x2cui on the same drawable.</li>
+<li>The x2cui Lisp view renders component trees and routes messages through
+enclosing blocks. x2cui also adds <code>AppMenu</code>, clipboard actions and
+frameless Cocoa windows.</li>
 </ul>
 <h2 id="0163-2026-11-23"><a class="header" href="#0163-2026-11-23">0.16.3 (2026-11-23)</a></h2>
 <ul>
@@ -524,7 +565,7 @@ native pointer, and <code>Var</code> parameters all accept it.</p>
 unwind when every worker was joined.</p>
 </li>
 </ul>
-<h3 id="commands-and-packages"><a class="header" href="#commands-and-packages">Commands and packages</a></h3>
+<h3 id="commands-and-packages-1"><a class="header" href="#commands-and-packages-1">Commands and packages</a></h3>
 <ul>
 <li>The experimental <code>x2c bind</code> writes the mechanical part of a new package
 from a C header: handle types, forwarded methods, and <code>Cleanup</code> for paired
@@ -669,7 +710,7 @@ of an enum of <code>FILE_READ_DATA</code>, <code>FILE_READ_EOF</code>, and <code
 This changes the native type of the raw <code>File</code> readers’ results.</li>
 <li>Compile-time Lisp gains tail calls and a bounded call depth.</li>
 </ul>
-<h3 id="commands-and-packages-1"><a class="header" href="#commands-and-packages-1">Commands and packages</a></h3>
+<h3 id="commands-and-packages-2"><a class="header" href="#commands-and-packages-2">Commands and packages</a></h3>
 <ul>
 <li><code>x2c new</code> creates a starter project that builds and runs.</li>
 <li><code>x2c repl</code> is a shipped command with line editing, grammar-aware and
@@ -753,8 +794,8 @@ flags are repaired for package builds.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/8fde32f492a17ee89828280557f87d2bc52431ce/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/8fde32f492a17ee89828280557f87d2bc52431ce/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b14203789357fab942663db722835d50131a207e/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/b14203789357fab942663db722835d50131a207e/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>
