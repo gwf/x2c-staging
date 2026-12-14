@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-793d225fb82ebe918157094ab2aa6867793da723-49159538648-2"><meta name="x2c-site-source" content="793d225fb82ebe918157094ab2aa6867793da723"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-79f39ac01c896dcf90c8905356d063b4dc8f5ac8-49180355544-1"><meta name="x2c-site-source" content="79f39ac01c896dcf90c8905356d063b4dc8f5ac8"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Strings, Lists, Arrays, and Maps - The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-bd112dbc.js";
+            window.path_to_searchindex_js = "../searchindex-700a9a59.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-4989a023.js"></script>
@@ -1093,7 +1093,9 @@ pointer alignment. For each type <code>T</code>, check that
 membership changed. <code>a.unite(b)</code> adds the members of <code>b</code> to <code>a</code>.
 <code>a.intersect(b)</code> and <code>a.difference(b)</code> return new sets.
 <code>a.is_subset(b)</code> checks whether every key in <code>a</code> also appears in <code>b</code>.
-Native record keys supply <code>hash</code> and <code>equal</code> methods.</p>
+Native record keys supply <code>hash</code> and <code>equal</code> methods. If you
+<a href="deriving-records.html#record-keys">derive these methods</a>, request both in
+one <code>$derive</code> call.</p>
 <p>For generated maps and sets, the default comparison matches <code>float</code> and
 <code>double</code> keys if they compare equal numerically or have the same <code>Var</code>
 representation. Positive and negative zero name the same key. A <code>Var</code>
@@ -1172,7 +1174,7 @@ both work. The dynamic bracket reaches the same raw member.</p>
 <p>Packed <code>Array</code>s cross a <code>Context</code> or <code>Thread</code> boundary like other values;
 <a href="contexts-and-threads.html#use-a-context-for-bounded-work">Contexts and Threads</a>
 gives the export rules.</p>
-<p>Compound update is native as well. <code>values[i] += 1</code>, <code>values[i] &lt;&lt;= 2</code>, and
+<p>With native operands, <code>values[i] += 1</code>, <code>values[i] &lt;&lt;= 2</code>, and
 <code>values[i]++</code> compute as C does for the element type and compile to the one
 instruction the operator names. The element promotes, overflow wraps, a
 narrow element truncates a result too wide for it, and a signed right shift
@@ -1181,7 +1183,11 @@ into something you can catch: integer <code>/= 0</code> and <code>%= 0</code> ra
 a shift count outside the promoted width (<code>int</code>, or <code>long</code> for <code>ArrayLong</code>)
 raises <code>&lt;bad-shift&gt;</code>, and <code>%</code> or a bitwise operator on a float element
 raises <code>&lt;bad-types&gt;</code>. Each raises before storing, so a failed update leaves
-the element as it was. These are the rules a <code>Var</code> update follows.</p>
+the element as it was.</p>
+<p>With a <code>Var</code> right operand, a numeric element follows the same rules as a
+scalar of its type. For example, if <code>factor</code> is a <code>Var</code> holding <code>1.5</code>,
+<code>values[i] *= factor</code> changes an <code>int</code> element from <code>12</code> to <code>18</code>. The
+conversion to <code>int</code> applies to the product.</p>
 <p>An <code>ArrayChar</code> <em>store</em> loop has an extra cost: it cannot keep the element base
 in a register, because a byte store may alias any object, including that base.
 Wider element types and reads are unaffected. For a loop that is nothing but
@@ -1320,11 +1326,13 @@ label=x2c
 </code></pre>
 <p>These types adopt <code>protocol Var</code>, so their <code>getindex</code>, <code>setindex</code>,
 <code>updateindex</code>, and <code>postfixindex</code> members also provide bracket reads, writes,
-compound updates, and numeric postfix updates. The numeric families update
-with native arithmetic, and so does <code>MapStringInt</code>’s <code>int</code> value. For
-<code>MapStringString</code>, <code>&lt;+&gt;</code> concatenates, and both postfix operators raise
+compound updates, and numeric postfix updates. Numeric values use native
+arithmetic with native operands. A <code>Var</code> right operand follows the same
+rules as for a packed <code>Array</code>. For <code>MapStringString</code>, <code>&lt;+&gt;</code> concatenates,
+and both postfix operators raise
 <code>&lt;bad-op&gt;</code>. In all four families <code>&lt;+&gt;</code> initializes an absent key from the
-right-hand side, and every other update requires an existing one.</p>
+right-hand side, and every other update requires an existing one. If a
+numeric <code>+=</code> cannot convert the initial value, the key stays absent.</p>
 <p>Packed <code>Map</code>s cross a <code>Context</code> or <code>Thread</code> boundary under the same
 <a href="contexts-and-threads.html#use-a-context-for-bounded-work">export rules</a>.</p>
 <p>The element type has no <code>void</code>, so absence is reported another way. <code>get</code>,
@@ -1512,8 +1520,8 @@ literal, indexing, and slicing rules.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/793d225fb82ebe918157094ab2aa6867793da723/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/793d225fb82ebe918157094ab2aa6867793da723/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/79f39ac01c896dcf90c8905356d063b4dc8f5ac8/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/79f39ac01c896dcf90c8905356d063b4dc8f5ac8/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

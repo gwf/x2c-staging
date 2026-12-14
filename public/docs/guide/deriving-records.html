@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-793d225fb82ebe918157094ab2aa6867793da723-49159538648-2"><meta name="x2c-site-source" content="793d225fb82ebe918157094ab2aa6867793da723"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-79f39ac01c896dcf90c8905356d063b4dc8f5ac8-49180355544-1"><meta name="x2c-site-source" content="79f39ac01c896dcf90c8905356d063b4dc8f5ac8"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Deriving Record Mappings - The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-bd112dbc.js";
+            window.path_to_searchindex_js = "../searchindex-700a9a59.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-4989a023.js"></script>
@@ -257,7 +257,8 @@ equal 0 Person{ age: 42, name: "Ada", score: 1.5, home: Point{ x: 3, y: 9 }, tag
 
 <p>Each requested kind is a Symbol literal. <code>&lt;json&gt;</code>, <code>&lt;args&gt;</code>, and <code>&lt;row&gt;</code>
 also generate <code>&lt;map&gt;</code>, so the caller does not need to repeat it.
-Request each kind once per type.</p>
+Request each kind once per type. For <a href="#record-keys">record keys</a>, request
+<code>&lt;hash&gt;</code> and <code>&lt;equal&gt;</code> in the same call.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -393,20 +394,46 @@ alternative representations.</p>
 <code>null</code>. Argument parsing also applies a default to an omitted option.
 An explicit empty string keeps its value. An unknown field in <code>defaults:</code>
 produces a compile-time diagnostic.</p>
-<p><code>&lt;compare&gt;</code> compares fields in declaration order. <code>&lt;var&gt;</code> boxes a record
-copy and supplies <code>&lt;equal&gt;</code> and <code>&lt;hash&gt;</code> automatically. Records with
-derived hashing compare Array and Map fields by handle identity. A record
-stays usable as a Map key when those containers change. A Var field uses
-its tag when comparing numeric keys, so <code>7</code> and <code>7.0</code> are distinct.
-For a record with derived hashing, <code>float</code> and <code>double</code> fields use the
+<p>With <code>&lt;export&gt;</code>, <code>Context.export</code> exports the fields and allocates the
+resulting box in the destination scope.</p>
+<h2 id="record-keys"><a class="header" href="#record-keys">Record keys</a></h2>
+<p>For a Map or Set key, generate <code>&lt;hash&gt;</code> and <code>&lt;equal&gt;</code> in one <code>$derive</code> call.
+The <code>&lt;var&gt;</code> option boxes a record copy and supplies both methods.
+To compare fields in declaration order, add <code>&lt;compare&gt;</code> to the same call.
+For example, use <code>$derive(Key, &lt;var&gt;, &lt;compare&gt;);</code> for a boxed key.</p>
+<p>Separate calls can compile. Only the call that requests <code>&lt;hash&gt;</code> or <code>&lt;var&gt;</code>
+uses the key rules. A separate <code>&lt;equal&gt;</code> compares arrays and maps by
+content. Equal records can then have different hashes, and a lookup can
+miss a matching key. A separate <code>&lt;compare&gt;</code> can return zero for distinct
+keys with Array, Map, or Var fields.</p>
+<p>When several files use a key, derive its methods once in the file that
+defines the record. Include that file in the other units.</p>
+<pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "derive.x"</span>
+</span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">typedef</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> struct</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Key { </span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Array</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> tags; } Key;</span>
+</span><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">$</span><span style="--shiki-light:#6F42C1;--shiki-dark:#FF715A">derive</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(Key, </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">hash</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">equal</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">compare</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
+</span><span class="line"><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">$</span><span style="--shiki-light:#6F42C1;--shiki-dark:#FF715A">set.of</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(Keys, Key);</span>
+</span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">void</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">Key a </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> { [</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">] }, b </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> { [</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">2</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">] };</span>
+</span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">auto</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Keys keys </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Keys.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">();</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">keys.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">insert</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(a);</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">a.tags.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">push</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">2</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">);</span>
+</span><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">printf</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8">%d</span><span style="--shiki-light:#005CC5;--shiki-dark:#9EDFB8"> %d\n</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, a </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">in</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> keys, b </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">in</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> keys);</span>
+</span><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">return</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
+</span><span class="line boring"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
+
+<pre><code class="language-text">1 0
+</code></pre>
+<p>Both arrays now contain <code>1</code> and <code>2</code>. Only <code>a</code> has the original handle.
+Key comparisons use handle identity for Array and Map fields, so changing
+their contents preserves the key. A Var field also uses identity for these
+containers and for custom handles that hash by identity. For a numeric Var
+field, the tag distinguishes <code>7</code> from <code>7.0</code>.</p>
+<p>For <code>float</code> and <code>double</code> fields, key equality uses the
 <a href="collections.html#generate-a-native-map-or-set">same comparison as generated keys</a>.
 Two <code>float</code> NaNs with different payloads can distinguish records. All
 <code>double</code> NaNs match because they have the same <code>Var</code> representation.
-Deriving <code>&lt;equal&gt;</code> alone keeps ordinary floating-point comparison.</p>
-<p>Built-in mutable containers and custom handles that hash by identity also
-compare by identity in a Var field. With <code>&lt;export&gt;</code>,
-<code>Context.export</code> exports the fields and allocates the resulting box in the
-destination scope.</p>
+A separate <code>&lt;equal&gt;</code> keeps ordinary floating-point comparison. A key with a
+NaN field can then fail to match itself immediately after insertion.</p>
 <h2 id="where-to-go-next"><a class="header" href="#where-to-go-next">Where to go next</a></h2>
 <ul>
 <li><a href="testing.html">Testing Your Project</a> shows how to write and run tests.</li>
@@ -447,8 +474,8 @@ destination scope.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/793d225fb82ebe918157094ab2aa6867793da723/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/793d225fb82ebe918157094ab2aa6867793da723/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/79f39ac01c896dcf90c8905356d063b4dc8f5ac8/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/79f39ac01c896dcf90c8905356d063b4dc8f5ac8/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>
