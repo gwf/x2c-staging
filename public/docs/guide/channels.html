@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-79f39ac01c896dcf90c8905356d063b4dc8f5ac8-49180355544-1"><meta name="x2c-site-source" content="79f39ac01c896dcf90c8905356d063b4dc8f5ac8"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-ea02698687dc46f65df6fbcba91534b53b1ea731-49220280269-2"><meta name="x2c-site-source" content="ea02698687dc46f65df6fbcba91534b53b1ea731"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Channels - The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-700a9a59.js";
+            window.path_to_searchindex_js = "../searchindex-6a6a96e0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-4989a023.js"></script>
@@ -328,15 +328,23 @@ transfer automatically through a fresh transport <code>Scope</code>. On the shar
 pool, <code>ArrayString</code>, <code>MapStringString</code>, and <code>MapStringInt</code> move in O(1); from
 an isolated <code>Context</code> or nested pool, private canonical strings are
 recanonicalized into the process root pool during the send.</p>
-<p>When upgrading from 0.16.3, remove any scope you created solely to transport
-a <code>Map</code>, <code>Array</code>, <code>Block</code>, <code>Bytes</code>, <code>Buffer</code>, or a value with a registered
-exporter. Pass the value directly to <code>send_owned</code>. Otherwise the original
-scope can remain open after delivery. Keep a dedicated scope for raw
-allocations without an exporter.</p>
-<p>Built-in container movement is physical, not a traversal of keys, elements, or
-referenced objects. The transport scope stays detached while queued. Do not
-move a payload into <code>channel.scope()</code> yourself; that scope is not a shared
-destination for senders.</p>
+<p>When upgrading from 0.16.3, check what your transport scope owns. If it
+holds only storage that <code>send_owned</code> moves automatically, omit that scope
+and send the value directly. An automatic transfer leaves any separate
+scope you created open.</p>
+<p>For built-in containers, <code>send_owned</code> does not follow references in keys
+or elements. For example, if you send a <code>Map</code> returned by <code>Json.parse</code>,
+the nested arrays and maps keep their original owners. If the worker
+owns them, they can expire when the worker exits.</p>
+<p>Keep each owner alive until the receiver finishes using its values, or
+<a href="storage-ownership.html#adopt-a-container">adopt nested containers</a> before
+sending. Use <code>move_to</code> to move each nested container’s complete storage.
+Calling <code>scope()</code> alone does not move the record or buffers.
+For a <a href="contexts-and-threads.html#pass-shared-values-to-a-worker">worker returning one
+result</a>, use
+<code>Thread.start_exported</code> to export the graph before worker cleanup.</p>
+<p>The transport scope stays detached while queued. Do not move a payload
+into <code>channel.scope()</code> yourself. Senders cannot share that destination.</p>
 <p>If a send fails before preparation, ownership stays unchanged. If it fails
 after preparation, the runtime returns the built-in container’s record,
 buffers, and owned contents to their original allocation owner. It restores
@@ -373,14 +381,9 @@ send restores the original parent. If the scope started out detached, it
 stays detached and you still own it. On acceptance the queue takes
 ownership. On receipt the scope becomes a child of the receiver’s active
 <code>Scope</code>.</p>
-<p>Nested mutable values keep independent ownership unless explicitly moved into
-the container’s owned contents before handoff. Calling <code>scope()</code> creates that
-owned-content scope lazily; it does not group the record or buffers. Move a
-nested container’s complete storage with <code>move_to</code>, rather than moving only its
-content scope. Private-pool String keys do not become safe when their <code>Map</code>
-moves. Shared process-pool <code>String</code> values stay borrowable; see <a href="contexts-and-threads.html#interned-values-outlive-workers">Interned
-values outlive
-workers</a>.</p>
+<p>Moving a <code>Map</code> does not extend the lifetime of keys in a private pool.
+Shared process-pool <code>String</code> values stay borrowable. See <a href="contexts-and-threads.html#interned-values-outlive-workers">Interned values
+outlive workers</a>.</p>
 <p><code>channel.scope()</code> returns the <code>Channel</code>’s own storage scope, which owns its
 native mutex and condition. A native thread that waits on a <code>Channel</code> blocks.
 A <a href="contexts-and-threads.html#run-channel-jobs-on-one-native-thread">task</a> that
@@ -452,8 +455,8 @@ does not intern or copy its contents.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/79f39ac01c896dcf90c8905356d063b4dc8f5ac8/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/79f39ac01c896dcf90c8905356d063b4dc8f5ac8/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/ea02698687dc46f65df6fbcba91534b53b1ea731/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/ea02698687dc46f65df6fbcba91534b53b1ea731/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

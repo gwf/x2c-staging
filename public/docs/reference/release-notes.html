@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-79f39ac01c896dcf90c8905356d063b4dc8f5ac8-49180355544-1"><meta name="x2c-site-source" content="79f39ac01c896dcf90c8905356d063b4dc8f5ac8"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-ea02698687dc46f65df6fbcba91534b53b1ea731-49220280269-2"><meta name="x2c-site-source" content="ea02698687dc46f65df6fbcba91534b53b1ea731"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Release Notes - The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-700a9a59.js";
+            window.path_to_searchindex_js = "../searchindex-6a6a96e0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-4989a023.js"></script>
@@ -235,14 +235,16 @@ supplies bundles for the new compiler. Rebuild local packages and C consumers
 with the matching headers and runtime. The layout of
 <code>X2CChannelMonitor</code> changed.</li>
 <li>In each project, remove the old native <code>bundle</code> rows from <code>x2c.lock</code>.
-Keep the <code>source</code> rows to preserve their pins. Run <code>x2c build</code> to resolve
-the missing rows and compile source dependencies. Commit the updated
-lockfile. Reinstall other packages with <code>x2c install</code>. If you already
-upgraded, reinstall any source packages compiled with 0.16.3.
-If another project installed a different source archive at the same
-version, <code>x2c build</code> now reports the digest conflict. Remove that
-package and rebuild to use the pinned archive. Local path overrides
-still apply.
+Keep each <code>source</code> row to reuse its pinned archive. To adopt the new
+archive for <code>autodiff</code> or <code>greet</code>, remove that package’s <code>source</code> row
+too. Both releases list these packages at version <code>0</code>. Run <code>x2c build</code>
+and commit the updated lockfile. Reinstall other packages with
+<code>x2c install</code>. If you already upgraded, reinstall any source packages
+compiled with 0.16.3.
+If <code>x2c build</code> reports a digest conflict, <a href="../guide/packages.html#pin-packages-in-a-project">choose which archive to
+keep</a>. To restore the
+pinned archive, run <code>x2c remove NAME</code> and rebuild. Removal affects every
+project using that installation. Local path overrides still apply.
 If your application links <code>libcurl</code> directly or through another package,
 rebuild it with the new bundle. The executable contains a static copy of
 OpenSSL. Its default directories no longer point to the build machine.
@@ -253,11 +255,14 @@ you build or run a torch program.</li>
 Rename identifiers consisting of two underscores followed by digits,
 such as <code>__1</code>. This includes locals, parameters and members as well
 as file-scope names. Names such as <code>_1</code> remain reserved.</li>
-<li>Pass <code>Map</code>, <code>Array</code>, <code>Block</code>, <code>Bytes</code>, <code>Buffer</code> and values with a
-registered exporter directly to
-<a href="../guide/channels.html#borrow-or-hand-off-storage"><code>send_owned</code></a>.
-The channel creates a transport scope. Preparing another one as in
-0.16.3 can leave that scope alive. Raw pointers and custom allocations
+<li>Before removing a scope used with
+<a href="../guide/channels.html#borrow-or-hand-off-storage"><code>send_owned</code></a>,
+check what it owns. The channel creates a transport scope for <code>Map</code>,
+<code>Array</code>, <code>Block</code>, <code>Bytes</code>, <code>Buffer</code> and values with a registered exporter.
+Skip your own scope only if all its storage moves with the payload.
+Sending a built-in container moves its record, buffers and owned
+contents. Keep independently owned nested values alive until the
+receiver finishes using them. Raw pointers and custom allocations
 without an exporter still need a dedicated scope.</li>
 </ol>
 <p><code>String.hash</code> and <code>Substring.hash</code> changed for text of 64 bytes or more.
@@ -274,7 +279,9 @@ grouped hash tables need the vector header for table lookups.</p>
 <li>Compound assignments to numeric typed arrays and maps keep the right
 operand’s numeric type through the arithmetic. For example, multiplying
 an <code>int</code> entry of <code>100</code> by <code>1.5</code> now stores <code>150</code>, including when
-a <code>Var</code> holds the multiplier.</li>
+a <code>Var</code> holds the multiplier. If a <code>Var</code> holds the collection instead,
+the update can <a href="language.html#indexing-and-slicing">truncate the multiplier</a>
+before multiplying.</li>
 <li>Libraries can declare region effects across translation units.
 <code>--strict-regions</code> makes lifetime findings errors.
 <code>Scope.open_arena()</code> opens a slab-backed region.</li>
@@ -819,8 +826,8 @@ flags are repaired for package builds.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/79f39ac01c896dcf90c8905356d063b4dc8f5ac8/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/79f39ac01c896dcf90c8905356d063b4dc8f5ac8/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/ea02698687dc46f65df6fbcba91534b53b1ea731/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/ea02698687dc46f65df6fbcba91534b53b1ea731/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>
