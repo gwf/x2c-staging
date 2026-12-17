@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-ea02698687dc46f65df6fbcba91534b53b1ea731-49220280269-2"><meta name="x2c-site-source" content="ea02698687dc46f65df6fbcba91534b53b1ea731"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-ea02698687dc46f65df6fbcba91534b53b1ea731-49220280269-2"><meta name="x2c-site-source" content="01bd7702184af22336bc8d62c949436239ccfefd"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Install a Native Compiler - The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-6a6a96e0.js";
+            window.path_to_searchindex_js = "../searchindex-4d409c39.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-4989a023.js"></script>
@@ -418,6 +418,78 @@ the <a href="https://github.com/gwf/x2c/blob/dev/packages/app_update/README.md">
 A web host can copy <code>etc/app-support.js</code> from the installed prefix and call
 <code>showAppFailure(element, appIdentity, message, error)</code> when its module
 fails to load or aborts. The user can copy the report or select it manually.</p>
+<h3 id="install-a-web-app-on-an-iphone"><a class="header" href="#install-a-web-app-on-an-iphone">Install a web app on an iPhone</a></h3>
+<p>You can distribute a finished web app from a static HTTPS server. Build the
+app on your development machine. The iPhone runs the packaged files and
+does not need the compiler. The following commands use Node 26 and the
+scripts in an <span class="x2c-wordmark">x2c</span> source checkout.</p>
+<h4 id="package-the-public-files"><a class="header" href="#package-the-public-files">Package the public files</a></h4>
+<p>Put the app in <code>public/</code>. Include <code>index.html</code>, a local PNG icon,
+<code>app.webmanifest</code>, license notices and every asset needed offline.
+Use relative URLs. Keep private files and keys outside this directory.
+The packager supplies <code>worker.js</code>.</p>
+<p>For example, if the icon is a 512 by 512 PNG named <code>icon.png</code>, use this
+manifest.</p>
+<pre><code class="language-json">{
+  "name": "My notes",
+  "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]
+}
+</code></pre>
+<p>Put <code>&lt;!-- home-screen --&gt;</code> once in the head of <code>index.html</code> in place of
+the manifest and icon links. To show setup progress independently of
+the app, include this element in the body.</p>
+<pre><code class="language-html">&lt;output id="offline" data-transient hidden&gt;&lt;/output&gt;
+</code></pre>
+<p>From the checkout root, package the files into a new directory.</p>
+<pre><code class="language-sh">node tools/app-package/home-screen/package.mjs public release
+</code></pre>
+<p>The packager sets the start URL and scope to the package directory.
+It adds the installer and records the digest of each asset for the
+service worker. You can serve <code>release/</code> unchanged at a stable HTTPS URL
+ending in a slash. Serve JavaScript and WebAssembly with their correct
+media types and allow the inline installer to run.</p>
+<h4 id="try-the-app-over-wi-fi"><a class="header" href="#try-the-app-over-wi-fi">Try the app over Wi-Fi</a></h4>
+<p>On a trusted network, use the development machine’s private IPv4 address.
+The iPhone must be able to reach it. On the phone, <code>localhost</code> refers to
+the phone itself. Plain HTTP at the machine’s LAN address cannot provide
+the secure context required for offline installation.</p>
+<p>The local host needs <a href="https://github.com/FiloSottile/mkcert">mkcert</a> on
+the development machine and an existing certificate authority that the
+phone already trusts for TLS. Otherwise, use a static HTTPS site the phone
+trusts. The host does not install certificates or change trust settings.</p>
+<p>On the development machine, run the following command.</p>
+<pre><code class="language-sh">node tools/app-package/home-screen/host.mjs release
+</code></pre>
+<p>The host selects the private IPv4 address if there is only one. It uses
+mkcert to issue a temporary site certificate for that address. If several
+addresses are available, supply the Wi-Fi address explicitly, for example
+<code>node tools/app-package/home-screen/host.mjs release 192.168.1.23</code>.
+See the <a href="https://github.com/gwf/x2c/blob/dev/tools/app-package/README.md#host-a-package-for-an-iphone-on-the-lan">certificate and host instructions</a>.</p>
+<p>Anyone who can reach this port can read the packaged files. Leave the
+machine awake and the command running during setup.</p>
+<ol>
+<li>Open the printed URL in Safari on the iPhone, for example
+<code>https://192.168.1.23:8443/</code>. Stop if Safari displays a certificate warning.</li>
+<li>Tap Share directly or through Page Menu. Choose Add to Home Screen.</li>
+<li>Enable Open as Web App if offered, then tap Add.</li>
+<li>Launch from the icon while online. Wait for <strong>Ready offline</strong> if you
+included the status element.</li>
+<li>Close the app. Stop the host with Control-C and reopen from the icon
+to check the cached files.</li>
+</ol>
+<h4 id="update-the-installation"><a class="header" href="#update-the-installation">Update the installation</a></h4>
+<p>Keep the same scheme, address, port and app path. A different port or
+address creates a different origin. A local installation does not move
+to a public site or transfer its saved data there. Use a separate port
+for each app with this host. Provide the address followed by the port,
+for example <code>192.168.1.23 8444</code>.</p>
+<p>Package the replacement into a new directory. Restart the host with that
+directory at the original URL. Open the installed app online to let the
+browser discover the update. A missing or incorrect asset prevents
+installation of the replacement. After the update is ready, close all
+windows using the old version and reopen the app.</p>
+<p>Offline access depends on retained browser storage. The app still needs
+to save its own data. Network services still require a connection.</p>
 <h2 id="packaging-and-relocation"><a class="header" href="#packaging-and-relocation">Packaging and relocation</a></h2>
 <p>The <code>PREFIX</code> given to <code>make install</code> must be absolute and dedicated to <span class="x2c-wordmark">x2c</span>.
 Move or rename the complete prefix to relocate it. Keep <code>bin</code>, <code>include</code>,
@@ -523,8 +595,8 @@ on which compiler <code>PATH</code> selects.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/ea02698687dc46f65df6fbcba91534b53b1ea731/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/ea02698687dc46f65df6fbcba91534b53b1ea731/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/01bd7702184af22336bc8d62c949436239ccfefd/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/01bd7702184af22336bc8d62c949436239ccfefd/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>
