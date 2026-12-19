@@ -47,7 +47,7 @@ EOF_USAGE
 }
 set -eu
 
-prefix="${X2C_PREFIX:-$HOME/.local/x2c}"
+prefix="${X2C_PREFIX:-}"
 releases="${X2C_RELEASES:-https://github.com/gwf/x2c-staging/releases/download}"
 version_url="${X2C_VERSION_URL:-https://staging.x2c-lang.dev/x2c-version.txt}"
 version="${X2C_VERSION:-latest}"
@@ -100,6 +100,10 @@ compare_versions() {
   }'
 }
 
+if [ "$prefix_seen" = 0 ] && [ -z "$prefix" ]; then
+  [ -n "${HOME:-}" ] || fail "set HOME or specify --prefix"
+  prefix="$HOME/.local/x2c"
+fi
 case "$prefix" in
   /*) ;;
   *) fail "the prefix must be an absolute path: $prefix" ;;
@@ -213,7 +217,7 @@ esac
 version="${version#v}"
 asset="x2c-$version-$platform.tar.gz"
 valid_version "$version" || fail "invalid release version: $version"
-release_tag="${release_tag:-candidate-ea02698687dc46f65df6fbcba91534b53b1ea731-49220280269-2}"
+release_tag="${release_tag:-candidate-013b8ef7101f84b17eb07c2f65d41d3698a4c4e2-50415324843-1}"
 if [ -n "$current" ]; then
   comparison="$(compare_versions "$version" "$current")"
   echo "x2c: installed $current at $prefix; selected $version"
