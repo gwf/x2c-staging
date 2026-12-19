@@ -1,4 +1,4 @@
-const toolchainStamp = 'c96fdb92924adfbc576df6977abc4ef204338cfbcddbf3d0608039d5d7f5d0d4';
+const toolchainStamp = 'baa047e89a28ba4f73e677d03d3d5f3242aea97c83927fecf9450e1f051a42e5';
 import {prepare, instantiate} from './engine.mjs';
 
 // Restore only the manifest. x2c chooses the directory and checks the

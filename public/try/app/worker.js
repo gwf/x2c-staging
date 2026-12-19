@@ -1,5 +1,5 @@
-const revision = "bAJNPhnQBQ/gJcAn9MKBwG+NiEkAPn/cw8qT94C8mF8=";
-const files = [["app.webmanifest","sha256-PH3efbiWbH0zQ/g/BvUhGHVLA3Wy/KApTYoKP/B8I4g="],["bindings.json","sha256-+5eInGjqaZit07jFF0TVAKJc+M3Pm1lqAQwzhVz8WD4="],["host.mjs","sha256-lX7mO69UddssHCHtyde3nIXqCZm8VZvU45muXjHXuf8="],["icon.png","sha256-MK8WjCcTWO2fMyZLth0u6zOif5FKLkzbo1WsXNMLAH8="],["index.html","sha256-jPlbA/ztxWtK0e1nhav1i0ipz7bCmR4Mdh7AdMm7Bi4="],["notices.txt","sha256-qrqGzLreZ3TR+lzyX//cf7gSLWIZ0ihXVqRbtKCF1Os="],["player.mjs","sha256-dj9NEfP+DRdVZm2kkMZK2GtRmguPu90cNXZUehi0i9s="]];
+const revision = "GZU1qWkoWTPid5yKuMlKX2uyzASRRY60Dma9uwopouc=";
+const files = [["app.webmanifest","sha256-PH3efbiWbH0zQ/g/BvUhGHVLA3Wy/KApTYoKP/B8I4g="],["bindings.json","sha256-+5eInGjqaZit07jFF0TVAKJc+M3Pm1lqAQwzhVz8WD4="],["host.mjs","sha256-lX7mO69UddssHCHtyde3nIXqCZm8VZvU45muXjHXuf8="],["icon.png","sha256-MK8WjCcTWO2fMyZLth0u6zOif5FKLkzbo1WsXNMLAH8="],["index.html","sha256-NZKkENh2rYZO0epalaKYEcI/BJyjGstI940SqMH6LEo="],["notices.txt","sha256-qrqGzLreZ3TR+lzyX//cf7gSLWIZ0ihXVqRbtKCF1Os="],["player.mjs","sha256-dj9NEfP+DRdVZm2kkMZK2GtRmguPu90cNXZUehi0i9s="]];
 const singleDocument = false;
 // bundle.mjs prepends the file digests and revision. Keep installations
 // independent even when an origin hosts several apps in adjacent folders.
