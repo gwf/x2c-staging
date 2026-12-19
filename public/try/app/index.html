@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-013b8ef7101f84b17eb07c2f65d41d3698a4c4e2-50415324843-1"><meta name="x2c-site-source" content="d075075f38e829748ca0cdf5f2fe2573958ac888"><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>x2c app</title>
+<link rel="manifest" href="./app.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<script type="module">
+// The inline installer runs independently of the application runtime.
+const status = document.getElementById('offline');
+const transient = status?.hasAttribute('data-transient');
+let hide;
+if (transient) {
+  const style = document.createElement('style');
+  style.textContent = `
+    #offline[data-transient]:not([hidden]) {
+      position: fixed; z-index: 1; top: calc(env(safe-area-inset-top, 0px) + 4px);
+      left: 50%; transform: translateX(-50%); pointer-events: none;
+      display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 120px);
+      padding: 8px 12px; border-radius: 12px; background: #202020f7; color: white;
+      box-shadow: 0 4px 14px #0003; font: 500 clamp(12px, 3.6vw, 14px)/1.25 system-ui, sans-serif;
+    }
+    #offline[data-state="notice"] { padding-block: 3px; font-size: 12px; text-align: center; }
+    #offline[data-state="preparing"]::before {
+      content: ""; flex-shrink: 0; width: 13px; height: 13px; border: 2px solid #ffffff50;
+      border-top-color: white; border-radius: 50%; animation: offline-spin .85s linear infinite;
+    }
+    @keyframes offline-spin { to { transform: rotate(1turn); } }
+    @media (prefers-reduced-motion: reduce) { #offline[data-state]::before { animation: none; } }
+    #offline[data-state="ready"]::before {
+      content: ""; width: 5px; height: 11px; margin: 0 3px 3px; color: #83e5af;
+      border: solid; border-width: 0 2px 2px 0; transform: rotate(35deg);
+    }
+  `;
+  document.head.append(style);
+}
+function show(message, state = 'notice') {
+  if (!status) return;
+  status.textContent = message;
+  if (!transient) return;
+  clearTimeout(hide);
+  status.dataset.state = state;
+  status.hidden = false;
+  if (state !== 'preparing')
+    hide = setTimeout(() => { status.hidden = true; }, state === 'ready' ? 2000 : 5000);
+}
+async function install() {
+  const workers = navigator.serviceWorker;
+  if (!workers) throw Error('Use HTTPS or localhost.');
+  const first = !workers.controller;
+  if (transient && first) show('Preparing offline access', 'preparing');
+  const registration = await workers.register('./worker.js', {updateViaCache:'none'});
+  function watch() {
+    const next = registration.installing;
+    const updating = !!next && !!registration.active;
+    function report() {
+      if (updating && next?.state === 'activated')
+        show('Update ready. Reopen the app to use it.');
+      else if (registration.waiting && registration.active)
+        show('Update ready. Close all app windows and reopen.');
+      else if (registration.active?.state === 'activated') {
+        if (!transient || (first && status.dataset.state === 'preparing')) show('Ready offline', 'ready');
+      } else if (next?.state === 'redundant') show('Offline setup failed. Reopen while online.');
+    }
+    next?.addEventListener('statechange', report);
+    registration.active?.addEventListener('statechange', report);
+    report();
+  }
+  registration.onupdatefound = watch;
+  watch();
+}
+install().catch(error => show('Offline access unavailable. ' + error.message));
+</script>
+<style>
+  body {background:#17181c;color:#f5f6f8;font:17px/1.5 system-ui;margin:0}
+  main {max-width:32rem;margin:auto;padding:max(2rem,env(safe-area-inset-top)) 1.5rem}
+  a {color:#9ecaff}
+  input,button {font:inherit;max-width:100%}
+  button {padding:.65rem 1rem;background:#8bbaff;color:#101820;font-weight:600;border:none;border-radius:.6rem}
+  iframe {display:block;position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);border:0;
+    width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+    height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<main>
+  <h1>x2c</h1>
+  <p id="status" role="status">Opening app...</p>
+  <button id="build" hidden>Build and open</button>
+  <p id="file" hidden>Or select the matching .wasm file saved from the IDE.<br><input type="file" aria-label="Choose build"></p>
+  <p>In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App and tap Add.
+  Open the icon once while online.</p>
+  <a href="./notices.txt">Licenses and notices</a>
+</main>
+<output id="offline" data-transient hidden></output>
+<script type="module" src="./player.mjs"></script>
+</body>
+</html>
