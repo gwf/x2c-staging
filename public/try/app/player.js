@@ -152,7 +152,7 @@ async function openBuild(experiment = false) {
   file.hidden = false;
   if (experiment || location.hash === "#file") {
     status.textContent = experiment
-      ? "Stay in airplane mode. Use On My iPhone in Files."
+      ? "Choose the saved build from On My iPhone in Files."
       : "Select the build from Files after opening the Home Screen icon.";
     return;
   }
