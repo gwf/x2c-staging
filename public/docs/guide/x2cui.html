@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-013b8ef7101f84b17eb07c2f65d41d3698a4c4e2-50415324843-1"><meta name="x2c-site-source" content="e286c5116082f4323b8c4367bee64512cb8384dc"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43-51838165883-1"><meta name="x2c-site-source" content="10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Building Interfaces with x2cui - The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-8578ebe9.js";
+            window.path_to_searchindex_js = "../searchindex-4e751d1f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-4989a023.js"></script>
@@ -220,23 +220,28 @@
                     <main>
                         <h1 id="building-interfaces-with-x2cui"><a class="header" href="#building-interfaces-with-x2cui">Building Interfaces with x2cui</a></h1>
 <p>For the full component forms, collections, and build profile, see the
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/packages/x2cui/README.md">x2cui package README</a>.
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/packages/x2cui/README.md">x2cui package README</a>.
 This chapter belongs to <a href="../library/advanced-topics.html">Advanced Topics</a>.</p>
 <p>The <code>x2cui</code> package draws windows and user interfaces from <span class="x2c-wordmark">x2c</span>. It is an
-interface to <a href="https://github.com/yappologistic/CUI">CUI</a> revision
-<code>532c9c23fcbc</code> (after 1.4.0), a C99
+interface to <a href="https://github.com/yappologistic/CUI">CUI</a> 1.6.0, a C99
 immediate-mode UI library that draws its own components. A program
 describes the whole screen with calls on every frame. CUI lays the screen
 out, handles the mouse and keyboard, and draws it in a window or into
 pixels. The entry unit is <code>packages/x2cui/src/x2cui.x</code>, and every public
 name compiles to <code>x2cui__*</code>.</p>
 <p>The package is experimental and has no release bundle. Build it from a
-checkout. The pinned revision builds and renders off screen on macOS arm64
-and Ubuntu 24.04 arm64, and under Node with WebAssembly. We have not tested
-windowed applications on Linux. You can also run the gallery in a browser.</p>
-<p>Draw from one thread. CUI has no accessibility tree, inline input-method
-composition, or bidirectional text support. See <a href="#limits">Limits</a> for the
-remaining restrictions.</p>
+checkout. Native windows use Cocoa on macOS and X11 on Linux by default.
+You can also run the gallery in a browser. The package’s <code>PROFILE.md</code>
+covers the optional Wayland, SDL3, Vulkan, Metal and text shaping builds.</p>
+<p>The <a href="https://github.com/gwf/x2c/tree/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/packages/x2cui/examples/planner">planner</a>
+shares one model between a board and a grouped table. In a browser,
+the <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/packages/x2cui/examples/file-sizes.x">file size chart</a>
+uses <code>DevicePicker</code> to request file metadata. Iterate over each batch of
+<code>DeviceFile</code> records before the next poll. Commit the chart on <code>&lt;done&gt;</code>
+so cancelling a selection leaves the previous chart intact.</p>
+<p>Build the UI on one thread. A worker can call <code>app.wake()</code> after publishing
+a result. Join the worker before closing the window. See <a href="#limits">Limits</a>
+for the remaining restrictions.</p>
 <h2 id="a-first-program"><a class="header" href="#a-first-program">A first program</a></h2>
 <p>This program opens a window with a heading, a switch, a button, and a
 line of text that counts the clicks:</p>
@@ -388,7 +393,15 @@ components puts them in one <code>ui.column</code> or <code>ui.row</code>. Each 
 <code>m.unread ? medium : body</code> is a short value for the <code>font</code> option.</p>
 <p>Pass <code>ui.table</code> a Map literal of column titles and widths. Specify a width
 in pixels or use <code>fill</code>, <code>fit</code>, or <code>grow(w)</code>. Use <code>right(w)</code> or <code>center(w)</code>
-to align a column and <code>unsorted(w)</code> to disable sorting for it.</p>
+to align a column and <code>unsorted(w)</code> to disable sorting for it.
+Use <code>descending_first(right(100))</code> to start a numeric column high to low.
+To group rows, call <code>ui.table_group_row(open)</code>, draw the header cells and
+show that group’s data rows while <code>open</code> is true. <code>ui.table_reveal_row(i)</code>
+keeps data row <code>i</code> visible in a scrolling table. Group headers do not count.</p>
+<p>Pass <code>draggable: true</code> and <code>events: events</code> to <code>ui.tree_table</code> to capture
+a drop in a <code>cui_tree_table_events</code> variable. When <code>events.drop_count</code> is
+nonzero, <code>root = nodes.move(root, events)</code> applies it. Use the result before
+building another tree. Place a <code>ui.tree_table_menu</code> after the tree block.</p>
 <p>Start a row with <code>ui.table_row</code> and add cells with <code>ui.cell () { ... }</code> or
 <code>ui.cell_text(text)</code>. When you click a sortable header, CUI writes the
 column and direction into the <code>cui_table_sort</code> record you pass by pointer to
@@ -407,7 +420,7 @@ column and direction into the <code>cui_table_sort</code> record you pass by poi
 <p><code>examples/orders.x</code> sorts by <code>s.sort.column</code> before drawing. The README
 also describes the data grid, which draws only the rows on screen.</p>
 <h2 id="instruments"><a class="header" href="#instruments">Instruments</a></h2>
-<p>CUI 1.4 supplies <code>ui.dot_chart</code>, <code>ui.event_track</code>, <code>ui.readout</code>, and
+<p>CUI supplies <code>ui.dot_chart</code>, <code>ui.event_track</code>, <code>ui.readout</code>, and
 <code>ui.dot_display</code>. The Instruments gallery page shows all four. A dot
 chart takes <code>DotSeries</code> records and a separate sample count; each record
 borrows its sample array. Dot, line, and bar charts accept <code>annotations</code>
@@ -418,6 +431,30 @@ room for additions and updates the array’s length after CUI edits it.
 Its result reports additions, removals, selection, and dragging. The
 <code>hours</code> axis unit displays times of day, including values beyond 24.
 See the package README for calls and ownership details.</p>
+<h2 id="live-parameter-editor"><a class="header" href="#live-parameter-editor">Live parameter editor</a></h2>
+<p>Call <code>ui.parameters</code> with an ID and a writable struct. The compiler generates
+an inspector row for each field in declaration order. An edit updates the
+struct in place. The call returns true if any visible row changed this frame.</p>
+<!-- ignore: an import needs the built x2cui package archive. -->
+<pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight ignore"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">typedef</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> struct</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Controls { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">float</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> speed; </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> shape; </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">bool</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> glow; cui_color tint; } Controls;</span>
+</span><span class="line">
+</span><span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#8B857F">// Initialize once before the frame loop.</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">Controls p </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> {</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">2</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">true</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, {</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">12</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">180</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">225</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">255</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}};</span>
+</span><span class="line">
+</span><span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#8B857F">// Inside the loop, after obtaining ui.</span>
+</span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">bool</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> changed </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> ui.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">parameters</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"controls"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, p,</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">  speed: {label: </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"Speed"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, min: </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, max: </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">10</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, step: </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">0.1</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">f</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, suffix: </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"px"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">},</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">  shape: {items: </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">%(</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">"</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">Ring</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">"</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> "</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">Disk</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">"</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">)</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}, tint: {visible: p.glow});</span></span></code></pre>
+
+<p>A plain <code>ui.parameters("controls", p)</code> uses the field names as labels.
+Use distinct labels within an inspector. Drag a number or its label to
+adjust it. Click a number to type. Use <code>items</code> on an <code>int</code> for a zero-based
+choice. Other fields can be <code>int</code>, <code>float</code>, <code>bool</code> or <code>cui_color</code>.
+The remaining options go to the corresponding property control.</p>
+<p>Pass nested records separately with different IDs. Surround a call with a
+conditional to hide a group. Keep a copy of the struct to restore a preset.
+The application owns history and decides which changes restart a simulation.
+For a narrow inspector, allow space or scrolling for labels above controls.</p>
 <h2 id="data-the-ui-changes"><a class="header" href="#data-the-ui-changes">Data the UI changes</a></h2>
 <p>Some components read an array of CUI’s own records, such as a tab bar’s
 tabs or a chart’s bands. Constant data is an Array literal of Map literals,
@@ -485,6 +522,23 @@ a component’s option:</p>
 
 </div>
 
+<h2 id="boards-and-editable-links"><a class="header" href="#boards-and-editable-links">Boards and editable links</a></h2>
+<p>The Board gallery page keeps the pan and zoom in a <code>cui_node_view</code>. It
+stores a rectangle for each step and a <code>TextField</code> for each link label.
+Keep them alive across frames. The board writes new positions and sizes
+into the rectangles. Items outside the view can skip their content block.</p>
+<!-- ignore: this excerpt uses the gallery's persistent board model. -->
+<pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight ignore"><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">ui.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">board</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"plan"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, view, height: </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">420</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, snap: </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">8</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">  ui.board_item (</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, draft, tone: info) { ui.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">text</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"Draft"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">); }</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">  ui.board_item (</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">2</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, review, tone: success) { ui.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">text</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"Review"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">); }</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">  ui.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">board_link</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">2</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, label_edit: label, path: elbow, end_cap: arrow);</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
+
+<p>At the start of the board block, read creation, activation, deletion and
+label changes before drawing the model. Keep IDs stable and remove links
+to deleted items. Use <code>ui.board_menu ("plan", target)</code> after the board
+block to show actions for the item, link or empty spot under the pointer.
+See <a href="https://github.com/gwf/x2c/blob/dev/packages/x2cui/examples/gallery/board.x">the complete example</a>.</p>
 <h2 id="window-titles-and-footer-help"><a class="header" href="#window-titles-and-footer-help">Window titles and footer help</a></h2>
 <p>On macOS, <code>app.set_title_visible(false)</code> hides title text while keeping native
 window controls, dragging, resizing, and title metadata. It returns true there
@@ -537,10 +591,10 @@ folder that match a search, one <code>ui.item</code> row each, with a context
 menu. <code>builds/mail --shot IMAGE.png</code> draws the inbox.</li>
 <li><code>orders.x</code> is a table of recent orders with a Map of columns, sorted
 by the header clicked. <code>builds/orders --shot IMAGE.png</code> draws it.</li>
-<li><code>gallery.x</code> has 27 pages, with each page and its state in a file under
+<li><code>gallery.x</code> has 28 pages, with each page and its state in a file under
 <code>examples/gallery/</code>. It ports CUI’s gallery and adds an Instruments
 page for dot charts, event tracks, readouts, and dot displays. Further pages
-cover creative controls, voice displays, and loading patterns.
+cover creative controls, voice displays, loading patterns and boards.
 <code>make -C packages/x2cui run-gallery</code> opens it,
 <code>builds/gallery --page buttons</code> shows one page without the sidebar, and
 <code>builds/gallery --shots DIR</code> draws every page.</li>
@@ -549,7 +603,7 @@ for and shows the frame rate. <code>make -C packages/x2cui run-stress</code> ope
 it. <code>builds/stress --frames N</code> times N frames off screen and prints the
 means.</li>
 <li><code>scenes.x</code> is a check, not an application. It draws one small scene for
-each of CUI’s 232 component entries, and <code>--check</code> fails when a component in
+each of CUI’s 241 component entries, and <code>--check</code> fails when a component in
 CUI’s header has no scene.</li>
 </ul>
 <p>Run the gallery and stress test in your browser at the
@@ -566,7 +620,14 @@ WebAssembly memory and JavaScript Promise Integration. The pinned revision
 has been tested off screen under Node and interactively in headless Chromium;
 see the package’s <code>PROFILE.md</code> for verification details.</p>
 <h2 id="additional-controls-and-input-services"><a class="header" href="#additional-controls-and-input-services">Additional controls and input services</a></h2>
-<p>The experimental revision adds creative sliders and palette tools, grouped
+<p>Use <code>ui.click_on_press (true) { ... }</code> for controls that should act on
+press. Drag controls still act on release. <code>ui.focus_id(id)</code> requests
+focus. <code>ui.command_palette_query()</code> reads the search text. A successful
+<code>ui.json_view_selection(id, path, value)</code> copies the two Strings. The
+selected root has an empty path. Decode PNG or JPEG bytes with
+<code>ui.image_load_memory(bytes, width, height)</code> and release a nonzero result
+with <code>ui.image_destroy(texture)</code>.</p>
+<p>CUI also supplies creative sliders and palette tools, grouped
 and floating toolbars, text formatting, canvas controls, selection actions,
 voice waveforms and notes, and loading patterns. <code>ui.spinner</code> accepts style
 options while preserving the default ring. <code>ui.skeleton_group</code>, <code>ui.veil</code>,
@@ -581,9 +642,16 @@ uses a separate stable ID and previous-frame geometry. It captures both
 axes; content-edge handoff to a parent is the custom component’s decision.
 Focused-component keyboard handling is described below. IME composition
 remains outside that contract.</p>
-<p>The native App methods include maximize, minimize, restore, window_state,
-placement, set_position, and follow_system_theme. They retain CUI’s platform
-contracts; see the pinned raw header for placement support on each backend.</p>
+<p><code>app.fullscreen()</code> enters fullscreen and <code>app.restore()</code> returns to the
+previous placement. A window manager may report <code>CUI_WINDOW_FULLSCREEN</code>
+a few frames later. <code>app.frame_live(draw, user)</code> also registers a resize
+callback for the duration of a frame step. Keep the ordinary frame loop.
+Native title-bar controls and translucent backdrops depend on the platform.
+Check <code>app.custom_title_bar()</code> and <code>app.backdrop()</code> after requesting them.</p>
+<p>Use <code>app.set_sw_threads(n)</code> or <code>screen.set_threads(n)</code> to set the software
+renderer thread count. <code>Offscreen</code> can reuse pixels between frames with
+<code>screen.set_incremental(true)</code>. After <code>screen.end()</code>, use
+<code>screen.last_damage(x, y, width, height)</code> to get the changed area in pixels.</p>
 <h2 id="focused-component-keyboard-handling"><a class="header" href="#focused-component-keyboard-handling">Focused-component keyboard handling</a></h2>
 <p><code>ui.canvas_input(id, width, height, paint, user, user_size)</code> submits a custom
 component that can receive focus and interpret keys without a text buffer.
@@ -629,21 +697,24 @@ request’s symbol and token with <code>pending(&amp;request)</code>. Reading le
 request pending. Answer with the token and either <code>&lt;accept&gt;</code> or <code>&lt;cancel&gt;</code>.</p>
 <p>Repeated requests count as one. A quit request replaces a pending close and
 gets a fresh token. A response with a stale token returns false.</p>
+<p>On Linux, AppExit keeps an intercepted window close pending until answered.
+A loop without AppExit can use <code>app.set_intercept_close(true)</code>, read each
+request once with <code>app.close_requested()</code> and call <code>app.quit()</code> to accept.</p>
 <p>The macOS implementation forwards the existing native delegate and intercepts
 ordinary close and AppKit quit. It supports one window per process with
 CUI-owned delegates. A browser supports the same in-application decisions and
 <code>set_unsaved(bool)</code> for its standard unload notification. The browser controls
 that notification and does not permit an asynchronous custom save dialog on
-unload. Other native platforms and Node cannot attach AppExit in this version.</p>
+unload. Node has no browser window to attach.</p>
 <p>The host owns document state, the decision dialog, and saving. It can keep a
 request pending across asynchronous saves and use <code>Ui.request_wakeup</code> while
 completion is pending. Existing applications keep their lifecycle behavior
 unless they attach AppExit. Raw CUI quit still ends the loop immediately.
-The <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/packages/x2cui/README.md#deferred-close-and-quit">package example</a>
+The <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/packages/x2cui/README.md#deferred-close-and-quit">package example</a>
 shows construction, request handling, cleanup, and support reporting.</p>
 <h2 id="the-native-api"><a class="header" href="#the-native-api">The native API</a></h2>
 <p>Importing the package also makes CUI’s C API available under its own
-names, through the published header <code>src/cui-1.4.h</code>. <code>Ui</code> is CUI’s
+names, through the published header <code>src/cui-1.6.h</code>. <code>Ui</code> is CUI’s
 <code>cui_ctx *</code> and <code>App</code> is its <code>cui_app *</code>, so a raw CUI call and a method
 form can act on the same object. <code>tests/test-raw-api.x</code> calls CUI’s C
 functions directly after <code>import "x2cui"</code>.</p>
@@ -701,18 +772,18 @@ and set the count to 40 while the window is open.</p>
 <h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
 <ul>
 <li>The package is experimental. Native builds are supported on macOS arm64
-and Linux arm64 and x86_64. On Linux the package passes its off-screen
-checks; the windowed path has not been tested there.</li>
+and Linux arm64 and x86_64. The X11 window checks can run under Xvfb.</li>
 <li>There is no release bundle; build the package from a checkout.</li>
 <li>The browser build needs Memory64, JavaScript Promise Integration, and
 WebGL 2.</li>
 <li>CUI has no accessibility tree, no inline input-method composition, and
-no bidirectional text.</li>
+limited bidirectional text support in the optional shaping build.</li>
 <li>A program draws from one thread. The package keeps one unlocked table,
 shared by every <code>Ui</code>, of the arrays it builds for Lists of Strings.</li>
-<li>The package applies nine CUI patches: <code>table-row-state</code>, <code>slanted-text</code>,
+<li>The package maintains ten patches across its profiles, including
+<code>table-row-state</code>, <code>slanted-text</code>,
 <code>hover-help</code>, <code>edit-commands</code>, <code>cut-transfer</code>, <code>frameless-cocoa</code>,
-<code>web-clipboard</code>, <code>external-present</code>, and <code>web-opengl-es</code>.
+<code>web-clipboard</code>, <code>web-zero-size</code>, <code>external-present</code>, and <code>web-opengl-es</code>.
 An upstream upgrade must revalidate them; <code>PROFILE.md</code> records the profile.</li>
 </ul>
 <p><code>AppMenu</code> adds native About and Edit menus, browser clipboard actions, and
@@ -764,8 +835,8 @@ packages.</li>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-013b8ef7101f84b17eb07c2f65d41d3698a4c4e2-50415324843-1"><meta name="x2c-site-source" content="e286c5116082f4323b8c4367bee64512cb8384dc"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43-51838165883-1"><meta name="x2c-site-source" content="10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "searchindex-8578ebe9.js";
+            window.path_to_searchindex_js = "searchindex-4e751d1f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4989a023.js"></script>
@@ -262,11 +262,12 @@ name from <a href="#load-native-functions">native modules</a>.</li>
 <li>Use <code>Lisp</code> to evaluate a configuration file or a domain-specific language
 at run time. Write compile-time code in ordinary <span class="x2c-wordmark">x2c</span>.</li>
 </ul>
-<p>The <a href="#commands-1">command-line toolchain</a> includes ten
+<p>The <a href="#commands-1">command-line toolchain</a> includes eleven
 commands. Start a project with <code>new</code>, then use <code>build</code> and <code>test</code>. Try
 expressions in <code>repl</code>, inspect code with <code>graph</code> and <code>lint</code>, or connect your
 editor to <code>lsp</code>. Use <code>bind</code> and <code>package</code> to work with C libraries and
-packages. To install a newer compiler release, run <code>x2c update</code>.</p>
+packages. To install a newer compiler release, run <code>x2c update</code>. Use <code>web</code>
+to build, package, host, and preview web applications.</p>
 <h2 id="reading-the-book"><a class="header" href="#reading-the-book">Reading the book</a></h2>
 <p>If you’ve written a tagged union by hand, look at <code>Var</code> first. If you’ve
 written the same loop to visit a dozen different containers, start with
@@ -4621,8 +4622,11 @@ when you free the record with <code>Scope.free</code>, resize it to zero with
 destruction of the root scope at shutdown. A detached <code>Scope</code> left alive at
 shutdown appears in the leak report, and its finalizers do not run.</p>
 <p><code>Scope.move</code> keeps the finalizer with the record. After a resize, the
-finalizer receives the resized pointer. The allocator reclaims the newest
-record first, so a finalizer can still read older records in the same scope.</p>
+finalizer receives the resized pointer. A scope that closes destroys its child
+scopes first and then reclaims its own records, newest first. A finalizer can
+therefore still read older records allocated directly in the same scope. It
+cannot read storage in a child scope. A <code>Map</code> with 65,536 or more buckets keeps
+its hashes in a child scope, so do not use a large <code>Map</code> from a finalizer.</p>
 <p>Observe three rules inside a finalizer.</p>
 <ul>
 <li>Do not free or move the record itself. The allocator has already
@@ -4737,6 +4741,9 @@ that check.</p>
 <code>Scope.realloc</code> given a literal, a local’s address, or other storage no
 <code>Scope</code> allocator returned. Findings are errors in a <code>meta</code> function or
 under <code>--strict-regions</code>. See <a href="#the-region-model">The Region Model</a>.</p>
+<p>The check can also warn about correct code that stores one <code>auto</code> local in
+another. See <a href="#warnings-about-correct-code">Warnings about correct
+code</a>.</p>
 <p>Code that follows the patterns in this chapter compiles without warnings:</p>
 <div class="reading-wide">
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line boring"><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">typedef</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> struct</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2"> Entry</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> id; } </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">*</span><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Entry</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
@@ -5026,6 +5033,32 @@ pointer cast back from that number is not followed. The exception is a
 <code>Var</code> given a <code>long</code>, <code>unsigned long</code>, <code>long long</code>, <code>unsigned long long</code>, or
 <code>long double</code>. The <code>Var</code> boxes the number, and the pass tracks the box as
 fresh storage of the active region.</p>
+<h2 id="warnings-about-correct-code"><a class="header" href="#warnings-about-correct-code">Warnings about correct code</a></h2>
+<p>Each initializer <code>auto</code> local forms its own region. The checker does not
+compare the order in which those regions end. It therefore warns when you
+store one <code>auto</code> local in another object, even if that object is released
+first:</p>
+<pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Array</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> inner </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> auto</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> []</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
+</span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Array</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> outer </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> auto</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> []</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">outer.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">push</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(inner);</span></span></code></pre>
+
+<p>Cleanup runs in reverse order, so <code>outer</code> is released before <code>inner</code> and the
+program is correct. The checker still reports that <code>inner</code> can outlive its
+region. The same warning appears when <code>outer</code> is declared in a nested block,
+when you free <code>outer</code> yourself, and when a handle with a <code>$region.effect</code>
+contract keeps another <code>auto</code> handle.</p>
+<p>If you declare <code>outer</code> first, the warning is accurate: <code>outer</code> still holds
+<code>inner</code> after <code>inner</code> is released.</p>
+<p>When both objects can share a lifetime, allocate them in one region:</p>
+<pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">auto</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> {</span>
+</span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">  Array</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> inner </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> []</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
+</span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">  Array</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> outer </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> []</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">  outer.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">push</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(inner);</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
+
+<p>Otherwise, check that the object that keeps the handle is released first.
+Ordinary translation continues after the warning. <code>--strict-regions</code> and
+<code>meta</code> functions reject the store, so there you must use one region.</p>
 <h2 id="what-the-warnings-do-not-cover"><a class="header" href="#what-the-warnings-do-not-cover">What the warnings do not cover</a></h2>
 <p>Suppose you store an address from the current function’s frame through a raw
 pointer. If the destination is unknown or belongs to a parameter’s object,
@@ -5163,7 +5196,7 @@ aggregate copy, or unmodeled scope ending is an obstacle, not a compiler
 warning or error. A project may provide explicit native effect contracts to
 the audit; they are assumptions of its result and do not change compilation.
 The optional command and its contract format are described in the
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/commands/graph/README.md#conditional-lifetime-proof">source graph reference</a>.
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/commands/graph/README.md#conditional-lifetime-proof">source graph reference</a>.
 The proof concerns scoped ownership and lifetime. It does not establish
 general C memory safety or correctness of emitted code.</p>
 <h2 id="how-the-check-works"><a class="header" href="#how-the-check-works">How the check works</a></h2>
@@ -5877,8 +5910,10 @@ adoption written as a declaration by mistake.</p>
 itself is not a participant. Expressions with the base’s exact static type
 continue to use its own methods.</p>
 <p>A typedef can inherit the nearest visible ancestor’s resolved protocol
-methods without its own adoption. It also inherits the associated types,
-conversions, and representation unchanged. The compiler creates no new
+methods without its own adoption. A method the typedef declares itself takes
+the place of the inherited one, in operators and <code>auto</code> cleanup as well as
+dot calls. The typedef also inherits the associated types, conversions, and
+representation unchanged. The compiler creates no new
 adoption, adapter, alias, descriptor, tag, or registration for that use. A
 <code>Var</code> descriptor is the per-tag table of methods the runtime uses for boxed
 values.</p>
@@ -7956,7 +7991,7 @@ meets compile-time code, and means evaluate now and insert the result.</p>
 captures come from its value, so a <code>$f(...)</code> call in it runs while the
 body is translated. Only meta code linked into the compiler can run then,
 such as the
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/grammar.x">source-form builders</a>.
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/grammar.x">source-form builders</a>.
 A call of a project function waits until the body runs, so a pattern built
 by one cannot capture.</p>
 <p>Each unit gets its own <code>meta static</code> values: the helper runs their
@@ -9837,7 +9872,8 @@ bundles for PCRE2, yyjson, libcurl, termbox2, libuv, and BLIS on macOS
 Linux x86_64; <a href="https://x2c-lang.dev/packages/index.txt">the package index</a>
 lists them. Build any other package’s bundle, including raylib’s,
 SQLite’s, and x2cui’s, from a checkout. Experimental <code>x2cui</code>, <code>file_store</code>,
-and <code>gpu</code> are checkout-only. Set <code>GPU=1</code> to include <code>gpu</code> in local package
+and <code>gpu</code> are checkout-only. <code>app_crash</code> and <code>app_native</code> are also
+checkout-only. Set <code>GPU=1</code> to include <code>gpu</code> in local package
 checks; <code>gpu/cui</code> presents a CUI interface on a WebGPU drawable. See the
 <a href="https://github.com/gwf/x2c/blob/dev/packages/gpu/README.md">gpu package</a>
 and <a href="https://github.com/gwf/x2c/blob/dev/packages/gpu/cui/README.md">presenter</a>.
@@ -10899,7 +10935,7 @@ private directory:</p>
 <p><code>+</code> joins a <code>Path</code> with a <code>String</code>, another <code>Path</code>, or a C string literal and
 produces a <code>String</code>, as in <code>path + ".o"</code>. Slicing is a <code>String</code> operation.
 Convert a <code>Path</code> to a <code>String</code> to slice it.</p>
-<p><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/examples/scripts/line-counts.x"><code>examples/scripts/line-counts.x</code></a>
+<p><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/examples/scripts/line-counts.x"><code>examples/scripts/line-counts.x</code></a>
 combines commands and paths: it builds a small tree, counts lines with
 parallel jobs, and writes a report.</p>
 <h2 id="environment"><a class="header" href="#environment">Environment</a></h2>
@@ -10992,7 +11028,7 @@ Options:
 </code></pre>
 <p>A script with subcommands reads the first word itself and parses the rest
 with that command’s spec.
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/etc/x2c-payload.x"><code>etc/x2c-payload.x</code></a>,
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/etc/x2c-payload.x"><code>etc/x2c-payload.x</code></a>,
 which <code>make install</code> runs, works this way.</p>
 <h2 id="checksums"><a class="header" href="#checksums">Checksums</a></h2>
 <p><code>digest.x</code> computes SHA-256 digests, spelled as the lowercase hexadecimal
@@ -11049,7 +11085,7 @@ plain C string literal for the pattern.</p>
 <p>Matching is byte by byte, so <code>.</code> and <code>\w</code> treat a multi-byte character as
 several bytes, and <code>(?i)</code> folds only ASCII letters. There is no lookahead,
 lookbehind, or backreference. The
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/packages/pcre2/README.md"><code>pcre2</code> package</a>
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/packages/pcre2/README.md"><code>pcre2</code> package</a>
 has all of those and Unicode. Its types are <code>Regexp</code>, <code>RegexpMatch</code>, and
 <code>RegexpCapture</code>, with the same methods. To switch to it, import the package
 with those names, rename the types, and add the options argument to
@@ -11144,7 +11180,7 @@ one run of insertions.</p>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">#include</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8"> "json.x"</span></span></code></pre>
 
 <p>The JSON conversion functions in <code>json.x</code> have the same names as those in
-the <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/packages/yyjson/README.md"><code>yyjson</code> package</a>.
+the <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/packages/yyjson/README.md"><code>yyjson</code> package</a>.
 To switch a script to the package, replace that line with
 <code>import "yyjson" with Json;</code>.</p>
 <p><code>Json.parse</code> reads JSON text and <code>Json.read_file</code> reads a JSON file. The
@@ -11539,6 +11575,10 @@ Channels while other requests run. In both modes the channel bounds queued
 connections; the kernel backlog holds
 additional arrivals. A keep-alive connection occupies one worker while it
 waits for another request. Size the pool for the expected persistent clients.</p>
+<p>If the host runs out of descriptors or memory, the acceptor logs one warning
+in category <code>&lt;http&gt;</code> and retries every 100 milliseconds. Connections that
+arrive meanwhile may wait in the kernel backlog or be closed, depending on the
+host.</p>
 <p>Each request runs inside an isolated <code>Context</code>, which reclaims its temporary
 collections and text. Store persistent mutable application data in an owner
 that outlives the request. Follow <a href="#explicit-storage-ownership">storage ownership</a>
@@ -11564,7 +11604,7 @@ type from the file extension. It buffers each file response in memory and
 returns 404 for a missing file.</p>
 <p>Core networking supplies plain TCP, and <code>HttpServer</code> has no TLS hook. Put a
 TLS reverse proxy in front of an HTTP service for deployment.</p>
-<p>The <a href="https://github.com/gwf/x2c/tree/e286c5116082f4323b8c4367bee64512cb8384dc/examples/apps/notes">notes service</a>
+<p>The <a href="https://github.com/gwf/x2c/tree/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/examples/apps/notes">notes service</a>
 serves a page and a JSON API for creating, editing, tagging, and searching
 notes. SQLite preserves its data across restarts. It builds from a source
 checkout. Its README explains setup, API requests, and the external HTTP
@@ -11685,6 +11725,8 @@ even if the original body had no braces.</p>
 <p>The converter compares the compiler’s ASTs before and after conversion. If
 they differ, it leaves the file alone. This can happen when the indentation
 would attach an <code>else</code> or a body to a different statement.</p>
+<p>The AST names a macro definition without its body. A change inside a macro
+body is found only where the same file uses the macro.</p>
 <p>A <code>.xp</code> file writes macros the same way. The
 <a href="#indentation-syntax-1">language reference</a> lists
 every layout rule. The complete programs above show the notation in use.</p>
@@ -12083,7 +12125,11 @@ a source-level <code>#pragma once</code> only when its own <code>.x</code> inclu
 Ordinary translation resolves includes itself and terminates cycles without
 it. These modes and <code>--dump-cpp</code> reject module units and indented units,
 because the host preprocessor reads them as C. <code>--cpp-symbols</code> and
-<code>--live-symbols</code> also reject script units, because the <code>#!</code> line is not C.</p>
+<code>--live-symbols</code> also reject script units, because the <code>#!</code> line is not C.
+They do not read a file-scope <code>expand</code> applied to an inline <code>macro</code>, in the
+unit or a file it includes. The host preprocessor also expands the macros of
+system headers, so a use of <code>I</code> from <code>&lt;complex.h&gt;</code> becomes an imaginary
+literal, which <span class="x2c-wordmark">x2c</span> does not read.</p>
 <p>Every ordinary <code>.x</code> translation unit implicitly loads the <code>x2c.x</code> standard
 runtime prelude. The compiler also emits <code>#include "x2c.h"</code> in its generated
 header. An explicit <code>#include "x2c.x"</code> is also accepted; it does not change
@@ -12358,8 +12404,9 @@ leading <code>@</code>, as in <code>@$time("load")</code>, on the line before th
 wraps. Without the <code>@</code>, the line would end with <code>;</code> as a statement macro
 call does.</li>
 <li><strong>Explicit forms.</strong> Braces and semicolons written explicitly keep their
-meaning, and braces that make values, such as initializers and Map
-literals, never open blocks.</li>
+meaning. A line that ends at the closing brace of a block, such as a
+function, macro, or control body, takes no <code>;</code>. Braces that make values,
+such as initializers and Map literals, never open blocks.</li>
 </ul>
 <p>The tokenizer rewrites each indented form into these brace-form tokens.
 A block is the deeper lines that follow its header, and it closes where the
@@ -13027,7 +13074,9 @@ declarations.</p>
 ancestor’s resolved conformance. It reuses the ancestor’s methods, associated
 types, conversions, and representation without creating an adoption, adapter,
 native alias, descriptor, runtime tag, registration, or conformance output for
-the descendant. An exact descendant adoption resolves a new conformance and
+the descendant. A method that the descendant or a nearer ancestor declares
+replaces the inherited member, as <a href="#dot-call-lookup">dot-call lookup</a>
+describes. An exact descendant adoption resolves a new conformance and
 takes precedence. If that exact adoption is invalid, it is diagnosed and lookup
 does not fall back to an older ancestor. A local ancestor adoption is inherited
 only in translation units where that adoption is visible.</p>
@@ -13094,11 +13143,18 @@ participant’s static signature.</p>
 each typedef parent. At each type, it tries the type’s own method, then a
 method added by an imported package, then the member selected by protocol
 conformance.</p>
-<p>The nearest adopted conformance may be exact or inherited. If it resolves the
-member as anything other than <code>implemented</code>, its selection takes precedence
-over the type’s own method. If the conformance is inherited and the type’s
-own method would otherwise handle the call, the compiler reports an error.
-Adopt the protocol explicitly for that type to select its own method.</p>
+<p>If a type’s own adoption resolves the member as anything other than
+<code>implemented</code>, that selection takes precedence over the type’s own method. An
+inherited conformance never hides a nearer type’s method.</p>
+<p>Operators, <code>in</code>, <code>foreach</code>, truth tests, and <code>auto</code> cleanup select the same
+nearest method when an inherited conformance supplies the member. The method
+must have a signature that an adoption by its type would accept. Otherwise
+these forms keep the inherited member. Inside the replacement’s own body they
+also use the inherited member, so <code>return a == b;</code> in <code>Row.equal</code> does not
+call itself.</p>
+<p>A boxed value dispatches through its runtime tag. A derived type without its
+own <code>Var</code> adoption shares its ancestor’s tag, so a call on the box runs the
+ancestor’s method.</p>
 <h3 id="conversions-required-by-adapters"><a class="header" href="#conversions-required-by-adapters">Conversions required by adapters</a></h3>
 <p>The selected methods determine which conversions an adoption needs. The
 compiler generates adapters for those methods and requires only the
@@ -15729,9 +15785,9 @@ ambient <code>Error</code> channel.</p>
 <h2 id="indexing-and-slicing-1"><a class="header" href="#indexing-and-slicing-1">Indexing and slicing</a></h2>
 <p>Native C arrays and pointers retain C indexing. <code>Array</code>, <code>List</code>, <code>String</code>, and
 <code>Map</code> also define indexed access.</p>
-<p>A typedef of one of these four collections inherits its bracket reads. An
-exact <code>getindex</code> method on the alias takes precedence over the inherited
-getter. A typedef of an ordinary C pointer keeps native indexing unless it
+<p>A typedef of one of these four collections inherits its bracket reads. A
+<code>getindex</code> method on the alias, or on the nearest typedef parent that declares
+one, takes precedence over the inherited getter. A typedef of an ordinary C pointer keeps native indexing unless it
 defines its own <code>getindex</code> method. Indexed writes and updates continue to use
 the collection’s mutation operations; a read override does not replace them.</p>
 <ul>
@@ -15849,7 +15905,7 @@ when the lambda is created, provided their types convert to and from <code>Var</
 <li>assignment, updates, taking a captured binding’s address, and passing it by
 reference require <code>using &amp;name</code>. Explicit readers and writers share the
 original binding; adding another lambda cannot change a snapshot;</li>
-<li>globals remain directly accessible.</li>
+<li>globals and the enumerators of a local <code>enum</code> remain directly accessible.</li>
 </ul>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Func</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> read </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> %!</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">() </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">=&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value;</span>
@@ -15881,7 +15937,9 @@ parameters keep the address of the typed lvalue. If a pointer parameter has
 no <code>Var</code> tag of its own, as with <code>const char *</code> or <code>struct timespec *</code>, it
 accepts any pointer or <code>String</code> argument. A C string argument such as
 <code>"localhost"</code> or a <code>char *</code> value converts to <code>String</code> as it would for any
-<code>Var</code> destination.</p>
+<code>Var</code> destination, and an enumerator or <code>enum</code> object converts to its integer
+value. An argument with no <span class="x2c-wordmark">x2c</span> type, such as an object-like C macro, is an
+error; cast it or assign it to a typed variable first.</p>
 <p>A struct parameter passed by value receives a <code>&lt;p48&gt;</code> pointer to the bytes to
 copy. A struct result arrives as a <code>&lt;p48&gt;</code> pointer to a copy in the active
 <code>Scope</code>. Native code passes the address as <code>void *</code> because a struct pointer
@@ -15916,6 +15974,11 @@ single evaluation. Calling the <code>Func</code> allocates no capture storage.</
 referent. <code>using &amp;name</code> retains the caller’s alias without another cell.
 Reference captures retain the source’s qualifiers: capturing a <code>const</code> object
 by reference does not make it writable.</p>
+<p>An array captured by reference keeps the bounds it was declared with. For a
+variable-length array, the lambda records the element counts when it is
+created, so a later change to the variable that sized the array has no
+effect, and <code>sizeof</code> in the body gives the array’s size. An array parameter
+is a pointer, as in C, so the lambda shares that pointer.</p>
 <p>Nested lambdas capture from their enclosing lexical environment. Sharing an
 original variable requires <code>using &amp;name</code> at every enclosing lambda. An inner
 reference clause cannot reach through an enclosing snapshot. A nested
@@ -15937,9 +16000,10 @@ function handles have file-static lifetime.</p>
 <p>A <code>switch</code> whose selector has static type <code>String</code>, or an alias of <code>String</code>,
 selects its case by content. Each case label of that switch is a string
 literal, including adjacent literals and a native macro that expands to one;
-any other label is an error. A label matches when <code>selector == "label"</code> holds
-under the ordinary <code>String</code> comparison, so <code>case ""</code> matches the empty
-<code>String</code>, which is null. The selector is evaluated once. Adjacent labels,
+any other label is an error, and so is a label equal to an earlier one. A
+label matches when <code>selector == "label"</code> holds under the ordinary <code>String</code>
+comparison, so <code>case ""</code> matches the empty <code>String</code>, which is null. The
+selector is evaluated once. Adjacent labels,
 <code>default</code> in any position, fallthrough, <code>break</code>, an enclosing loop’s
 <code>continue</code>, nested switches, and labels inside nested blocks behave as in an
 integer switch. A <code>char *</code>, <code>const char *</code>, or <code>Var</code> selector keeps C’s
@@ -18121,7 +18185,7 @@ installation.</p>
 before it invokes <code>x2c-new</code>.</p>
 <p>The other <a href="#commands-1">external commands</a> each run a program named
 <code>x2c-&lt;command&gt;</code>. An installation includes <code>bind</code>, <code>graph</code>, <code>lint</code>, <code>lsp</code>,
-<code>repl</code>, <code>test</code>, and <code>update</code>.</p>
+<code>repl</code>, <code>test</code>, <code>update</code>, and <code>web</code>.</p>
 <p>This chapter has these sections:</p>
 <ul>
 <li><a href="#translate-to-c">Translate to C</a>: generated files, parallel translation,
@@ -18642,8 +18706,28 @@ unknown targets, and dependency cycles are errors before any action runs.</p>
 <p>Static libraries can depend on other static libraries. Each archive holds
 the target’s own objects. An executable or module links each reachable
 archive once, before the libraries it uses.</p>
-<p>A target can set defines, C flags, library directories, libraries, link
-flags, package directories, and an output. To build a native module, set
+<p>A target can also include the <span class="x2c-wordmark">x2c</span> sources of each library it reaches. The C
+compiler finds their generated headers without further settings. The include
+itself resolves like any other, so name the library’s source directory in the
+including target’s <code>include-dirs</code>, or use a path relative to the including
+file. With <code>include-dirs = ["src/core"]</code> in <code>demo</code> above, <code>src/main.x</code> can use
+<code>#include "core.x"</code>.</p>
+<p>The manifest accepts these keys:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Table</th><th>Keys</th></tr>
+</thead>
+<tbody>
+<tr><td><code>[project]</code></td><td><code>name</code>, <code>default-target</code>, <code>build-dir</code></td></tr>
+<tr><td><code>[target.NAME]</code> strings</td><td><code>kind</code>, <code>output</code></td></tr>
+<tr><td><code>[target.NAME]</code> arrays</td><td><code>sources</code>, <code>exclude</code>, <code>dependencies</code>, <code>native-modules</code>, <code>include-dirs</code>, <code>package-dirs</code>, <code>defines</code>, <code>c-flags</code>, <code>library-dirs</code>, <code>libraries</code>, <code>link-flags</code></td></tr>
+<tr><td><code>[target.NAME.profile.PROFILE]</code></td><td><code>optimization</code>, <code>debug</code>, <code>defines</code>, <code>c-flags</code>, <code>link-flags</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>In a profile, <code>optimization</code> is a string, <code>debug</code> is a boolean, and the
+other keys are arrays. To build a native module, set
 <code>kind = "meta-module"</code>. A target’s <code>native-modules</code> field lists the module
 targets to load during translation. Like <code>dependencies</code>, those modules build
 first. If a module changes, <span class="x2c-wordmark">x2c</span> retranslates every target that loads it.</p>
@@ -18859,6 +18943,15 @@ run <a href="#x2c-test"><code>test</code></a>, or build and preview a <a href="#
 <code>list</code>, or <code>package</code>. Check for <a href="#compiler-updates">compiler updates</a>
 with <code>update</code>.</li>
 </ul>
+<h3 id="x2c-cache"><a class="header" href="#x2c-cache"><span class="x2c-wordmark">x2c</span> cache</a></h3>
+<p>The experimental <code>cache</code> command is available in a checkout after
+<code>make commands</code>. <code>x2c cache status</code> prints the resolved cache root and the
+entry count and allocated bytes by family. It uses the same root as
+<code>x2c env cache_dir</code>.</p>
+<p>Pruning previews old project and support entries by default. Let all
+processes using the cache exit before applying a prune. The <a href="https://github.com/gwf/x2c/blob/dev/commands/cache/README.md">cache command
+reference</a>
+lists the options and explains how apply handles partial removal.</p>
 <h3 id="x2c-web"><a class="header" href="#x2c-web"><span class="x2c-wordmark">x2c</span> web</a></h3>
 <p>Build a terminal program on your development machine. The last argument
 names a new directory for the public files. All paths are relative to
@@ -19067,8 +19160,9 @@ opened the region.</li>
 <code>Scope.free</code>, <code>Array.free</code>, or <code>cleanup</code>.</li>
 <li><code>bad-free</code> reports that <code>Scope.free</code> or <code>Scope.realloc</code> was given a literal, a
 local’s address, or other storage no Scope allocator returned.</li>
-<li><code>literal</code> reports that a bare word inside a macro is a <code>Symbol</code> where a value was
-probably meant, and shows the unquoted spelling that inserts the value.</li>
+<li><code>literal</code> reports that a bare word in quoted data has the name of an
+object-like <code>#define</code>. The word is a <code>Symbol</code> there. The warning shows the
+unquoted spelling that inserts the macro’s value.</li>
 <li><code>macro</code> carries what a macro reported through <code>x2c_diagnostic_warn</code>, at the
 invocation, with the notes the macro supplied.</li>
 <li><code>conversion</code> reports that a cast or explicit converter call spells a conversion
@@ -21993,8 +22087,8 @@ the stop request with message commitment. Allocation,
 <code>Error</code> dispatch, and payload destruction happen outside the lock.</p>
 <h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
 <ul>
-<li><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/examples/power/channel-word-count.x"><code>power/channel-word-count</code></a></li>
-<li><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/examples/power/channel-service.x"><code>power/channel-service</code></a></li>
+<li><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/examples/power/channel-word-count.x"><code>power/channel-word-count</code></a></li>
+<li><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/examples/power/channel-service.x"><code>power/channel-service</code></a></li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><!-- Generated by `make doc-generate` from
      runtime entry files and the compiler's definitions. Do not edit by hand. -->
@@ -24443,7 +24537,9 @@ failure while binding, as <code>Listener.bind</code> does.</p>
 <h4 id="httpserverserve"><a class="header" href="#httpserverserve">HttpServer.serve</a></h4>
 <p><code>void HttpServer.serve(HttpServer s)</code></p>
 <p>Runs the acceptor on the calling thread until stopped. Before returning, it
-closes the queue and joins every worker.</p>
+closes the queue and joins every worker.
+If the host runs out of descriptors or memory, the acceptor logs a warning
+and retries until it can accept again.</p>
 <p><strong>Raises:</strong> <code>&lt;bad-arg&gt;</code> for NULL.</p>
 <p>Source: <code>lib/http.x</code></p>
 <p><a id="HttpServer.start"></a></p>
@@ -24569,7 +24665,7 @@ request without a matching HEAD route uses the first matching GET route.</p>
 <p>Source: <code>lib/http.x</code></p>
 <h2 id="examples-1"><a class="header" href="#examples-1">Examples</a></h2>
 <ul>
-<li><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/examples/apps/notes/notes.x"><code>apps/notes/notes</code></a></li>
+<li><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/examples/apps/notes/notes.x"><code>apps/notes/notes</code></a></li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><!-- Generated by `make doc-generate` from
      runtime entry files and the compiler's definitions. Do not edit by hand. -->
@@ -29623,7 +29719,7 @@ components, and backslash to quote the next character. As in a shell, a
 wildcard does not match a leading dot; spell the dot to match it.</p>
 <h2 id="examples-2"><a class="header" href="#examples-2">Examples</a></h2>
 <ul>
-<li><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/examples/scripts/line-counts.x"><code>scripts/line-counts</code></a></li>
+<li><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/examples/scripts/line-counts.x"><code>scripts/line-counts</code></a></li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><!-- Generated by `make doc-generate` from
      runtime entry files and the compiler's definitions. Do not edit by hand. -->
@@ -30236,7 +30332,7 @@ signal has status 128 plus the signal number. <code>Env.get</code> reads the cal
 process’s environment. The <code>env</code> option sets the child’s environment.</p>
 <h2 id="examples-3"><a class="header" href="#examples-3">Examples</a></h2>
 <ul>
-<li><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/examples/scripts/line-counts.x"><code>scripts/line-counts</code></a></li>
+<li><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/examples/scripts/line-counts.x"><code>scripts/line-counts</code></a></li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><!-- Generated by `make doc-generate` from
      runtime entry files and the compiler's definitions. Do not edit by hand. -->
@@ -31837,8 +31933,10 @@ This walks scope parents, never object references.</p>
 reclaimed: by <code>Scope.free</code>, by <code>Scope.realloc</code> to size zero, by the
 close or destruction of its scope, or by thread and process shutdown.
 The finalizer follows the block through <code>Scope.move</code> and survives
-<code>Scope.realloc</code>, which passes <code>drop</code> the resized pointer. Blocks are
-reclaimed most recent first, so a finalizer sees older blocks still live.</p>
+<code>Scope.realloc</code>, which passes <code>drop</code> the resized pointer. A dying scope
+destroys its child scopes first, then reclaims its own blocks most recent
+first. A finalizer sees older blocks of its own scope still live, but not
+storage in a child scope, such as the hash table of a very large Map.</p>
 <p>A wrapper for a native handle allocates its record this way and releases
 the handle from <code>drop</code>; an explicit early release that clears the field
 leaves nothing for the finalizer to do. <code>drop</code> runs on the thread that
@@ -33902,7 +34000,7 @@ use the view. To obtain a canonical <code>String</code> in the active pool, call
 <p>Source: <code>lib/substring.x</code></p>
 <h2 id="examples-4"><a class="header" href="#examples-4">Examples</a></h2>
 <ul>
-<li><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/examples/c2x2c/words-v2.x"><code>c2x2c/words-v2</code></a></li>
+<li><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/examples/c2x2c/words-v2.x"><code>c2x2c/words-v2</code></a></li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><!-- Generated by `make doc-generate` from
      runtime entry files and the compiler's definitions. Do not edit by hand. -->
@@ -34121,7 +34219,7 @@ the table and exports the source <code>String</code>s used by its views.</p>
 <p>Source: <code>lib/substring-map.x</code></p>
 <h2 id="examples-5"><a class="header" href="#examples-5">Examples</a></h2>
 <ul>
-<li><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/examples/c2x2c/words-v4.x"><code>c2x2c/words-v4</code></a></li>
+<li><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/examples/c2x2c/words-v4.x"><code>c2x2c/words-v4</code></a></li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><!-- Generated by `make doc-generate` from
      runtime entry files and the compiler's definitions. Do not edit by hand. -->
@@ -34478,7 +34576,7 @@ Returns -1 with ECANCELED when the job stops.</p>
 <p>Source: <code>lib/task.x</code></p>
 <h2 id="examples-6"><a class="header" href="#examples-6">Examples</a></h2>
 <ul>
-<li><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/examples/power/channel-service.x"><code>power/channel-service</code></a></li>
+<li><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/examples/power/channel-service.x"><code>power/channel-service</code></a></li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><!-- Generated by `make doc-generate` from
      runtime entry files and the compiler's definitions. Do not edit by hand. -->
@@ -41709,7 +41807,7 @@ compiler has no built-in support for differentiation. The package in
 <p>Use <code>import "autodiff";</code> for the macros in the first four examples.
 To use the runtime tape, import its types with
 <code>import "autodiff" with AdTape, AdNode;</code>. The
-package’s <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/packages/autodiff/README.md">README</a>
+package’s <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/packages/autodiff/README.md">README</a>
 lists its files and checks.
 For other specialized capabilities, see <a href="#advanced-topics">Advanced Topics</a>.</p>
 <h2 id="dual-numbers"><a class="header" href="#dual-numbers">Dual numbers</a></h2>
@@ -42033,7 +42131,7 @@ Programming</em> 29, 2019.</li>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="training-and-inference-with-torch"><a class="header" href="#training-and-inference-with-torch">Training and Inference with torch</a></h1>
 <p>For package setup and supported operations, see the
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/packages/torch/README.md">Torch package README</a>.
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/packages/torch/README.md">Torch package README</a>.
 This chapter belongs to <a href="#advanced-topics">Advanced Topics</a>.</p>
 <p>The <code>torch</code> package provides <span class="x2c-wordmark">x2c</span> types and methods for PyTorch’s C++ library,
 libtorch. It wraps tensors, autograd, layers, optimizers, schedules,
@@ -42446,7 +42544,7 @@ widely across runs. Increasing the thread count reduced median MNIST
 training time and increased median time for both tensor chains.</p>
 <p>We ran these tests on 12 December 2026. MNIST used 50 warmup batches.
 We measured the two chain lifetimes separately. The
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/packages/torch/benchmarks/README.md">benchmark harness</a>
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/packages/torch/benchmarks/README.md">benchmark harness</a>
 describes the workloads, their counts, and how to reproduce them.</p>
 <p>*Explicit tabular training failed the stock PyTorch numerical check.
 Validation loss was 0.032155268 in <span class="x2c-wordmark">x2c</span> and 0.032100752 in Python.
@@ -42495,23 +42593,28 @@ one. Results agree with Python within float32 tolerance.</li>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="building-interfaces-with-x2cui"><a class="header" href="#building-interfaces-with-x2cui">Building Interfaces with x2cui</a></h1>
 <p>For the full component forms, collections, and build profile, see the
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/packages/x2cui/README.md">x2cui package README</a>.
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/packages/x2cui/README.md">x2cui package README</a>.
 This chapter belongs to <a href="#advanced-topics">Advanced Topics</a>.</p>
 <p>The <code>x2cui</code> package draws windows and user interfaces from <span class="x2c-wordmark">x2c</span>. It is an
-interface to <a href="https://github.com/yappologistic/CUI">CUI</a> revision
-<code>532c9c23fcbc</code> (after 1.4.0), a C99
+interface to <a href="https://github.com/yappologistic/CUI">CUI</a> 1.6.0, a C99
 immediate-mode UI library that draws its own components. A program
 describes the whole screen with calls on every frame. CUI lays the screen
 out, handles the mouse and keyboard, and draws it in a window or into
 pixels. The entry unit is <code>packages/x2cui/src/x2cui.x</code>, and every public
 name compiles to <code>x2cui__*</code>.</p>
 <p>The package is experimental and has no release bundle. Build it from a
-checkout. The pinned revision builds and renders off screen on macOS arm64
-and Ubuntu 24.04 arm64, and under Node with WebAssembly. We have not tested
-windowed applications on Linux. You can also run the gallery in a browser.</p>
-<p>Draw from one thread. CUI has no accessibility tree, inline input-method
-composition, or bidirectional text support. See <a href="#limits-1">Limits</a> for the
-remaining restrictions.</p>
+checkout. Native windows use Cocoa on macOS and X11 on Linux by default.
+You can also run the gallery in a browser. The package’s <code>PROFILE.md</code>
+covers the optional Wayland, SDL3, Vulkan, Metal and text shaping builds.</p>
+<p>The <a href="https://github.com/gwf/x2c/tree/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/packages/x2cui/examples/planner">planner</a>
+shares one model between a board and a grouped table. In a browser,
+the <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/packages/x2cui/examples/file-sizes.x">file size chart</a>
+uses <code>DevicePicker</code> to request file metadata. Iterate over each batch of
+<code>DeviceFile</code> records before the next poll. Commit the chart on <code>&lt;done&gt;</code>
+so cancelling a selection leaves the previous chart intact.</p>
+<p>Build the UI on one thread. A worker can call <code>app.wake()</code> after publishing
+a result. Join the worker before closing the window. See <a href="#limits-1">Limits</a>
+for the remaining restrictions.</p>
 <h2 id="a-first-program"><a class="header" href="#a-first-program">A first program</a></h2>
 <p>This program opens a window with a heading, a switch, a button, and a
 line of text that counts the clicks:</p>
@@ -42663,7 +42766,15 @@ components puts them in one <code>ui.column</code> or <code>ui.row</code>. Each 
 <code>m.unread ? medium : body</code> is a short value for the <code>font</code> option.</p>
 <p>Pass <code>ui.table</code> a Map literal of column titles and widths. Specify a width
 in pixels or use <code>fill</code>, <code>fit</code>, or <code>grow(w)</code>. Use <code>right(w)</code> or <code>center(w)</code>
-to align a column and <code>unsorted(w)</code> to disable sorting for it.</p>
+to align a column and <code>unsorted(w)</code> to disable sorting for it.
+Use <code>descending_first(right(100))</code> to start a numeric column high to low.
+To group rows, call <code>ui.table_group_row(open)</code>, draw the header cells and
+show that group’s data rows while <code>open</code> is true. <code>ui.table_reveal_row(i)</code>
+keeps data row <code>i</code> visible in a scrolling table. Group headers do not count.</p>
+<p>Pass <code>draggable: true</code> and <code>events: events</code> to <code>ui.tree_table</code> to capture
+a drop in a <code>cui_tree_table_events</code> variable. When <code>events.drop_count</code> is
+nonzero, <code>root = nodes.move(root, events)</code> applies it. Use the result before
+building another tree. Place a <code>ui.tree_table_menu</code> after the tree block.</p>
 <p>Start a row with <code>ui.table_row</code> and add cells with <code>ui.cell () { ... }</code> or
 <code>ui.cell_text(text)</code>. When you click a sortable header, CUI writes the
 column and direction into the <code>cui_table_sort</code> record you pass by pointer to
@@ -42682,7 +42793,7 @@ column and direction into the <code>cui_table_sort</code> record you pass by poi
 <p><code>examples/orders.x</code> sorts by <code>s.sort.column</code> before drawing. The README
 also describes the data grid, which draws only the rows on screen.</p>
 <h2 id="instruments"><a class="header" href="#instruments">Instruments</a></h2>
-<p>CUI 1.4 supplies <code>ui.dot_chart</code>, <code>ui.event_track</code>, <code>ui.readout</code>, and
+<p>CUI supplies <code>ui.dot_chart</code>, <code>ui.event_track</code>, <code>ui.readout</code>, and
 <code>ui.dot_display</code>. The Instruments gallery page shows all four. A dot
 chart takes <code>DotSeries</code> records and a separate sample count; each record
 borrows its sample array. Dot, line, and bar charts accept <code>annotations</code>
@@ -42693,6 +42804,30 @@ room for additions and updates the array’s length after CUI edits it.
 Its result reports additions, removals, selection, and dragging. The
 <code>hours</code> axis unit displays times of day, including values beyond 24.
 See the package README for calls and ownership details.</p>
+<h2 id="live-parameter-editor"><a class="header" href="#live-parameter-editor">Live parameter editor</a></h2>
+<p>Call <code>ui.parameters</code> with an ID and a writable struct. The compiler generates
+an inspector row for each field in declaration order. An edit updates the
+struct in place. The call returns true if any visible row changed this frame.</p>
+<!-- ignore: an import needs the built x2cui package archive. -->
+<pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight ignore"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">typedef</span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1"> struct</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> Controls { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">float</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> speed; </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> shape; </span><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">bool</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> glow; cui_color tint; } Controls;</span>
+</span><span class="line">
+</span><span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#8B857F">// Initialize once before the frame loop.</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">Controls p </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> {</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">2</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#E9E5DF">true</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, {</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">12</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">180</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">225</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">255</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}};</span>
+</span><span class="line">
+</span><span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#8B857F">// Inside the loop, after obtaining ui.</span>
+</span><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">bool</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> changed </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> ui.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">parameters</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"controls"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, p,</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">  speed: {label: </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"Speed"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, min: </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">0</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, max: </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">10</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, step: </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">0.1</span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">f</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, suffix: </span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"px"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">},</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">  shape: {items: </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">%(</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">"</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">Ring</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">"</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> "</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">Disk</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">"</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">)</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}, tint: {visible: p.glow});</span></span></code></pre>
+
+<p>A plain <code>ui.parameters("controls", p)</code> uses the field names as labels.
+Use distinct labels within an inspector. Drag a number or its label to
+adjust it. Click a number to type. Use <code>items</code> on an <code>int</code> for a zero-based
+choice. Other fields can be <code>int</code>, <code>float</code>, <code>bool</code> or <code>cui_color</code>.
+The remaining options go to the corresponding property control.</p>
+<p>Pass nested records separately with different IDs. Surround a call with a
+conditional to hide a group. Keep a copy of the struct to restore a preset.
+The application owns history and decides which changes restart a simulation.
+For a narrow inspector, allow space or scrolling for labels above controls.</p>
 <h2 id="data-the-ui-changes"><a class="header" href="#data-the-ui-changes">Data the UI changes</a></h2>
 <p>Some components read an array of CUI’s own records, such as a tab bar’s
 tabs or a chart’s bands. Constant data is an Array literal of Map literals,
@@ -42760,6 +42895,23 @@ a component’s option:</p>
 
 </div>
 
+<h2 id="boards-and-editable-links"><a class="header" href="#boards-and-editable-links">Boards and editable links</a></h2>
+<p>The Board gallery page keeps the pan and zoom in a <code>cui_node_view</code>. It
+stores a rectangle for each step and a <code>TextField</code> for each link label.
+Keep them alive across frames. The board writes new positions and sizes
+into the rectangles. Items outside the view can skip their content block.</p>
+<!-- ignore: this excerpt uses the gallery's persistent board model. -->
+<pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight ignore"><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">ui.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">board</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> (</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"plan"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, view, height: </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">420</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, snap: </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">8</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">) {</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">  ui.board_item (</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, draft, tone: info) { ui.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">text</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"Draft"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">); }</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">  ui.board_item (</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">2</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, review, tone: success) { ui.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">text</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9EDFB8">"Review"</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">); }</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">  ui.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#E9E5DF">board_link</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5">2</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">, label_edit: label, path: elbow, end_cap: arrow);</span>
+</span><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">}</span></span></code></pre>
+
+<p>At the start of the board block, read creation, activation, deletion and
+label changes before drawing the model. Keep IDs stable and remove links
+to deleted items. Use <code>ui.board_menu ("plan", target)</code> after the board
+block to show actions for the item, link or empty spot under the pointer.
+See <a href="https://github.com/gwf/x2c/blob/dev/packages/x2cui/examples/gallery/board.x">the complete example</a>.</p>
 <h2 id="window-titles-and-footer-help"><a class="header" href="#window-titles-and-footer-help">Window titles and footer help</a></h2>
 <p>On macOS, <code>app.set_title_visible(false)</code> hides title text while keeping native
 window controls, dragging, resizing, and title metadata. It returns true there
@@ -42812,10 +42964,10 @@ folder that match a search, one <code>ui.item</code> row each, with a context
 menu. <code>builds/mail --shot IMAGE.png</code> draws the inbox.</li>
 <li><code>orders.x</code> is a table of recent orders with a Map of columns, sorted
 by the header clicked. <code>builds/orders --shot IMAGE.png</code> draws it.</li>
-<li><code>gallery.x</code> has 27 pages, with each page and its state in a file under
+<li><code>gallery.x</code> has 28 pages, with each page and its state in a file under
 <code>examples/gallery/</code>. It ports CUI’s gallery and adds an Instruments
 page for dot charts, event tracks, readouts, and dot displays. Further pages
-cover creative controls, voice displays, and loading patterns.
+cover creative controls, voice displays, loading patterns and boards.
 <code>make -C packages/x2cui run-gallery</code> opens it,
 <code>builds/gallery --page buttons</code> shows one page without the sidebar, and
 <code>builds/gallery --shots DIR</code> draws every page.</li>
@@ -42824,7 +42976,7 @@ for and shows the frame rate. <code>make -C packages/x2cui run-stress</code> ope
 it. <code>builds/stress --frames N</code> times N frames off screen and prints the
 means.</li>
 <li><code>scenes.x</code> is a check, not an application. It draws one small scene for
-each of CUI’s 232 component entries, and <code>--check</code> fails when a component in
+each of CUI’s 241 component entries, and <code>--check</code> fails when a component in
 CUI’s header has no scene.</li>
 </ul>
 <p>Run the gallery and stress test in your browser at the
@@ -42841,7 +42993,14 @@ WebAssembly memory and JavaScript Promise Integration. The pinned revision
 has been tested off screen under Node and interactively in headless Chromium;
 see the package’s <code>PROFILE.md</code> for verification details.</p>
 <h2 id="additional-controls-and-input-services"><a class="header" href="#additional-controls-and-input-services">Additional controls and input services</a></h2>
-<p>The experimental revision adds creative sliders and palette tools, grouped
+<p>Use <code>ui.click_on_press (true) { ... }</code> for controls that should act on
+press. Drag controls still act on release. <code>ui.focus_id(id)</code> requests
+focus. <code>ui.command_palette_query()</code> reads the search text. A successful
+<code>ui.json_view_selection(id, path, value)</code> copies the two Strings. The
+selected root has an empty path. Decode PNG or JPEG bytes with
+<code>ui.image_load_memory(bytes, width, height)</code> and release a nonzero result
+with <code>ui.image_destroy(texture)</code>.</p>
+<p>CUI also supplies creative sliders and palette tools, grouped
 and floating toolbars, text formatting, canvas controls, selection actions,
 voice waveforms and notes, and loading patterns. <code>ui.spinner</code> accepts style
 options while preserving the default ring. <code>ui.skeleton_group</code>, <code>ui.veil</code>,
@@ -42856,9 +43015,16 @@ uses a separate stable ID and previous-frame geometry. It captures both
 axes; content-edge handoff to a parent is the custom component’s decision.
 Focused-component keyboard handling is described below. IME composition
 remains outside that contract.</p>
-<p>The native App methods include maximize, minimize, restore, window_state,
-placement, set_position, and follow_system_theme. They retain CUI’s platform
-contracts; see the pinned raw header for placement support on each backend.</p>
+<p><code>app.fullscreen()</code> enters fullscreen and <code>app.restore()</code> returns to the
+previous placement. A window manager may report <code>CUI_WINDOW_FULLSCREEN</code>
+a few frames later. <code>app.frame_live(draw, user)</code> also registers a resize
+callback for the duration of a frame step. Keep the ordinary frame loop.
+Native title-bar controls and translucent backdrops depend on the platform.
+Check <code>app.custom_title_bar()</code> and <code>app.backdrop()</code> after requesting them.</p>
+<p>Use <code>app.set_sw_threads(n)</code> or <code>screen.set_threads(n)</code> to set the software
+renderer thread count. <code>Offscreen</code> can reuse pixels between frames with
+<code>screen.set_incremental(true)</code>. After <code>screen.end()</code>, use
+<code>screen.last_damage(x, y, width, height)</code> to get the changed area in pixels.</p>
 <h2 id="focused-component-keyboard-handling"><a class="header" href="#focused-component-keyboard-handling">Focused-component keyboard handling</a></h2>
 <p><code>ui.canvas_input(id, width, height, paint, user, user_size)</code> submits a custom
 component that can receive focus and interpret keys without a text buffer.
@@ -42904,21 +43070,24 @@ request’s symbol and token with <code>pending(&amp;request)</code>. Reading le
 request pending. Answer with the token and either <code>&lt;accept&gt;</code> or <code>&lt;cancel&gt;</code>.</p>
 <p>Repeated requests count as one. A quit request replaces a pending close and
 gets a fresh token. A response with a stale token returns false.</p>
+<p>On Linux, AppExit keeps an intercepted window close pending until answered.
+A loop without AppExit can use <code>app.set_intercept_close(true)</code>, read each
+request once with <code>app.close_requested()</code> and call <code>app.quit()</code> to accept.</p>
 <p>The macOS implementation forwards the existing native delegate and intercepts
 ordinary close and AppKit quit. It supports one window per process with
 CUI-owned delegates. A browser supports the same in-application decisions and
 <code>set_unsaved(bool)</code> for its standard unload notification. The browser controls
 that notification and does not permit an asynchronous custom save dialog on
-unload. Other native platforms and Node cannot attach AppExit in this version.</p>
+unload. Node has no browser window to attach.</p>
 <p>The host owns document state, the decision dialog, and saving. It can keep a
 request pending across asynchronous saves and use <code>Ui.request_wakeup</code> while
 completion is pending. Existing applications keep their lifecycle behavior
 unless they attach AppExit. Raw CUI quit still ends the loop immediately.
-The <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/packages/x2cui/README.md#deferred-close-and-quit">package example</a>
+The <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/packages/x2cui/README.md#deferred-close-and-quit">package example</a>
 shows construction, request handling, cleanup, and support reporting.</p>
 <h2 id="the-native-api"><a class="header" href="#the-native-api">The native API</a></h2>
 <p>Importing the package also makes CUI’s C API available under its own
-names, through the published header <code>src/cui-1.4.h</code>. <code>Ui</code> is CUI’s
+names, through the published header <code>src/cui-1.6.h</code>. <code>Ui</code> is CUI’s
 <code>cui_ctx *</code> and <code>App</code> is its <code>cui_app *</code>, so a raw CUI call and a method
 form can act on the same object. <code>tests/test-raw-api.x</code> calls CUI’s C
 functions directly after <code>import "x2cui"</code>.</p>
@@ -42976,18 +43145,18 @@ and set the count to 40 while the window is open.</p>
 <h2 id="limits-1"><a class="header" href="#limits-1">Limits</a></h2>
 <ul>
 <li>The package is experimental. Native builds are supported on macOS arm64
-and Linux arm64 and x86_64. On Linux the package passes its off-screen
-checks; the windowed path has not been tested there.</li>
+and Linux arm64 and x86_64. The X11 window checks can run under Xvfb.</li>
 <li>There is no release bundle; build the package from a checkout.</li>
 <li>The browser build needs Memory64, JavaScript Promise Integration, and
 WebGL 2.</li>
 <li>CUI has no accessibility tree, no inline input-method composition, and
-no bidirectional text.</li>
+limited bidirectional text support in the optional shaping build.</li>
 <li>A program draws from one thread. The package keeps one unlocked table,
 shared by every <code>Ui</code>, of the arrays it builds for Lists of Strings.</li>
-<li>The package applies nine CUI patches: <code>table-row-state</code>, <code>slanted-text</code>,
+<li>The package maintains ten patches across its profiles, including
+<code>table-row-state</code>, <code>slanted-text</code>,
 <code>hover-help</code>, <code>edit-commands</code>, <code>cut-transfer</code>, <code>frameless-cocoa</code>,
-<code>web-clipboard</code>, <code>external-present</code>, and <code>web-opengl-es</code>.
+<code>web-clipboard</code>, <code>web-zero-size</code>, <code>external-present</code>, and <code>web-opengl-es</code>.
 An upstream upgrade must revalidate them; <code>PROFILE.md</code> records the profile.</li>
 </ul>
 <p><code>AppMenu</code> adds native About and Edit menus, browser clipboard actions, and
@@ -43954,7 +44123,7 @@ and output decorations, then produces flat C tokens.</li>
 <code>map-entry</code>, <code>statement</code>, and <code>expression</code>. A block position permits block-item
 declarations; a governed statement position requires one statement. A node’s
 layout alone does not establish valid placement, binding, or type.
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/binding.x">Compiler.bind_syntax</a> and its <code>_bind_form</code> dispatch own placement;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/binding.x">Compiler.bind_syntax</a> and its <code>_bind_form</code> dispatch own placement;
 ordinary declaration, expression, and statement operations own meaning.
 Existing types and bindings are trusted, not reconstructed by a second
 validator. See <a href="#macro-visible-syntax">Macro-visible
@@ -43997,14 +44166,14 @@ owner/member shape before declaration binding.</p>
 in template syntax. <code>src</code> retains exact capture offsets. <code>api-source</code> attaches
 declaration line/documentation at unit position. The origin table uses <code>(source FILE LINE COLUMN LENGTH OFFSET)</code> records with five payload fields. These are
 metadata, distinct from the three-payload-field <code>src</code> source record.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/ast.x">Ast.binding, Ast.without_origin, Ast.rewrap_origin</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/identifiers.x">_resolve_identifier and _identifier_binding</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/values.x">_macro_value_names</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/binding.x">Compiler.bind_syntax</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/units.x">_bind_api_source</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/meta-sdk/syntax.x">x2c_ident and Code.binding_spelling</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/declarators.x">_method_spelling</a>.
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/ast.x">Ast.binding, Ast.without_origin, Ast.rewrap_origin</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/identifiers.x">_resolve_identifier and _identifier_binding</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/values.x">_macro_value_names</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/binding.x">Compiler.bind_syntax</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/units.x">_bind_api_source</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/meta-sdk/syntax.x">x2c_ident and Code.binding_spelling</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/declarators.x">_method_spelling</a>.
 Consumers preserve identity across expressions, declarations, transformations,
-and emission. The <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/ast.x">AST source</a>
+and emission. The <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/ast.x">AST source</a>
 documents shared operations.</p>
 <h2 id="expressions"><a class="header" href="#expressions">Expressions</a></h2>
 <h3 id="shells-identifiers-and-atomic-values"><a class="header" href="#shells-identifiers-and-atomic-values">Shells, identifiers, and atomic values</a></h3>
@@ -44028,10 +44197,10 @@ the resolver can unwrap or resolve them.</p>
 percent String text is decoded. Symbol and Atom literals can also retain an
 actual Symbol/Atom value in the third field. Generated literals use the same
 layout. <code>Var</code> absence uses <code>(literal ("Var") "void")</code>.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/literals/atoms.x">Compiler.parse_atomic_literal, _symbol_literal, _atom_literal</a>
-produce literals; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/syntax.x">Compiler.parse_variable</a> produces names;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/resolution.x">Compiler.resolve_expression, _content</a> resolve shells and content;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/emit/expressions.x">_literal</a> emits values. The contents below are children of
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/literals/atoms.x">Compiler.parse_atomic_literal, _symbol_literal, _atom_literal</a>
+produce literals; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/syntax.x">Compiler.parse_variable</a> produces names;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/resolution.x">Compiler.resolve_expression, _content</a> resolve shells and content;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/emit/expressions.x">_literal</a> emits values. The contents below are children of
 <code>expr</code> unless a containing production explicitly accepts bare content.</p>
 <h3 id="operators-calls-and-access"><a class="header" href="#operators-calls-and-access">Operators, calls, and access</a></h3>
 <pre><code class="language-text">OPERATOR   ::= (op UNARY-OP EXPR)
@@ -44059,14 +44228,14 @@ punctuation spelling. Member operators put a name List in the final field, not
 a typed variable reference. The ternary <code>?</code> is literal punctuation here; in a
 Match pattern it must be treated according to Match’s quoting rules. The
 <a href="#e2-precedence">source grammar</a> and
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/operator-ledger.x">operator ledger</a> own the operator inventory and precedence.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/syntax.x">_parse_postfix_apply, _parse_postfix_index,
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/operator-ledger.x">operator ledger</a> own the operator inventory and precedence.</p>
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/syntax.x">_parse_postfix_apply, _parse_postfix_index,
 _parse_slice</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/resolution.x">_operator</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/access.x">_getindex and _slice</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/access.x">_resolve_indexed, _getindex_expression</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/calls.x">_call</a>.
-The <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/bracket-access.x">bracket-access component</a> selects receiver policy;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/emit/dispatch.x">_emit</a> dispatches to
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/emit/expressions.x">_binary, _unary, _call</a> for normalized forms.</p>
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/resolution.x">_operator</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/access.x">_getindex and _slice</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/access.x">_resolve_indexed, _getindex_expression</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/calls.x">_call</a>.
+The <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/bracket-access.x">bracket-access component</a> selects receiver policy;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/emit/dispatch.x">_emit</a> dispatches to
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/emit/expressions.x">_binary, _unary, _call</a> for normalized forms.</p>
 <h3 id="grouping-type-operands-and-selection"><a class="header" href="#grouping-type-operands-and-selection">Grouping, type operands, and selection</a></h3>
 <pre><code class="language-text">GROUPING   ::= (parens EXPR) | (parens BLOCK)
              | (sizeof SIZE-OPERAND)
@@ -44085,17 +44254,17 @@ statement supplies its type, otherwise it is void. A cast’s first child is a
 <code>decl</code> during binding and a semantic Type after normalization. Parentheses do
 not permit a consumer to discard casts when extracting the original operand.</p>
 <p><code>value is T</code> and <code>value is SELECTOR</code> have no head of their own. Parsing builds
-the <code>$has_type</code> or <code>$has_symbol</code> <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/grammar.x">source form</a>, and resolution
+the <code>$has_type</code> or <code>$has_symbol</code> <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/grammar.x">source form</a>, and resolution
 replaces it with a runtime test such as a <code>Var_is</code> call. A test that must wait
 for template substitution keeps the source form under a <code>(&lt;macro-expr&gt;)</code>
 shell.</p>
 <p><code>offsetof</code> can retain a member designator such as <code>("field" "." "nested" "[" EXPR "]")</code>. <code>_Alignof</code> has no dedicated AST head: it uses <code>(expr ("size_t") (call "_Alignof" (args OPERAND)))</code>, where OPERAND is a declaration or
 expression.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/syntax.x">_parse_sizeof, _parse_generic, _parse_va_arg, _parse_offsetof,
-_parse_type_test</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/resolution.x">_statement_expression, _cast, _sizeof,
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/syntax.x">_parse_sizeof, _parse_generic, _parse_va_arg, _parse_offsetof,
+_parse_type_test</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/resolution.x">_statement_expression, _cast, _sizeof,
 _generic, _va_arg, _is_type, _is_symbol</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/resolution.x">Compiler.var_tag_expression</a>. Normalized casts, generic
-rows, type operands, and member tokens pass to <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/emit/dispatch.x">emission</a>. See
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/resolution.x">Compiler.var_tag_expression</a>. Normalized casts, generic
+rows, type operands, and member tokens pass to <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/emit/dispatch.x">emission</a>. See
 <a href="#types-and-conversions">types and conversions</a>.</p>
 <h3 id="collections-list-construction-and-string-segments"><a class="header" href="#collections-list-construction-and-string-segments">Collections, List construction, and String segments</a></h3>
 <pre><code class="language-text">COLLECTION ::= (array EXPR*) | (map MAP-ROW*)
@@ -44116,13 +44285,13 @@ boxing/cache support, not a source keyword.</p>
 integer head. Ordinary String segments are <code>segvar</code> for <code>$name</code>, <code>segexp</code> for a
 <code>$(...)</code> expression, and cached text. The interpolation component also accepts
 <code>segraw</code> text.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/literals/quotation.x">Compiler.parse_list_literal, Compiler.literal_cell</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/literals/collections.x">collection literal parsing</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/literals/strings.x">Compiler.parse_string_literal, _parse_text_segment</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/resolution.x">_array_value, _map_value, Compiler.resolve_map_entry, _segments</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/collection-literals.x">collection lowering</a> and
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/interpolation.x">interpolation lowering</a>.
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/compiler/literal-cache.x">Compiler.cache_cons_cell and Compiler.cache_literal_var</a>
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/literals/quotation.x">Compiler.parse_list_literal, Compiler.literal_cell</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/literals/collections.x">collection literal parsing</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/literals/strings.x">Compiler.parse_string_literal, _parse_text_segment</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/resolution.x">_array_value, _map_value, Compiler.resolve_map_entry, _segments</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/collection-literals.x">collection lowering</a> and
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/interpolation.x">interpolation lowering</a>.
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/compiler/literal-cache.x">Compiler.cache_cons_cell and Compiler.cache_literal_var</a>
 produce cache references. Cache payloads are documented below separately.</p>
 <h3 id="initializers-and-destructuring"><a class="header" href="#initializers-and-destructuring">Initializers and destructuring</a></h3>
 <pre><code class="language-text">INITIALIZER ::= (composite (commas INIT-ITEM*))
@@ -44135,11 +44304,11 @@ INIT-ITEM  ::= EXPR | INITIALIZER
 <code>composite</code> remains an initializer until destination conversion determines its
 meaning. A destructuring assignment has its targets first and source expression
 second. The declaration variants are defined under declarations.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/syntax.x">_parse_composite, _parse_designated_init,
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/syntax.x">_parse_composite, _parse_designated_init,
 _parse_assignment_tail</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/resolution.x">_resolve_initializer, _composite, _destructure</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/initializers/conversion.x">Compiler.convert_initializer</a> and the
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/destructuring.x">destructuring component</a>. Native-dependent
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/resolution.x">_resolve_initializer, _composite, _destructure</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/initializers/conversion.x">Compiler.convert_initializer</a> and the
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/destructuring.x">destructuring component</a>. Native-dependent
 <code>initval</code> alternatives are internal conversion forms, defined below.</p>
 <h3 id="lambdas-and-typed-adaptation"><a class="header" href="#lambdas-and-typed-adaptation">Lambdas and typed adaptation</a></h3>
 <pre><code class="language-text">LAMBDA     ::= (lambda (params LAMBDA-PARAM*) LAMBDA-BODY)
@@ -44161,9 +44330,9 @@ can still be spellings or slots before binding.</p>
 target typedef expression and produces <code>(expr TARGET (tadapt ORIGIN SOURCE))</code>.
 The callback lowerer consumes that resolved form. A memo key with the same head
 is not an adaptation expression.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/lambdas.x">Compiler.parse_lambda_literal, Compiler.bind_lambda_expression,
-_prescribe</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/lambda-functions.x">lambda lowering</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/resolution.x">_tadapt</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/callables/callbacks.x">Compiler.lower_typed_adapter_expr</a>.
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/lambdas.x">Compiler.parse_lambda_literal, Compiler.bind_lambda_expression,
+_prescribe</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/lambda-functions.x">lambda lowering</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/resolution.x">_tadapt</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/callables/callbacks.x">Compiler.lower_typed_adapter_expr</a>.
 See <a href="#lambdas">lambdas</a>.</p>
 <h2 id="declarations-declarators-and-types"><a class="header" href="#declarations-declarators-and-types">Declarations, declarators, and types</a></h2>
 <h3 id="declaration-forms"><a class="header" href="#declaration-forms">Declaration forms</a></h3>
@@ -44194,12 +44363,12 @@ emission writes the native alias using the existing type contract. Generation
 can also produce <code>(declare BASE DECLARATOR)</code> for one prototype, without the
 usual <code>bindings</code> wrapper. That is an emission form, not an additional
 constructed-source declaration shape.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/declarations.x">_bind_declaration, _finish_declaration, _bind_targets,
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/declarations.x">_bind_declaration, _finish_declaration, _bind_targets,
 _bind_typed_targets</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/functions.x">_bind_function and function-body parsing</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/types.x">named-type binding</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/generate/projection.x">_prototype</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/emit/declarations.x">_declare, _function, _foreign_alias</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/placement.x">Compiler.enclosing and _ancestor_code</a>.</p>
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/functions.x">_bind_function and function-body parsing</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/types.x">named-type binding</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/generate/projection.x">_prototype</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/emit/declarations.x">_declare, _function, _foreign_alias</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/placement.x">Compiler.enclosing and _ancestor_code</a>.</p>
 <h3 id="modifiers-and-parameters"><a class="header" href="#modifiers-and-parameters">Modifiers and parameters</a></h3>
 <pre><code class="language-text">MODIFIERS  ::= (MODIFIER-PART*)
 MODIFIER-PART ::= MODIFIER | FUNCTION-SUFFIX
@@ -44229,10 +44398,10 @@ modifier on CONTAINER, and is distinct from <code>(CONTAINER)</code>; its bound 
 emitted native parameter are ordinary CONTAINER values. A <code>key: value</code> call
 argument is <code>(expr ("Map") (map-entry KEY VALUE))</code>. The final position in the
 parameter sequence owns the rest convention.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/declarators.x">_declarator, _declarator_suffix, _array_suffix,
-Compiler.parse_parameter</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/type.x">List.type_from_ast</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/emit/declarations.x">_declarator and _parameters</a>. Runtime
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/lib/type.x">Type operations</a> interpret semantic modifier order.</p>
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/declarators.x">_declarator, _declarator_suffix, _array_suffix,
+Compiler.parse_parameter</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/type.x">List.type_from_ast</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/emit/declarations.x">_declarator and _parameters</a>. Runtime
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/lib/type.x">Type operations</a> interpret semantic modifier order.</p>
 <h3 id="source-types-and-semantic-types"><a class="header" href="#source-types-and-semantic-types">Source types and semantic Types</a></h3>
 <pre><code class="language-text">TYPE-SYNTAX ::= BASE
 BASE       ::= (SOURCE-PREFIX* SOURCE-TAIL)
@@ -44277,13 +44446,13 @@ identity, while anonymous semantic bodies contain Types rather than source
 <code>("__typeof__" (parens TARGET))</code>. <code>unqual</code> projects an unqualified value type
 for inferred declarations and is also recognized by emission. Native fragments
 do not introduce new language type syntax.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/types.x">_tagged_type, _finish_type, enumerator binding</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/type.x">List.type_from_ast, Type.parts, Type.declaration_ast,
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/types.x">_tagged_type, _finish_type, enumerator binding</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/type.x">List.type_from_ast, Type.parts, Type.declaration_ast,
 Type.parameter_ast</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/lib/meta.x">type_declaration_parts</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/lib/type.x">Type.function_parts and structural Type operations</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/initializers/conversion.x">Compiler.convert_initializer</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/emit/declarations.x">_semantic_type, _aggregate, _enum</a>.
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/lib/meta.x">type_declaration_parts</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/lib/type.x">Type.function_parts and structural Type operations</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/initializers/conversion.x">Compiler.convert_initializer</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/emit/declarations.x">_semantic_type, _aggregate, _enum</a>.
 Use these owners for conversion rather than reconstructing type precedence.</p>
 <h2 id="statements-and-control-flow"><a class="header" href="#statements-and-control-flow">Statements and control flow</a></h2>
 <h3 id="ordinary-statements-and-sequences"><a class="header" href="#ordinary-statements-and-sequences">Ordinary statements and sequences</a></h3>
@@ -44315,12 +44484,12 @@ field to leave <code>(return EXPR)</code>.</p>
 <p>At emission only, <code>stmnt</code> can wrap lowered statement content. For example, a
 generated callable helper can contain <code>(stmnt (return EXPR))</code>. The emitter
 appends a semicolon.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/statements.x">Compiler.finish_return_statement, Compiler.parse_governed,
-_block_items, _goto_statement</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/binding.x">_bind_form and control
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/statements.x">Compiler.finish_return_statement, Compiler.parse_governed,
+_block_items, _goto_statement</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/binding.x">_bind_form and control
 binders</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/transform/expressions.x">_return</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/transform/traversal.x">_sequence_tail</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/cleanup/transfers.x">_rewrite and transfer lowering</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/emit/dispatch.x">_emit and _leaf</a>. The <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/grammar.x">source-form helpers</a>
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/transform/expressions.x">_return</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/transform/traversal.x">_sequence_tail</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/cleanup/transfers.x">_rewrite and transfer lowering</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/emit/dispatch.x">_emit and _leaf</a>. The <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/grammar.x">source-form helpers</a>
 name selected layouts for construction and recognition, not the whole grammar.</p>
 <h3 id="match-raise-and-catch-rows"><a class="header" href="#match-raise-and-catch-rows">Match, raise, and catch rows</a></h3>
 <div class="reading-wide">
@@ -44357,10 +44526,10 @@ uses ordinary match tests without a switch or implicit break. A predicate
 used as a value wraps those conditions in a statement expression returning
 an <code>int</code>. Constructed <code>(expr () (op ~= EXPR PATTERN-EXPR))</code> also enters the
 same pattern binder.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/statements.x">_raise_statement, _catch_cases, _match_cases,
-Compiler.parse_case_body</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/binding.x">_bind_catchcases, _bind_try,
-_bind_match</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/try-catch.x">try lowering</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/pattern-match.x">match lowering</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/raise.x">raise lowering</a>.
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/statements.x">_raise_statement, _catch_cases, _match_cases,
+Compiler.parse_case_body</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/binding.x">_bind_catchcases, _bind_try,
+_bind_match</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/try-catch.x">try lowering</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/pattern-match.x">match lowering</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/raise.x">raise lowering</a>.
 Cleanup consumes landing/defer forms below; the emitter handles surviving
 <code>raise</code> nodes. See <a href="#match">Match</a> and
 <a href="#errors-and-cleanup-1">Errors and cleanup</a>.</p>
@@ -44407,14 +44576,14 @@ name a stored definition or carry a callee expression. Within a template, a
 pending invocation can retain its descriptor as <code>(!quote MACRO-DEFINITION)</code>;
 that quotes the descriptor data, not its resulting program syntax. These forms are consumed
 or retained according to template stage, not emitted as C calls.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/invocations/targets.x">_invocation_node and _stored_reference</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/invocations/expressions.x">_parse_meta_call, _meta_argument, _expression_invocation,
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/invocations/targets.x">_invocation_node and _stored_reference</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/invocations/expressions.x">_parse_meta_call, _meta_argument, _expression_invocation,
 _template_call</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/invocations/captures.x">_scalar_row, _sequence_row, _forwarded_capture</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/definitions/slots.x">Compiler.try_parse_macro_slot</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/expansion.x">Compiler.expand_macro_invocation_node and _bind_expansion</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/resolution.x">expression resolution</a> and
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/stage.x">Compiler.meta_argument</a> consume meta projections and calls.</p>
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/invocations/captures.x">_scalar_row, _sequence_row, _forwarded_capture</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/definitions/slots.x">Compiler.try_parse_macro_slot</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/expansion.x">Compiler.expand_macro_invocation_node and _bind_expansion</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/resolution.x">expression resolution</a> and
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/stage.x">Compiler.meta_argument</a> consume meta projections and calls.</p>
 <h3 id="string-headed-syntax-values-and-quotation"><a class="header" href="#string-headed-syntax-values-and-quotation">String-headed syntax values and quotation</a></h3>
 <pre><code class="language-text">APPLICATION ::= ("x2c.template" MACRO-DEFINITION (VALUE*))
 QUOTED      ::= ("x2c.quoted" . NODE)
@@ -44442,11 +44611,11 @@ with linkage. Each reduced hole records kind and sequence status, without its
 descriptor’s <code>binder</code> row. <code>shell</code> denotes expression-shell insertion. Quoted
 anchors acquire the landing context’s origin as required; they are not verbatim
 C text despite their String heads.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/lib/macrovalue/construction.x">Macro_apply and _group</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/definitions/quotations.x">_construction, _built_item, _built_hole</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/templates.x">Compiler.land_quotation, _fill_syntax, _splices, _project_hole,
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/lib/macrovalue/construction.x">Macro_apply and _group</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/definitions/quotations.x">_construction, _built_item, _built_hole</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/templates.x">Compiler.land_quotation, _fill_syntax, _splices, _project_hole,
 _helper_result</a>. Runtime
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/lib/macrovalue/recognition.x">recognition</a> and <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/lib/macrovalue/patterns.x">pattern projection</a>
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/lib/macrovalue/recognition.x">recognition</a> and <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/lib/macrovalue/patterns.x">pattern projection</a>
 handle these structures as well as bound AST names and expression shells.
 See <a href="#macro-visible-syntax">quotation semantics</a>.</p>
 <h3 id="macro-definitions"><a class="header" href="#macro-definitions">Macro definitions</a></h3>
@@ -44469,7 +44638,8 @@ ENV-ROW    ::= (IDENTITY VALUE)
 </code></pre>
 </div>
 
-<p><code>--dump-ast</code> prints a definition as <code>(macrodef &lt;macro NAME&gt;)</code>.
+<p><code>--dump-ast</code> prints only a definition’s name row, as
+<code>(macrodef (name NAME))</code>.
 The definition producer writes one of each descriptor row except <code>env</code>;
 <code>Macro_close</code> can append the captured environment. Consumers use assoc lookup,
 not the physical row order. Kind and target categories select ordinary
@@ -44491,9 +44661,9 @@ empty output and several mapped applications.</p>
 <p>Global definitions bind at unit position; local definitions bind in blocks.
 The macro registry wraps an imported definition as
 <code>(imported-macro FROZEN-DEFINITION)</code>.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/definitions/templates.x">_definition_node, _fresh_rows, _rebuild_template,
-_rebuild_keys</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/definitions/reading.x">definition reading</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/lib/macrovalue/construction.x">Macro_close</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/units.x">_bind_macrodef</a>.
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/definitions/templates.x">_definition_node, _fresh_rows, _rebuild_template,
+_rebuild_keys</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/definitions/reading.x">definition reading</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/lib/macrovalue/construction.x">Macro_close</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/units.x">_bind_macrodef</a>.
 The <a href="#m1-arguments-and-positions">source grammar</a>
 owns category spellings; this chapter documents their stored forms.</p>
 <h3 id="code-values-and-effects"><a class="header" href="#code-values-and-effects">Code values and effects</a></h3>
@@ -44503,15 +44673,15 @@ EFFECT     ::= (rewrite POINT KIND NAME SHAPE HOLES)
              | (new-name TOKEN ROLE-STRING) | (cleanup TOKEN PLACED-CODE)
 </code></pre>
 <p>Compile-time scalar results enter ordinary syntax through
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/templates.x">Compiler.lift_meta_expression and Compiler.bind_meta_statement</a>.
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/templates.x">Compiler.lift_meta_expression and Compiler.bind_meta_statement</a>.
 A source carrier requires ordinary binding. A bound or lowered carrier retains
 completed work. Effects apply in order within the macro application’s
 transaction; new-name and cleanup tokens are replaced in CODE. Effects are not
 executable statements. A lowered carrier is not sent through a new binder
 merely to establish a fact its producer already supplies.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/meta-sdk/syntax.x">Code.bound and Code.lowered</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/values.x">Compiler.take_code_value, _code_effects, Compiler.bind_code_value</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/lib/meta.x">Code constructors</a>.</p>
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/meta-sdk/syntax.x">Code.bound and Code.lowered</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/values.x">Compiler.take_code_value, _code_effects, Compiler.bind_code_value</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/lib/meta.x">Code constructors</a>.</p>
 <h3 id="retained-declaration-production"><a class="header" href="#retained-declaration-production">Retained declaration production</a></h3>
 <div class="reading-wide">
 <pre><code class="language-text">DECLARATION-PRODUCTION ::= (declaration-bundle (rows NODE*))
@@ -44539,13 +44709,13 @@ context needed to bind it later. Collected initialized declarations likewise
 retain that context. Defaults and forwarding candidates are selected by the
 existing declaration owner before binding the selected bodies.
 <code>ARGUMENTS-VALUE</code> is callback data, not necessarily an AST <code>args</code> node.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/expansion.x">_construct</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/units.x">_bind_bundle, _bind_recipe,
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/expansion.x">_construct</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/units.x">_bind_bundle, _bind_recipe,
 _bind_decl_recipe, _bind_default</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/functions.x">collected function production</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/declarations.x">collected initializer production</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/compiler/declarations/defaults.x">Compiler.select_declaration_defaults, _produce_rows, _select,
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/functions.x">collected function production</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/declarations.x">collected initializer production</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/compiler/declarations/defaults.x">Compiler.select_declaration_defaults, _produce_rows, _select,
 _forward</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/compiler/declarations/production.x">_retain_bundle and Compiler.replay_declaration_source</a>.
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/compiler/declarations/production.x">_retain_bundle and Compiler.replay_declaration_source</a>.
 See <a href="#named-types-and-declaration-production">named types and declaration
 production</a>.</p>
 <h4 id="declaration-bundle-rows"><a class="header" href="#declaration-bundle-rows">Declaration bundle rows</a></h4>
@@ -44613,9 +44783,9 @@ thunks, method table, and descriptor registration. Each PART asks for one
 generated declaration: <code>(default NAME STORAGE)</code>, <code>(inherited NAME EXPECTED)</code>,
 or <code>(thunk NAME ERASED)</code>. The comment above <code>protocol_conformance</code> in
 <code>src/components/protocol-adapters.x</code> defines every field.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/units.x">_parse_import_declaration</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/declarations.x">static assertions</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/protocol/declarations.x">_body, _parse_associated, _parse_member, _adoption</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/protocol/registry.x">_adoption_node, Compiler.publish_protocol_node,
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/units.x">_parse_import_declaration</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/declarations.x">static assertions</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/protocol/declarations.x">_body, _parse_associated, _parse_member, _adoption</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/protocol/registry.x">_adoption_node, Compiler.publish_protocol_node,
 _retain_meta_protocol</a>. See
 <a href="#protocols">protocols</a>.</p>
 <h2 id="lowered-forms-and-emission"><a class="header" href="#lowered-forms-and-emission">Lowered forms and emission</a></h2>
@@ -44646,11 +44816,11 @@ condition is unconditional; an empty destination is an excess initializer
 alternative. PATH is a stack of untagged frames, newest first; slot
 construction visits it in reverse. Empty field names retain anonymous aggregate
 members. These frames are not <code>(dotinit ...)</code>/<code>(indexinit ...)</code> selector ASTs.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/initializers/subobjects.x">Compiler.initializer_rows, _field_path, _first_path, _designated_path,
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/initializers/subobjects.x">Compiler.initializer_rows, _field_path, _first_path, _designated_path,
 Compiler.initializer_slot</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/initializers/conversion.x">_materialize_mixed_row and Compiler.convert_initializer</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/resolution.x">_initval</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/ast.x">Ast.initializer_cases and
-Ast.initializer_functions</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/emit/initialization.x">_initializer_value</a>. The
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/initializers/conversion.x">_materialize_mixed_row and Compiler.convert_initializer</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/resolution.x">_initval</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/ast.x">Ast.initializer_cases and
+Ast.initializer_functions</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/emit/initialization.x">_initializer_value</a>. The
 ordinary initializer owner supplies the destination choices. Consumers must not
 infer a different path grammar from designator syntax.</p>
 <h3 id="cleanup-initialization-and-generated-markers"><a class="header" href="#cleanup-initialization-and-generated-markers">Cleanup, initialization, and generated markers</a></h3>
@@ -44685,13 +44855,13 @@ pending quotation/application syntax before cleanup binds it.</p>
 <p>The literal <code>kernel</code> marker selects shipped rules for a generated function or a
 fallback try region. The transform removes the marker before emission. It is
 neither another body child nor a new source keyword.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/cleanup/defer.x">Compiler.rewrite_defer_list, Compiler.lower_defer_region,
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/cleanup/defer.x">Compiler.rewrite_defer_list, Compiler.lower_defer_region,
 _callable_defer, _landing_region</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/cleanup/statics.x">_static_regions, _static_initializers</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/cleanup/transfers.x">_lower_defer, _lower_landing, _inside, Compiler.lower_cleanup</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/try-catch.x">_try_landing</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/transform/traversal.x">_written_function</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/cache.x">source initialization and initializer assembly</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/emit/initialization.x">_local_static, _static_binding, _source_initializer,
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/cleanup/statics.x">_static_regions, _static_initializers</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/cleanup/transfers.x">_lower_defer, _lower_landing, _inside, Compiler.lower_cleanup</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/try-catch.x">_try_landing</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/transform/traversal.x">_written_function</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/cache.x">source initialization and initializer assembly</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/emit/initialization.x">_local_static, _static_binding, _source_initializer,
 _initializer_macro</a>.</p>
 <h3 id="placed-code-and-match-tests"><a class="header" href="#placed-code-and-match-tests">Placed code and match tests</a></h3>
 <pre><code class="language-text">PLACED     ::= (placed NODE)
@@ -44727,11 +44897,11 @@ values. Their meaning depends on the existing cache operation.</p>
 unchanged children. No literal constructor produces them.
 In particular, <code>vmap</code> does not
 establish a separate <code>vpair</code> row grammar.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/compiler/literal-cache.x">Compiler.cache, Compiler.cache_literal_var,
-Compiler.cache_cons_cell</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/cache.x">cache
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/compiler/literal-cache.x">Compiler.cache, Compiler.cache_literal_var,
+Compiler.cache_cons_cell</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/cache.x">cache
 assignment/materialization</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/transform/literals.x">_collection_literal</a> and
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/transform/traversal.x">_step_tag</a>.</p>
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/transform/literals.x">_collection_literal</a> and
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/transform/traversal.x">_step_tag</a>.</p>
 <h3 id="native-sequences-decorations-and-output-tokens"><a class="header" href="#native-sequences-decorations-and-output-tokens">Native sequences, decorations, and output tokens</a></h3>
 <pre><code class="language-text">NATIVE-CONTENT ::= NATIVE-TEXT | NATIVE-SEQUENCE | ()
 NATIVE-SEQUENCE ::= (NATIVE-ELEMENT*)
@@ -44761,11 +44931,11 @@ own position contracts.</p>
 text and rewrites <span class="x2c-wordmark">x2c</span> include targets during emission. <code>src-at</code> belongs to the
 flat output token stream consumed by formatting, not source AST input. Match
 lowering constructs ordinary blocks, switches, and native sequences.</p>
-<p>Owners: <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/emit/dispatch.x">_emit, _sequence, _prefix, _leaf</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/generate/output.x">_banner, _header_guard, _source_unit, _vertical_spacing</a>;
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/pattern-match.x">_match_lowered</a>; <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/format.x">source mapping and formatting</a>.</p>
+<p>Owners: <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/emit/dispatch.x">_emit, _sequence, _prefix, _leaf</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/generate/output.x">_banner, _header_guard, _source_unit, _vertical_spacing</a>;
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/pattern-match.x">_match_lowered</a>; <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/format.x">source mapping and formatting</a>.</p>
 <h2 id="reading-concrete-layouts"><a class="header" href="#reading-concrete-layouts">Reading concrete layouts</a></h2>
-<p>The <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/unittest/compiler-fixtures/type-initializer.ast">type initializer fixture</a> contains this bound return,
+<p>The <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/unittest/compiler-fixtures/type-initializer.ast">type initializer fixture</a> contains this bound return,
 shown with compact whitespace:</p>
 <pre><code class="language-text">(return (int) (expr (int) (literal (int) "42")))
 </code></pre>
@@ -44774,16 +44944,16 @@ the expression to that context and leaves:</p>
 <pre><code class="language-text">(return (expr (int) (literal (int) "42")))
 </code></pre>
 <p>The same fixture contains a no-argument call’s <code>(args (expr (void) ()))</code>. The
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/unittest/compiler-fixtures/ast-leaf-contract.ast">AST leaf fixture</a> contains a pointer-to-function declarator:</p>
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/unittest/compiler-fixtures/ast-leaf-contract.ast">AST leaf fixture</a> contains a pointer-to-function declarator:</p>
 <pre><code class="language-text">(bind (binding 4 "ast_phase1_UnaryPointer")
   (* (fnmod (params (param (int) (bind () ()))))))
 </code></pre>
 <p>The pointer mark and function modifier are siblings in MODIFIERS. The function
 parameter retains its base type and unnamed declarator; it is not yet the
 semantic function modifier <code>(func ((int)))</code>.</p>
-<p>The <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/unittest/compiler-fixtures/captured-lambda-lowering.ast">captured lambda fixture</a> shows typed parameter rows,
+<p>The <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/unittest/compiler-fixtures/captured-lambda-lowering.ast">captured lambda fixture</a> shows typed parameter rows,
 capture storage types, and reference capture expressions. The
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/unittest/compiler-fixtures/catch-filter-arms.ast">catch fixture</a> shows that catch patterns are typed List
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/unittest/compiler-fixtures/catch-filter-arms.ast">catch fixture</a> shows that catch patterns are typed List
 expressions and that the handler follows the complete row List. These children
 cannot be interpreted by looking only at a <code>capture</code> or <code>args</code> head.</p>
 <h2 id="owners-by-family"><a class="header" href="#owners-by-family">Owners by family</a></h2>
@@ -44796,18 +44966,18 @@ Literal constructions and structural matches in <code>src/</code>, <code>lib/</c
 <tr><th>Family</th><th>Current owners</th></tr>
 </thead>
 <tbody>
-<tr><td>Roots, names, origins</td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/ast.x">ast</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/binding.x">binding</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/identifiers.x">identifiers</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/meta-sdk/syntax.x">Code</a></td></tr>
-<tr><td>Expressions, operators, access</td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/syntax.x">syntax</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/resolution.x">resolution</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/access.x">access</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/calls.x">calls</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/operator-ledger.x">operators</a></td></tr>
-<tr><td>Literals and interpolation</td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/literals/atoms.x">atoms</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/literals/quotation.x">Lists</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/literals/collections.x">collections</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/literals/strings.x">Strings</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/interpolation.x">interpolation</a></td></tr>
-<tr><td>Declarations and Types</td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/declarations.x">declarations</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/declarators.x">declarators</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/types.x">types</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/type.x">Type conversion</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/lib/type.x">runtime Type</a></td></tr>
-<tr><td>Lambdas and callbacks</td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/lambdas.x">lambdas</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/lambda-functions.x">lambda lowering</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/callables/callbacks.x">callbacks</a></td></tr>
-<tr><td>Statements, match, catch, raise</td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/statements.x">statements</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/binding.x">binding</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/pattern-match.x">match</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/try-catch.x">try</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/raise.x">raise</a></td></tr>
-<tr><td>Macro/template values</td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/definitions/templates.x">definitions</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/invocations/captures.x">captures</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/definitions/quotations.x">quotations</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/templates.x">templates</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/lib/macrovalue/construction.x">runtime Macro</a></td></tr>
-<tr><td>Retained declarations</td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/units.x">units</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/compiler/declarations/production.x">production</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/compiler/declarations/defaults.x">defaults</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/compiler/declarations/portable-syntax.x">portable syntax</a></td></tr>
-<tr><td>Protocols and imports</td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/protocol/declarations.x">protocol declarations</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/protocol/registry.x">registry</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/units.x">units</a></td></tr>
-<tr><td>Initializer alternatives</td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/initializers/subobjects.x">subobjects</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/initializers/conversion.x">conversion</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/emit/initialization.x">emission</a></td></tr>
-<tr><td>Cleanup and generation</td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/cleanup/defer.x">defer</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/cleanup/statics.x">statics</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/cleanup/transfers.x">transfers</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/generate/projection.x">generation</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/cache.x">cache</a></td></tr>
-<tr><td>Emission and cache</td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/emit/dispatch.x">dispatch</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/emit/initialization.x">initializers</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/compiler/literal-cache.x">cache values</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/generate/output.x">output</a></td></tr>
+<tr><td>Roots, names, origins</td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/ast.x">ast</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/binding.x">binding</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/identifiers.x">identifiers</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/meta-sdk/syntax.x">Code</a></td></tr>
+<tr><td>Expressions, operators, access</td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/syntax.x">syntax</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/resolution.x">resolution</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/access.x">access</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/calls.x">calls</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/operator-ledger.x">operators</a></td></tr>
+<tr><td>Literals and interpolation</td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/literals/atoms.x">atoms</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/literals/quotation.x">Lists</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/literals/collections.x">collections</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/literals/strings.x">Strings</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/interpolation.x">interpolation</a></td></tr>
+<tr><td>Declarations and Types</td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/declarations.x">declarations</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/declarators.x">declarators</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/types.x">types</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/type.x">Type conversion</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/lib/type.x">runtime Type</a></td></tr>
+<tr><td>Lambdas and callbacks</td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/lambdas.x">lambdas</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/lambda-functions.x">lambda lowering</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/callables/callbacks.x">callbacks</a></td></tr>
+<tr><td>Statements, match, catch, raise</td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/statements.x">statements</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/binding.x">binding</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/pattern-match.x">match</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/try-catch.x">try</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/raise.x">raise</a></td></tr>
+<tr><td>Macro/template values</td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/definitions/templates.x">definitions</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/invocations/captures.x">captures</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/definitions/quotations.x">quotations</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/templates.x">templates</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/lib/macrovalue/construction.x">runtime Macro</a></td></tr>
+<tr><td>Retained declarations</td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/units.x">units</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/compiler/declarations/production.x">production</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/compiler/declarations/defaults.x">defaults</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/compiler/declarations/portable-syntax.x">portable syntax</a></td></tr>
+<tr><td>Protocols and imports</td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/protocol/declarations.x">protocol declarations</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/protocol/registry.x">registry</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/units.x">units</a></td></tr>
+<tr><td>Initializer alternatives</td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/initializers/subobjects.x">subobjects</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/initializers/conversion.x">conversion</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/emit/initialization.x">emission</a></td></tr>
+<tr><td>Cleanup and generation</td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/cleanup/defer.x">defer</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/cleanup/statics.x">statics</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/cleanup/transfers.x">transfers</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/generate/projection.x">generation</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/cache.x">cache</a></td></tr>
+<tr><td>Emission and cache</td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/emit/dispatch.x">dispatch</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/emit/initialization.x">initializers</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/compiler/literal-cache.x">cache values</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/generate/output.x">output</a></td></tr>
 </tbody>
 </table>
 </div>
@@ -44821,19 +44991,19 @@ being mistaken for additional program nodes.</p>
 <tr><th>Data family</th><th>Representative heads and layouts</th><th>Owner and boundary</th></tr>
 </thead>
 <tbody>
-<tr><td>Initializer and lambda facts</td><td><code>enum-value</code>, <code>first</code>, <code>next</code>, <code>lambda-capture</code>, <code>lambda-depth</code>, <code>lambda-order</code>, <code>lambda-param</code>, <code>lambda-scope</code>, <code>lambda-snapshot</code>, <code>parameter</code>, <code>reference-param</code>, <code>optional-reference-param</code></td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/types.x">type parser</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/lambdas.x">lambdas</a>, binding facts; not accepted expression heads.</td></tr>
-<tr><td>Binding and source facts</td><td><code>aggfact</code>, <code>alias</code>, <code>automatic</code>, <code>class-tag</code>, <code>defer-ownr</code>, <code>definition-span</code>, <code>ntype</code>, <code>present-references</code>, <code>source-spelling</code>, <code>src-key</code>, <code>type</code>, <code>using</code></td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/symtab/bindings.x">symbol bindings</a> and <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/compiler/binding-facts.x">binding facts</a>; keyed compiler state.</td></tr>
-<tr><td>Member and callable results</td><td><code>field</code>, <code>method</code>, <code>delegate</code>, <code>step</code>, <code>ambiguous</code>, <code>indirect-adapter</code>, <code>inherited</code>, <code>thunk</code>, <code>no-value</code></td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/access.x">access</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/calls.x">calls</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/callables/adapters.x">callable adapters</a>; lookup/extraction results.</td></tr>
-<tr><td>Memo and resolution keys</td><td><code>fadapt</code>, <code>fgetter</code>, <code>fhandle</code>, <code>findirect</code>, <code>fpointer-factory</code>, memo-key <code>tadapt</code>, <code>iadapt</code>, <code>string-switch</code>, <code>unit-support</code>, <code>unit-init</code></td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/callables/values.x">callable values</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/callables/callbacks.x">callbacks</a>, components and placement; not expression productions despite repeated heads.</td></tr>
-<tr><td>Region analysis</td><td><code>alloc</code>, <code>close</code>, <code>destroy</code>, <code>exit</code>, <code>free</code>, <code>move</code>, <code>open</code>, <code>pool</code>, <code>store</code>, <code>summary</code>, <code>wrap</code></td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/regions/regions.x">region analysis</a>; describes effects, not executable AST nodes.</td></tr>
-<tr><td>Declaration replay</td><td><code>(declaration-source END BUNDLE FACTS)</code>, <code>(package-import PACKAGE ALIAS MEMBERS)</code>, <code>("source-node" ...)</code>, <code>(imported-macro DEFINITION)</code></td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/compiler/declarations/production.x">declaration production</a>, <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/compiler/declarations/portable-syntax.x">portable syntax</a>, macro registry; retains source-order effects outside binder syntax.</td></tr>
-<tr><td>Frozen syntax transport</td><td><code>declaration-void</code>, <code>declaration-empty-symbol</code>, <code>declaration-atom</code>, <code>declaration-token</code>, <code>declaration-origin</code>, <code>declaration-list</code>, <code>declaration-cache</code>, <code>declaration-cache-binding</code>, <code>declaration-binding</code></td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/compiler/declarations/portable-syntax.x">freeze/thaw</a>; serialized values described below.</td></tr>
-<tr><td>Compile-time replay</td><td><code>(compile-time effects EFFECT*)</code>, plus macrodef/keyword/alias/unalias/rewrite rows; <code>project-meta</code></td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/invocations/recognition.x">effect installation</a>; replay events, not <code>_bind_form</code> alternatives.</td></tr>
-<tr><td>Placement requests</td><td><code>(after-statement)</code>, <code>(block-exit)</code>, <code>(function-entry)</code>, <code>(unit-support [KEY])</code>, <code>(unit-init [AREA])</code></td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/values.x">Compiler.place</a>; API requests whose code later enters the ordinary binder.</td></tr>
-<tr><td>Macro implementation data</td><td><code>("x2c.slot" TYPE SHAPE)</code>, <code>("x2c.slot" INDEX)</code>, <code>provisional</code>, <code>tag-local</code>, <code>name-argument</code>, <code>quotation</code>, <code>quoted</code>, <code>constant</code>, <code>dynamic</code>, <code>locals</code>, <code>any</code></td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/rewrites.x">rewrite projection</a>, definition reading and quotation construction; skeletons and capture state.</td></tr>
-<tr><td>Protocol registry</td><td><code>conformance</code>, <code>protocol-conformance</code>, <code>proto-file</code>, <code>"parsed-protocol-adoption"</code>, <code>"recorded-conformance"</code>, owner/linkage/conflict rows</td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/protocol/registry.x">protocol registry</a> and lookup; separate from <code>protocol</code>/<code>adopt</code> syntax.</td></tr>
-<tr><td>Generation and interface records</td><td><code>pending</code>, <code>completed</code>, <code>completion</code>, <code>conditional</code>, <code>interface</code>, <code>interface-types</code>, <code>meta-hashes</code>, <code>native</code>, <code>native-object</code>, <code>native-meta</code>, <code>api-definition</code>, <code>attributes</code>, path rows <code>home</code>/<code>absolute</code>/<code>relative</code></td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/generate/projection.x">generation projection</a>, collection and compiler definitions; scheduling, interfaces, or binding facts.</td></tr>
-<tr><td>Dumps and operational messages</td><td><code>unit</code>, <code>module</code>, <code>function-contract</code>, definition-display rows, <code>answer</code>, <code>query</code>, <code>dependency</code>, <code>failure</code>, <code>warning</code>, <code>missing</code>, <code>quit</code>, <code>reset</code>, <code>replcomp</code>, error causes, graph/REPL reports</td><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/generate/definitions.x">definition dumps</a>, meta helper protocol and command consumers; output or application data. A <code>function</code> dump record is not automatically the AST <code>function</code> production.</td></tr>
+<tr><td>Initializer and lambda facts</td><td><code>enum-value</code>, <code>first</code>, <code>next</code>, <code>lambda-capture</code>, <code>lambda-depth</code>, <code>lambda-order</code>, <code>lambda-param</code>, <code>lambda-scope</code>, <code>lambda-snapshot</code>, <code>parameter</code>, <code>reference-param</code>, <code>optional-reference-param</code></td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/types.x">type parser</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/lambdas.x">lambdas</a>, binding facts; not accepted expression heads.</td></tr>
+<tr><td>Binding and source facts</td><td><code>aggfact</code>, <code>alias</code>, <code>automatic</code>, <code>class-tag</code>, <code>defer-ownr</code>, <code>definition-span</code>, <code>ntype</code>, <code>present-references</code>, <code>source-spelling</code>, <code>src-key</code>, <code>type</code>, <code>using</code></td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/symtab/bindings.x">symbol bindings</a> and <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/compiler/binding-facts.x">binding facts</a>; keyed compiler state.</td></tr>
+<tr><td>Member and callable results</td><td><code>field</code>, <code>method</code>, <code>delegate</code>, <code>step</code>, <code>ambiguous</code>, <code>indirect-adapter</code>, <code>inherited</code>, <code>thunk</code>, <code>no-value</code></td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/access.x">access</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/calls.x">calls</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/callables/adapters.x">callable adapters</a>; lookup/extraction results.</td></tr>
+<tr><td>Memo and resolution keys</td><td><code>fadapt</code>, <code>fgetter</code>, <code>fhandle</code>, <code>findirect</code>, <code>fpointer-factory</code>, memo-key <code>tadapt</code>, <code>iadapt</code>, <code>string-switch</code>, <code>unit-support</code>, <code>unit-init</code></td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/callables/values.x">callable values</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/callables/callbacks.x">callbacks</a>, components and placement; not expression productions despite repeated heads.</td></tr>
+<tr><td>Region analysis</td><td><code>alloc</code>, <code>close</code>, <code>destroy</code>, <code>exit</code>, <code>free</code>, <code>move</code>, <code>open</code>, <code>pool</code>, <code>store</code>, <code>summary</code>, <code>wrap</code></td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/regions/regions.x">region analysis</a>; describes effects, not executable AST nodes.</td></tr>
+<tr><td>Declaration replay</td><td><code>(declaration-source END BUNDLE FACTS)</code>, <code>(package-import PACKAGE ALIAS MEMBERS)</code>, <code>("source-node" ...)</code>, <code>(imported-macro DEFINITION)</code></td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/compiler/declarations/production.x">declaration production</a>, <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/compiler/declarations/portable-syntax.x">portable syntax</a>, macro registry; retains source-order effects outside binder syntax.</td></tr>
+<tr><td>Frozen syntax transport</td><td><code>declaration-void</code>, <code>declaration-empty-symbol</code>, <code>declaration-atom</code>, <code>declaration-token</code>, <code>declaration-origin</code>, <code>declaration-list</code>, <code>declaration-cache</code>, <code>declaration-cache-binding</code>, <code>declaration-binding</code></td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/compiler/declarations/portable-syntax.x">freeze/thaw</a>; serialized values described below.</td></tr>
+<tr><td>Compile-time replay</td><td><code>(compile-time effects EFFECT*)</code>, plus macrodef/keyword/alias/unalias/rewrite rows; <code>project-meta</code></td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/invocations/recognition.x">effect installation</a>; replay events, not <code>_bind_form</code> alternatives.</td></tr>
+<tr><td>Placement requests</td><td><code>(after-statement)</code>, <code>(block-exit)</code>, <code>(function-entry)</code>, <code>(unit-support [KEY])</code>, <code>(unit-init [AREA])</code></td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/values.x">Compiler.place</a>; API requests whose code later enters the ordinary binder.</td></tr>
+<tr><td>Macro implementation data</td><td><code>("x2c.slot" TYPE SHAPE)</code>, <code>("x2c.slot" INDEX)</code>, <code>provisional</code>, <code>tag-local</code>, <code>name-argument</code>, <code>quotation</code>, <code>quoted</code>, <code>constant</code>, <code>dynamic</code>, <code>locals</code>, <code>any</code></td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/rewrites.x">rewrite projection</a>, definition reading and quotation construction; skeletons and capture state.</td></tr>
+<tr><td>Protocol registry</td><td><code>conformance</code>, <code>protocol-conformance</code>, <code>proto-file</code>, <code>"parsed-protocol-adoption"</code>, <code>"recorded-conformance"</code>, owner/linkage/conflict rows</td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/protocol/registry.x">protocol registry</a> and lookup; separate from <code>protocol</code>/<code>adopt</code> syntax.</td></tr>
+<tr><td>Generation and interface records</td><td><code>pending</code>, <code>completed</code>, <code>completion</code>, <code>conditional</code>, <code>interface</code>, <code>interface-types</code>, <code>meta-hashes</code>, <code>native</code>, <code>native-object</code>, <code>native-meta</code>, <code>api-definition</code>, <code>attributes</code>, path rows <code>home</code>/<code>absolute</code>/<code>relative</code></td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/generate/projection.x">generation projection</a>, collection and compiler definitions; scheduling, interfaces, or binding facts.</td></tr>
+<tr><td>Dumps and operational messages</td><td><code>unit</code>, <code>module</code>, <code>function-contract</code>, definition-display rows, <code>answer</code>, <code>query</code>, <code>dependency</code>, <code>failure</code>, <code>warning</code>, <code>missing</code>, <code>quit</code>, <code>reset</code>, <code>replcomp</code>, error causes, graph/REPL reports</td><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/generate/definitions.x">definition dumps</a>, meta helper protocol and command consumers; output or application data. A <code>function</code> dump record is not automatically the AST <code>function</code> production.</td></tr>
 <tr><td>Match and Lisp data</td><td><code>!or</code>, <code>!set</code>, <code>!quote</code>, <code>!is</code>, capture atoms, operator Lists such as <code>(&amp;&amp; ...)</code>, quoted Lists, arbitrary runtime reader forms</td><td><a href="#pattern-matching">Match</a> and literal readers; data/pattern grammar, not additional program nodes.</td></tr>
 </tbody>
 </table>
@@ -44849,7 +45019,7 @@ They do not expand the constructed-source grammar.</p>
          | (declaration-cache-binding SPELLING)
          | (declaration-binding BINDING SOURCE-SPELLING)
 </code></pre>
-<p><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/compiler/declarations/portable-syntax.x">Compiler.freeze_declaration_syntax and
+<p><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/compiler/declarations/portable-syntax.x">Compiler.freeze_declaration_syntax and
 Compiler.thaw_declaration_syntax</a> own these records.
 Marker-headed user Lists are escaped with <code>declaration-list</code>, so arbitrary data
 is preserved rather than mistaken for transport instructions. Locations, paths,
@@ -45519,7 +45689,7 @@ bootstrapping or cleaning.</p>
 <code>tools/hooks/pre-push</code>.</p>
 <p>For optional packages, use <code>./configure --packages</code>, or name only the ones
 you intend to build, such as <code>./configure --packages termbox2</code>. See the
-<a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/packages/README.md">package instructions</a> for native dependencies.
+<a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/packages/README.md">package instructions</a> for native dependencies.
 These reports check command availability and required OpenSSL Perl modules;
 upstream configure scripts and compilers still check platform support.</p>
 <h2 id="build-a-fresh-clone"><a class="header" href="#build-a-fresh-clone">Build a fresh clone</a></h2>
@@ -45552,7 +45722,8 @@ The book writes the installed compiler as <code>x2c</code> and the checkout’s 
 as <code>./x2c</code>.</p>
 <p><code>make build-safe</code> builds the compiler and <code>x2c-build</code> only; <code>build</code>, <code>run</code>,
 and <code>script</code> use that external command. <code>make commands</code> builds <code>new</code>,
-<code>bind</code>, <code>package</code>, <code>test</code>, <code>lsp</code>, <code>graph</code>, <code>lint</code>, <code>repl</code>, and <code>update</code>.
+<code>bind</code>, <code>package</code>, <code>test</code>, <code>lsp</code>, <code>graph</code>, <code>lint</code>, <code>repl</code>, <code>update</code>, and
+<code>web</code>.
 <code>make install</code> includes these commands in the installed prefix.</p>
 <h2 id="why-a-bootstrap-exists"><a class="header" href="#why-a-bootstrap-exists">Why a bootstrap exists</a></h2>
 <p>The compiler and runtime are written in <span class="x2c-wordmark">x2c</span>. A fresh machine cannot translate
@@ -45707,9 +45878,9 @@ is generated from those records.</p>
 artifacts</a> for the option.</p>
 <p>Start in a checkout with a working compiler. The build uses the compiler’s
 own source files, so list every compiler unit and both header search roots.
-This example uses the package in <code>packages/tally</code>.</p>
+This example uses the small package in <code>unittest/probes/packages/tally</code>.</p>
 <pre><code class="language-sh">tools/sources.sh |
-  xargs ./x2c build --extension packages/tally \
+  xargs ./x2c build --extension unittest/probes/packages/tally \
     --x-include-dir src --c-include-dir builds/0/src --output /tmp/x2c
 </code></pre>
 <h2 id="checking-book-samples"><a class="header" href="#checking-book-samples">Checking book samples</a></h2>
@@ -45719,7 +45890,7 @@ imports an optional package, so the check needs no package preparation.</p>
 the <a href="#implementation-map">Implementation Map</a> for feature ownership.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="literate-lisp-in-x2c"><a class="header" href="#literate-lisp-in-x2c">Literate Lisp in <span class="x2c-wordmark">x2c</span></a></h1>
-<p><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/examples/programs/literate-lisp.x">The reference interpreter</a> implements <span class="x2c-wordmark">x2c</span> Lisp in one file,
+<p><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/examples/programs/literate-lisp.x">The reference interpreter</a> implements <span class="x2c-wordmark">x2c</span> Lisp in one file,
 including the reader, environments, closures, special forms, native
 registry, and standard vocabulary. It evaluates ordinary values recursively
 without creating a Lisp session or calling the production evaluator and its
@@ -45851,7 +46022,7 @@ catch either Error cause, but the returning policies <code>ignore</code>, <code>
 the session globals and reserved names. It never searches the caller’s
 locals.</p>
 <h2 id="the-showcase-and-comparison"><a class="header" href="#the-showcase-and-comparison">The showcase and comparison</a></h2>
-<p><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/examples/data/reference-lisp/showcase.xlisp">The Lisp demonstration</a>
+<p><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/examples/data/reference-lisp/showcase.xlisp">The Lisp demonstration</a>
 differentiates <code>x*x + 3*x</code> using recursive pattern matching, simplifies the
 result, evaluates both expressions at <code>x = 5</code>, and maps a captured offset over
 a List. Its result is:</p>
@@ -46590,70 +46761,70 @@ from an included header. See <a href="#inspect-declarations-during-expansion">In
 <tr><th>Module</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/adapter-memo.x"><code>src/adapter-memo.x</code></a></td><td>Memoized compiler adapter construction.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/ast-rewrite.x"><code>src/ast-rewrite.x</code></a></td><td>Rewrite immediate AST children through canonical Lists.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/ast.x"><code>src/ast.x</code></a></td><td>Shared helpers for <span class="x2c-wordmark">x2c</span> compiler AST nodes.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/builtins.x"><code>src/builtins.x</code></a></td><td>The built-in macros’ compile-time algorithms.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/cache.x"><code>src/cache.x</code></a></td><td>Cached literal slots and deferred file-static initializers.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/callables/callables.x"><code>src/callables/callables.x</code></a></td><td>Callable values lowered to C helpers.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/cleanup/cleanup.x"><code>src/cleanup/cleanup.x</code></a></td><td>Cleanup regions and the transfers that leave them.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/cli/cli.x"><code>src/cli/cli.x</code></a></td><td><span class="x2c-wordmark">x2c</span> command-line parsing and presentation.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/collect/collect.x"><code>src/collect/collect.x</code></a></td><td>Source-ordered shallow symbol collection and replay.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/compiler/compiler.x"><code>src/compiler/compiler.x</code></a></td><td>One <span class="x2c-wordmark">x2c</span> unit’s translation state and its two parses.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/bracket-access.x"><code>src/components/bracket-access.x</code></a></td><td>Bracket access policy.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/collection-literals.x"><code>src/components/collection-literals.x</code></a></td><td>Array and Map literals.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/delegate-members.x"><code>src/components/delegate-members.x</code></a></td><td>Delegate fields.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/destructuring.x"><code>src/components/destructuring.x</code></a></td><td>Flat List destructuring.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/dynamic-operators.x"><code>src/components/dynamic-operators.x</code></a></td><td>Dynamic operators.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/interpolation.x"><code>src/components/interpolation.x</code></a></td><td>Interpolated Strings.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/lambda-functions.x"><code>src/components/lambda-functions.x</code></a></td><td>Lambda lowering.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/macro-mapping.x"><code>src/components/macro-mapping.x</code></a></td><td>Maps a source macro over compile-time rows.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/pattern-match.x"><code>src/components/pattern-match.x</code></a></td><td>Match statements.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/printf-format.x"><code>src/components/printf-format.x</code></a></td><td>Var values in printf-family formats.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/protocol-adapters.x"><code>src/components/protocol-adapters.x</code></a></td><td>Protocol adapters and Var descriptors.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/raise.x"><code>src/components/raise.x</code></a></td><td>Raise.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/string-switch.x"><code>src/components/string-switch.x</code></a></td><td>Switches on a String.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/components/try-catch.x"><code>src/components/try-catch.x</code></a></td><td>Try, catch, and finally.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/cpp/cpp.x"><code>src/cpp/cpp.x</code></a></td><td>Optional preprocessing for existing C compatibility.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/deps.x"><code>src/deps.x</code></a></td><td>Make dependency output for <span class="x2c-wordmark">x2c</span> translation units.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/diagnostics.x"><code>src/diagnostics.x</code></a></td><td>Compiler diagnostic storage and rendering.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/emit/emit.x"><code>src/emit/emit.x</code></a></td><td>C tokens from normalized <span class="x2c-wordmark">x2c</span> ASTs.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions-reports.x"><code>src/expressions-reports.x</code></a></td><td>Expression typing diagnostics.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/expressions/expressions.x"><code>src/expressions/expressions.x</code></a></td><td>Expression syntax and its resolution.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/fields.x"><code>src/fields.x</code></a></td><td>Statements that copy or set named fields.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/format.x"><code>src/format.x</code></a></td><td>Code formatting helpers for the <span class="x2c-wordmark">x2c</span> compiler.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/frontend.x"><code>src/frontend.x</code></a></td><td>Configured compiler sessions and source units.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/generate/generate.x"><code>src/generate/generate.x</code></a></td><td>The generated header and source of one unit.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/grammar.x"><code>src/grammar.x</code></a></td><td>The source forms that lowering recognizes.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/initializers/initializers.x"><code>src/initializers/initializers.x</code></a></td><td>Brace initializer conversion.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/lambdas.x"><code>src/lambdas.x</code></a></td><td>Lambda parsing and capture resolution.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/linked-meta.x"><code>src/linked-meta.x</code></a></td><td>Shipped <code>meta</code> code compiled into the compiler.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/literals/literals.x"><code>src/literals/literals.x</code></a></td><td><span class="x2c-wordmark">x2c</span> literal parsing.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/macros/macros.x"><code>src/macros/macros.x</code></a></td><td>Source macros and the compile-time calls they run.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/main.x"><code>src/main.x</code></a></td><td><span class="x2c-wordmark">x2c</span> command dispatch.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/meta-group/meta-group.x"><code>src/meta-group/meta-group.x</code></a></td><td>A unit’s meta group, emitted as C.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/meta-helper-client.x"><code>src/meta-helper-client.x</code></a></td><td>The compiler’s side of the project meta helper.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/meta-native/meta-native.x"><code>src/meta-native/meta-native.x</code></a></td><td>Meta functions and the native code they call.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/meta-project.x"><code>src/meta-project.x</code></a></td><td>The project meta build.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/meta-sdk/meta-sdk.x"><code>src/meta-sdk/meta-sdk.x</code></a></td><td>Compiler implementations of <code>lib/meta.x</code> operations.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/operator-ledger.x"><code>src/operator-ledger.x</code></a></td><td>Binary operator facts and case projections.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse-reports.x"><code>src/parse-reports.x</code></a></td><td>Package, binding, and alias diagnostics.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/parse/parse.x"><code>src/parse/parse.x</code></a></td><td><span class="x2c-wordmark">x2c</span> declarations, parsed from source or constructed.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/preprocess.x"><code>src/preprocess.x</code></a></td><td>C preprocessor directives in <span class="x2c-wordmark">x2c</span> source.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/project/project.x"><code>src/project/project.x</code></a></td><td><span class="x2c-wordmark">x2c</span> project manifests.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/protocol/protocol.x"><code>src/protocol/protocol.x</code></a></td><td>Protocols from declaration to conform forms.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/regions/regions.x"><code>src/regions/regions.x</code></a></td><td>Values that can outlive the region that allocated them.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/report.x"><code>src/report.x</code></a></td><td>Command progress and completion receipts.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/sourceview.x"><code>src/sourceview.x</code></a></td><td>Request-owned source overlays.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/stage.x"><code>src/stage.x</code></a></td><td>The values crossing between meta code and the program.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/statements.x"><code>src/statements.x</code></a></td><td><span class="x2c-wordmark">x2c</span> statement parsing.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/symtab/symtab.x"><code>src/symtab/symtab.x</code></a></td><td>The compiler’s semantic symbol table.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/toolchain.x"><code>src/toolchain.x</code></a></td><td>Host preprocessing, compilation, archive, and link actions.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/transform/transform.x"><code>src/transform/transform.x</code></a></td><td><span class="x2c-wordmark">x2c</span> AST transformation pipeline.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/translation.x"><code>src/translation.x</code></a></td><td>Synchronous compiler translation requests.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/type-ledger.x"><code>src/type-ledger.x</code></a></td><td>The compiler’s Var tag tables, projected from the ledger.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/type.x"><code>src/type.x</code></a></td><td><span class="x2c-wordmark">x2c</span> semantic types.</td></tr>
-<tr><td><a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/src/utils.x"><code>src/utils.x</code></a></td><td>System utilities for environment discovery and workers.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/adapter-memo.x"><code>src/adapter-memo.x</code></a></td><td>Memoized compiler adapter construction.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/ast-rewrite.x"><code>src/ast-rewrite.x</code></a></td><td>Rewrite immediate AST children through canonical Lists.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/ast.x"><code>src/ast.x</code></a></td><td>Shared helpers for <span class="x2c-wordmark">x2c</span> compiler AST nodes.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/builtins.x"><code>src/builtins.x</code></a></td><td>The built-in macros’ compile-time algorithms.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/cache.x"><code>src/cache.x</code></a></td><td>Cached literal slots and deferred file-static initializers.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/callables/callables.x"><code>src/callables/callables.x</code></a></td><td>Callable values lowered to C helpers.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/cleanup/cleanup.x"><code>src/cleanup/cleanup.x</code></a></td><td>Cleanup regions and the transfers that leave them.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/cli/cli.x"><code>src/cli/cli.x</code></a></td><td><span class="x2c-wordmark">x2c</span> command-line parsing and presentation.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/collect/collect.x"><code>src/collect/collect.x</code></a></td><td>Source-ordered shallow symbol collection and replay.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/compiler/compiler.x"><code>src/compiler/compiler.x</code></a></td><td>One <span class="x2c-wordmark">x2c</span> unit’s translation state and its two parses.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/bracket-access.x"><code>src/components/bracket-access.x</code></a></td><td>Bracket access policy.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/collection-literals.x"><code>src/components/collection-literals.x</code></a></td><td>Array and Map literals.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/delegate-members.x"><code>src/components/delegate-members.x</code></a></td><td>Delegate fields.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/destructuring.x"><code>src/components/destructuring.x</code></a></td><td>Flat List destructuring.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/dynamic-operators.x"><code>src/components/dynamic-operators.x</code></a></td><td>Dynamic operators.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/interpolation.x"><code>src/components/interpolation.x</code></a></td><td>Interpolated Strings.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/lambda-functions.x"><code>src/components/lambda-functions.x</code></a></td><td>Lambda lowering.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/macro-mapping.x"><code>src/components/macro-mapping.x</code></a></td><td>Maps a source macro over compile-time rows.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/pattern-match.x"><code>src/components/pattern-match.x</code></a></td><td>Match statements.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/printf-format.x"><code>src/components/printf-format.x</code></a></td><td>Var values in printf-family formats.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/protocol-adapters.x"><code>src/components/protocol-adapters.x</code></a></td><td>Protocol adapters and Var descriptors.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/raise.x"><code>src/components/raise.x</code></a></td><td>Raise.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/string-switch.x"><code>src/components/string-switch.x</code></a></td><td>Switches on a String.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/components/try-catch.x"><code>src/components/try-catch.x</code></a></td><td>Try, catch, and finally.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/cpp/cpp.x"><code>src/cpp/cpp.x</code></a></td><td>Optional preprocessing for existing C compatibility.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/deps.x"><code>src/deps.x</code></a></td><td>Make dependency output for <span class="x2c-wordmark">x2c</span> translation units.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/diagnostics.x"><code>src/diagnostics.x</code></a></td><td>Compiler diagnostic storage and rendering.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/emit/emit.x"><code>src/emit/emit.x</code></a></td><td>C tokens from normalized <span class="x2c-wordmark">x2c</span> ASTs.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions-reports.x"><code>src/expressions-reports.x</code></a></td><td>Expression typing diagnostics.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/expressions/expressions.x"><code>src/expressions/expressions.x</code></a></td><td>Expression syntax and its resolution.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/fields.x"><code>src/fields.x</code></a></td><td>Statements that copy or set named fields.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/format.x"><code>src/format.x</code></a></td><td>Code formatting helpers for the <span class="x2c-wordmark">x2c</span> compiler.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/frontend.x"><code>src/frontend.x</code></a></td><td>Configured compiler sessions and source units.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/generate/generate.x"><code>src/generate/generate.x</code></a></td><td>The generated header and source of one unit.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/grammar.x"><code>src/grammar.x</code></a></td><td>The source forms that lowering recognizes.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/initializers/initializers.x"><code>src/initializers/initializers.x</code></a></td><td>Brace initializer conversion.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/lambdas.x"><code>src/lambdas.x</code></a></td><td>Lambda parsing and capture resolution.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/linked-meta.x"><code>src/linked-meta.x</code></a></td><td>Shipped <code>meta</code> code compiled into the compiler.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/literals/literals.x"><code>src/literals/literals.x</code></a></td><td><span class="x2c-wordmark">x2c</span> literal parsing.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/macros/macros.x"><code>src/macros/macros.x</code></a></td><td>Source macros and the compile-time calls they run.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/main.x"><code>src/main.x</code></a></td><td><span class="x2c-wordmark">x2c</span> command dispatch.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/meta-group/meta-group.x"><code>src/meta-group/meta-group.x</code></a></td><td>A unit’s meta group, emitted as C.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/meta-helper-client.x"><code>src/meta-helper-client.x</code></a></td><td>The compiler’s side of the project meta helper.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/meta-native/meta-native.x"><code>src/meta-native/meta-native.x</code></a></td><td>Meta functions and the native code they call.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/meta-project.x"><code>src/meta-project.x</code></a></td><td>The project meta build.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/meta-sdk/meta-sdk.x"><code>src/meta-sdk/meta-sdk.x</code></a></td><td>Compiler implementations of <code>lib/meta.x</code> operations.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/operator-ledger.x"><code>src/operator-ledger.x</code></a></td><td>Binary operator facts and case projections.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse-reports.x"><code>src/parse-reports.x</code></a></td><td>Package, binding, and alias diagnostics.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/parse/parse.x"><code>src/parse/parse.x</code></a></td><td><span class="x2c-wordmark">x2c</span> declarations, parsed from source or constructed.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/preprocess.x"><code>src/preprocess.x</code></a></td><td>C preprocessor directives in <span class="x2c-wordmark">x2c</span> source.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/project/project.x"><code>src/project/project.x</code></a></td><td><span class="x2c-wordmark">x2c</span> project manifests.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/protocol/protocol.x"><code>src/protocol/protocol.x</code></a></td><td>Protocols from declaration to conform forms.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/regions/regions.x"><code>src/regions/regions.x</code></a></td><td>Values that can outlive the region that allocated them.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/report.x"><code>src/report.x</code></a></td><td>Command progress and completion receipts.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/sourceview.x"><code>src/sourceview.x</code></a></td><td>Request-owned source overlays.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/stage.x"><code>src/stage.x</code></a></td><td>The values crossing between meta code and the program.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/statements.x"><code>src/statements.x</code></a></td><td><span class="x2c-wordmark">x2c</span> statement parsing.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/symtab/symtab.x"><code>src/symtab/symtab.x</code></a></td><td>The compiler’s semantic symbol table.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/toolchain.x"><code>src/toolchain.x</code></a></td><td>Host preprocessing, compilation, archive, and link actions.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/transform/transform.x"><code>src/transform/transform.x</code></a></td><td><span class="x2c-wordmark">x2c</span> AST transformation pipeline.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/translation.x"><code>src/translation.x</code></a></td><td>Synchronous compiler translation requests.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/type-ledger.x"><code>src/type-ledger.x</code></a></td><td>The compiler’s Var tag tables, projected from the ledger.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/type.x"><code>src/type.x</code></a></td><td><span class="x2c-wordmark">x2c</span> semantic types.</td></tr>
+<tr><td><a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/src/utils.x"><code>src/utils.x</code></a></td><td>System utilities for environment discovery and workers.</td></tr>
 </tbody>
 </table>
 </div>
@@ -46685,8 +46856,8 @@ from an included header. See <a href="#inspect-declarations-during-expansion">In
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

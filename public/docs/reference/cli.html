@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-013b8ef7101f84b17eb07c2f65d41d3698a4c4e2-50415324843-1"><meta name="x2c-site-source" content="e286c5116082f4323b8c4367bee64512cb8384dc"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43-51838165883-1"><meta name="x2c-site-source" content="10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Command-Line Interface - The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-8578ebe9.js";
+            window.path_to_searchindex_js = "../searchindex-4e751d1f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-4989a023.js"></script>
@@ -228,7 +228,7 @@ installation.</p>
 before it invokes <code>x2c-new</code>.</p>
 <p>The other <a href="#commands">external commands</a> each run a program named
 <code>x2c-&lt;command&gt;</code>. An installation includes <code>bind</code>, <code>graph</code>, <code>lint</code>, <code>lsp</code>,
-<code>repl</code>, <code>test</code>, and <code>update</code>.</p>
+<code>repl</code>, <code>test</code>, <code>update</code>, and <code>web</code>.</p>
 <p>This chapter has these sections:</p>
 <ul>
 <li><a href="#translate-to-c">Translate to C</a>: generated files, parallel translation,
@@ -749,8 +749,28 @@ unknown targets, and dependency cycles are errors before any action runs.</p>
 <p>Static libraries can depend on other static libraries. Each archive holds
 the target’s own objects. An executable or module links each reachable
 archive once, before the libraries it uses.</p>
-<p>A target can set defines, C flags, library directories, libraries, link
-flags, package directories, and an output. To build a native module, set
+<p>A target can also include the <span class="x2c-wordmark">x2c</span> sources of each library it reaches. The C
+compiler finds their generated headers without further settings. The include
+itself resolves like any other, so name the library’s source directory in the
+including target’s <code>include-dirs</code>, or use a path relative to the including
+file. With <code>include-dirs = ["src/core"]</code> in <code>demo</code> above, <code>src/main.x</code> can use
+<code>#include "core.x"</code>.</p>
+<p>The manifest accepts these keys:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Table</th><th>Keys</th></tr>
+</thead>
+<tbody>
+<tr><td><code>[project]</code></td><td><code>name</code>, <code>default-target</code>, <code>build-dir</code></td></tr>
+<tr><td><code>[target.NAME]</code> strings</td><td><code>kind</code>, <code>output</code></td></tr>
+<tr><td><code>[target.NAME]</code> arrays</td><td><code>sources</code>, <code>exclude</code>, <code>dependencies</code>, <code>native-modules</code>, <code>include-dirs</code>, <code>package-dirs</code>, <code>defines</code>, <code>c-flags</code>, <code>library-dirs</code>, <code>libraries</code>, <code>link-flags</code></td></tr>
+<tr><td><code>[target.NAME.profile.PROFILE]</code></td><td><code>optimization</code>, <code>debug</code>, <code>defines</code>, <code>c-flags</code>, <code>link-flags</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>In a profile, <code>optimization</code> is a string, <code>debug</code> is a boolean, and the
+other keys are arrays. To build a native module, set
 <code>kind = "meta-module"</code>. A target’s <code>native-modules</code> field lists the module
 targets to load during translation. Like <code>dependencies</code>, those modules build
 first. If a module changes, <span class="x2c-wordmark">x2c</span> retranslates every target that loads it.</p>
@@ -966,6 +986,15 @@ run <a href="#x2c-test"><code>test</code></a>, or build and preview a <a href="#
 <code>list</code>, or <code>package</code>. Check for <a href="#compiler-updates">compiler updates</a>
 with <code>update</code>.</li>
 </ul>
+<h3 id="x2c-cache"><a class="header" href="#x2c-cache"><span class="x2c-wordmark">x2c</span> cache</a></h3>
+<p>The experimental <code>cache</code> command is available in a checkout after
+<code>make commands</code>. <code>x2c cache status</code> prints the resolved cache root and the
+entry count and allocated bytes by family. It uses the same root as
+<code>x2c env cache_dir</code>.</p>
+<p>Pruning previews old project and support entries by default. Let all
+processes using the cache exit before applying a prune. The <a href="https://github.com/gwf/x2c/blob/dev/commands/cache/README.md">cache command
+reference</a>
+lists the options and explains how apply handles partial removal.</p>
 <h3 id="x2c-web"><a class="header" href="#x2c-web"><span class="x2c-wordmark">x2c</span> web</a></h3>
 <p>Build a terminal program on your development machine. The last argument
 names a new directory for the public files. All paths are relative to
@@ -1174,8 +1203,9 @@ opened the region.</li>
 <code>Scope.free</code>, <code>Array.free</code>, or <code>cleanup</code>.</li>
 <li><code>bad-free</code> reports that <code>Scope.free</code> or <code>Scope.realloc</code> was given a literal, a
 local’s address, or other storage no Scope allocator returned.</li>
-<li><code>literal</code> reports that a bare word inside a macro is a <code>Symbol</code> where a value was
-probably meant, and shows the unquoted spelling that inserts the value.</li>
+<li><code>literal</code> reports that a bare word in quoted data has the name of an
+object-like <code>#define</code>. The word is a <code>Symbol</code> there. The warning shows the
+unquoted spelling that inserts the macro’s value.</li>
 <li><code>macro</code> carries what a macro reported through <code>x2c_diagnostic_warn</code>, at the
 invocation, with the notes the macro supplied.</li>
 <li><code>conversion</code> reports that a cast or explicit converter call spells a conversion
@@ -1323,8 +1353,8 @@ output.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

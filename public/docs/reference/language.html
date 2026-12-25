@@ -1,6 +1,6 @@
 <!DOCTYPE HTML>
 <html lang="en" class="light sidebar-visible" dir="ltr">
-    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-013b8ef7101f84b17eb07c2f65d41d3698a4c4e2-50415324843-1"><meta name="x2c-site-source" content="e286c5116082f4323b8c4367bee64512cb8384dc"><meta name="robots" content="noindex">
+    <head><meta name="x2c-release-channel" content="staging"><meta name="x2c-candidate" content="candidate-10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43-51838165883-1"><meta name="x2c-site-source" content="10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43"><meta name="robots" content="noindex">
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
         <title>Language Reference - The x2c Book</title>
@@ -41,7 +41,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "light";
-            window.path_to_searchindex_js = "../searchindex-8578ebe9.js";
+            window.path_to_searchindex_js = "../searchindex-4e751d1f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-4989a023.js"></script>
@@ -324,7 +324,11 @@ a source-level <code>#pragma once</code> only when its own <code>.x</code> inclu
 Ordinary translation resolves includes itself and terminates cycles without
 it. These modes and <code>--dump-cpp</code> reject module units and indented units,
 because the host preprocessor reads them as C. <code>--cpp-symbols</code> and
-<code>--live-symbols</code> also reject script units, because the <code>#!</code> line is not C.</p>
+<code>--live-symbols</code> also reject script units, because the <code>#!</code> line is not C.
+They do not read a file-scope <code>expand</code> applied to an inline <code>macro</code>, in the
+unit or a file it includes. The host preprocessor also expands the macros of
+system headers, so a use of <code>I</code> from <code>&lt;complex.h&gt;</code> becomes an imaginary
+literal, which <span class="x2c-wordmark">x2c</span> does not read.</p>
 <p>Every ordinary <code>.x</code> translation unit implicitly loads the <code>x2c.x</code> standard
 runtime prelude. The compiler also emits <code>#include "x2c.h"</code> in its generated
 header. An explicit <code>#include "x2c.x"</code> is also accepted; it does not change
@@ -599,8 +603,9 @@ leading <code>@</code>, as in <code>@$time("load")</code>, on the line before th
 wraps. Without the <code>@</code>, the line would end with <code>;</code> as a statement macro
 call does.</li>
 <li><strong>Explicit forms.</strong> Braces and semicolons written explicitly keep their
-meaning, and braces that make values, such as initializers and Map
-literals, never open blocks.</li>
+meaning. A line that ends at the closing brace of a block, such as a
+function, macro, or control body, takes no <code>;</code>. Braces that make values,
+such as initializers and Map literals, never open blocks.</li>
 </ul>
 <p>The tokenizer rewrites each indented form into these brace-form tokens.
 A block is the deeper lines that follow its header, and it closes where the
@@ -1268,7 +1273,9 @@ declarations.</p>
 ancestor’s resolved conformance. It reuses the ancestor’s methods, associated
 types, conversions, and representation without creating an adoption, adapter,
 native alias, descriptor, runtime tag, registration, or conformance output for
-the descendant. An exact descendant adoption resolves a new conformance and
+the descendant. A method that the descendant or a nearer ancestor declares
+replaces the inherited member, as <a href="#dot-call-lookup">dot-call lookup</a>
+describes. An exact descendant adoption resolves a new conformance and
 takes precedence. If that exact adoption is invalid, it is diagnosed and lookup
 does not fall back to an older ancestor. A local ancestor adoption is inherited
 only in translation units where that adoption is visible.</p>
@@ -1335,11 +1342,18 @@ participant’s static signature.</p>
 each typedef parent. At each type, it tries the type’s own method, then a
 method added by an imported package, then the member selected by protocol
 conformance.</p>
-<p>The nearest adopted conformance may be exact or inherited. If it resolves the
-member as anything other than <code>implemented</code>, its selection takes precedence
-over the type’s own method. If the conformance is inherited and the type’s
-own method would otherwise handle the call, the compiler reports an error.
-Adopt the protocol explicitly for that type to select its own method.</p>
+<p>If a type’s own adoption resolves the member as anything other than
+<code>implemented</code>, that selection takes precedence over the type’s own method. An
+inherited conformance never hides a nearer type’s method.</p>
+<p>Operators, <code>in</code>, <code>foreach</code>, truth tests, and <code>auto</code> cleanup select the same
+nearest method when an inherited conformance supplies the member. The method
+must have a signature that an adoption by its type would accept. Otherwise
+these forms keep the inherited member. Inside the replacement’s own body they
+also use the inherited member, so <code>return a == b;</code> in <code>Row.equal</code> does not
+call itself.</p>
+<p>A boxed value dispatches through its runtime tag. A derived type without its
+own <code>Var</code> adoption shares its ancestor’s tag, so a call on the box runs the
+ancestor’s method.</p>
 <h3 id="conversions-required-by-adapters"><a class="header" href="#conversions-required-by-adapters">Conversions required by adapters</a></h3>
 <p>The selected methods determine which conversions an adoption needs. The
 compiler generates adapters for those methods and requires only the
@@ -3970,9 +3984,9 @@ ambient <code>Error</code> channel.</p>
 <h2 id="indexing-and-slicing"><a class="header" href="#indexing-and-slicing">Indexing and slicing</a></h2>
 <p>Native C arrays and pointers retain C indexing. <code>Array</code>, <code>List</code>, <code>String</code>, and
 <code>Map</code> also define indexed access.</p>
-<p>A typedef of one of these four collections inherits its bracket reads. An
-exact <code>getindex</code> method on the alias takes precedence over the inherited
-getter. A typedef of an ordinary C pointer keeps native indexing unless it
+<p>A typedef of one of these four collections inherits its bracket reads. A
+<code>getindex</code> method on the alias, or on the nearest typedef parent that declares
+one, takes precedence over the inherited getter. A typedef of an ordinary C pointer keeps native indexing unless it
 defines its own <code>getindex</code> method. Indexed writes and updates continue to use
 the collection’s mutation operations; a read override does not replace them.</p>
 <ul>
@@ -4090,7 +4104,7 @@ when the lambda is created, provided their types convert to and from <code>Var</
 <li>assignment, updates, taking a captured binding’s address, and passing it by
 reference require <code>using &amp;name</code>. Explicit readers and writers share the
 original binding; adding another lambda cannot change a snapshot;</li>
-<li>globals remain directly accessible.</li>
+<li>globals and the enumerators of a local <code>enum</code> remain directly accessible.</li>
 </ul>
 <pre class="shiki shiki-themes x2c-light x2c-dark x2c-code" style="--shiki-light:#24292e;--shiki-dark:#e9e5df;--shiki-light-bg:#fff;--shiki-dark-bg:#101011" tabindex="0"><code class="language-x2c no-highlight"><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F0ADA1">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#A9C9F5"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">;</span>
 </span><span class="line"><span style="--shiki-light:#007C8A;--shiki-dark:#29D3E2">Func</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> read </span><span style="--shiki-light:#D73A49;--shiki-dark:#E9E5DF">=</span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold"> %!</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF">() </span><span style="--shiki-light:#A626A4;--shiki-light-font-weight:bold;--shiki-dark:#FF4FD8;--shiki-dark-font-weight:bold">=&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E9E5DF"> value;</span>
@@ -4122,7 +4136,9 @@ parameters keep the address of the typed lvalue. If a pointer parameter has
 no <code>Var</code> tag of its own, as with <code>const char *</code> or <code>struct timespec *</code>, it
 accepts any pointer or <code>String</code> argument. A C string argument such as
 <code>"localhost"</code> or a <code>char *</code> value converts to <code>String</code> as it would for any
-<code>Var</code> destination.</p>
+<code>Var</code> destination, and an enumerator or <code>enum</code> object converts to its integer
+value. An argument with no <span class="x2c-wordmark">x2c</span> type, such as an object-like C macro, is an
+error; cast it or assign it to a typed variable first.</p>
 <p>A struct parameter passed by value receives a <code>&lt;p48&gt;</code> pointer to the bytes to
 copy. A struct result arrives as a <code>&lt;p48&gt;</code> pointer to a copy in the active
 <code>Scope</code>. Native code passes the address as <code>void *</code> because a struct pointer
@@ -4157,6 +4173,11 @@ single evaluation. Calling the <code>Func</code> allocates no capture storage.</
 referent. <code>using &amp;name</code> retains the caller’s alias without another cell.
 Reference captures retain the source’s qualifiers: capturing a <code>const</code> object
 by reference does not make it writable.</p>
+<p>An array captured by reference keeps the bounds it was declared with. For a
+variable-length array, the lambda records the element counts when it is
+created, so a later change to the variable that sized the array has no
+effect, and <code>sizeof</code> in the body gives the array’s size. An array parameter
+is a pointer, as in C, so the lambda shares that pointer.</p>
 <p>Nested lambdas capture from their enclosing lexical environment. Sharing an
 original variable requires <code>using &amp;name</code> at every enclosing lambda. An inner
 reference clause cannot reach through an enclosing snapshot. A nested
@@ -4178,9 +4199,10 @@ function handles have file-static lifetime.</p>
 <p>A <code>switch</code> whose selector has static type <code>String</code>, or an alias of <code>String</code>,
 selects its case by content. Each case label of that switch is a string
 literal, including adjacent literals and a native macro that expands to one;
-any other label is an error. A label matches when <code>selector == "label"</code> holds
-under the ordinary <code>String</code> comparison, so <code>case ""</code> matches the empty
-<code>String</code>, which is null. The selector is evaluated once. Adjacent labels,
+any other label is an error, and so is a label equal to an earlier one. A
+label matches when <code>selector == "label"</code> holds under the ordinary <code>String</code>
+comparison, so <code>case ""</code> matches the empty <code>String</code>, which is null. The
+selector is evaluated once. Adjacent labels,
 <code>default</code> in any position, fallthrough, <code>break</code>, an enclosing loop’s
 <code>continue</code>, nested switches, and labels inside nested blocks behave as in an
 integer switch. A <code>char *</code>, <code>const char *</code>, or <code>Var</code> selector keeps C’s
@@ -5108,8 +5130,8 @@ and callbacks can hide lifetimes from the checker.</p>
                 <span class="x2c-wordmark footer-wordmark">x2c</span>
             </a>
             <p>&copy; 2025&ndash;2026 <a href="https://flake.org">GWF</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/LICENSE">Apache 2.0</a> &middot;
-                <a href="https://github.com/gwf/x2c/blob/e286c5116082f4323b8c4367bee64512cb8384dc/TRADEMARKS.md">Trademarks</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/LICENSE">Apache 2.0</a> &middot;
+                <a href="https://github.com/gwf/x2c/blob/10f8c80e61d13d09d6b8bf81c0d5be4a5dd20e43/TRADEMARKS.md">Trademarks</a> &middot;
                 <a href="../../x2c-book.pdf">Book PDF</a></p>
             <a href="#mdbook-content" class="footer-top">Back to top <span aria-hidden="true">&uarr;</span></a>
         </footer>

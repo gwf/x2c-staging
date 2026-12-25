@@ -1501,6 +1501,10 @@ Ordinary translation resolves includes itself and terminates cycles without
 it. These modes and `--dump-cpp` reject module units and indented units,
 because the host preprocessor reads them as C. `--cpp-symbols` and
 `--live-symbols` also reject script units, because the `#!` line is not C.
+They do not read a file-scope `expand` applied to an inline `macro`, in the
+unit or a file it includes. The host preprocessor also expands the macros of
+system headers, so a use of `I` from `<complex.h>` becomes an imaginary
+literal, which x2c does not read.
 
 Every ordinary `.x` translation unit implicitly loads the `x2c.x` standard
 runtime prelude. The compiler also emits `#include "x2c.h"` in its generated
@@ -1835,8 +1839,9 @@ int main(void):
   wraps. Without the `@`, the line would end with `;` as a statement macro
   call does.
 - **Explicit forms.** Braces and semicolons written explicitly keep their
-  meaning, and braces that make values, such as initializers and Map
-  literals, never open blocks.
+  meaning. A line that ends at the closing brace of a block, such as a
+  function, macro, or control body, takes no `;`. Braces that make values,
+  such as initializers and Map literals, never open blocks.
 
 The tokenizer rewrites each indented form into these brace-form tokens.
 A block is the deeper lines that follow its header, and it closes where the
@@ -2678,7 +2683,9 @@ A typedef descendant with no exact adoption may use the nearest visible
 ancestor's resolved conformance. It reuses the ancestor's methods, associated
 types, conversions, and representation without creating an adoption, adapter,
 native alias, descriptor, runtime tag, registration, or conformance output for
-the descendant. An exact descendant adoption resolves a new conformance and
+the descendant. A method that the descendant or a nearer ancestor declares
+replaces the inherited member, as [dot-call lookup](https://x2c-lang.dev/docs/reference/language.html#dot-call-lookup)
+describes. An exact descendant adoption resolves a new conformance and
 takes precedence. If that exact adoption is invalid, it is diagnosed and lookup
 does not fall back to an older ancestor. A local ancestor adoption is inherited
 only in translation units where that adoption is visible.
@@ -2753,11 +2760,20 @@ each typedef parent. At each type, it tries the type's own method, then a
 method added by an imported package, then the member selected by protocol
 conformance.
 
-The nearest adopted conformance may be exact or inherited. If it resolves the
-member as anything other than `implemented`, its selection takes precedence
-over the type's own method. If the conformance is inherited and the type's
-own method would otherwise handle the call, the compiler reports an error.
-Adopt the protocol explicitly for that type to select its own method.
+If a type's own adoption resolves the member as anything other than
+`implemented`, that selection takes precedence over the type's own method. An
+inherited conformance never hides a nearer type's method.
+
+Operators, `in`, `foreach`, truth tests, and `auto` cleanup select the same
+nearest method when an inherited conformance supplies the member. The method
+must have a signature that an adoption by its type would accept. Otherwise
+these forms keep the inherited member. Inside the replacement's own body they
+also use the inherited member, so `return a == b;` in `Row.equal` does not
+call itself.
+
+A boxed value dispatches through its runtime tag. A derived type without its
+own `Var` adoption shares its ancestor's tag, so a call on the box runs the
+ancestor's method.
 
 ### Conversions required by adapters
 
@@ -5928,9 +5944,9 @@ ambient `Error` channel.
 Native C arrays and pointers retain C indexing. `Array`, `List`, `String`, and
 `Map` also define indexed access.
 
-A typedef of one of these four collections inherits its bracket reads. An
-exact `getindex` method on the alias takes precedence over the inherited
-getter. A typedef of an ordinary C pointer keeps native indexing unless it
+A typedef of one of these four collections inherits its bracket reads. A
+`getindex` method on the alias, or on the nearest typedef parent that declares
+one, takes precedence over the inherited getter. A typedef of an ordinary C pointer keeps native indexing unless it
 defines its own `getindex` method. Indexed writes and updates continue to use
 the collection's mutation operations; a read override does not replace them.
 
@@ -6032,7 +6048,7 @@ Lambdas guarantee:
 - assignment, updates, taking a captured binding's address, and passing it by
   reference require `using &name`. Explicit readers and writers share the
   original binding; adding another lambda cannot change a snapshot;
-- globals remain directly accessible.
+- globals and the enumerators of a local `enum` remain directly accessible.
 
 ```x2c
 int value = 1;
@@ -6070,7 +6086,9 @@ parameters keep the address of the typed lvalue. If a pointer parameter has
 no `Var` tag of its own, as with `const char *` or `struct timespec *`, it
 accepts any pointer or `String` argument. A C string argument such as
 `"localhost"` or a `char *` value converts to `String` as it would for any
-`Var` destination.
+`Var` destination, and an enumerator or `enum` object converts to its integer
+value. An argument with no x2c type, such as an object-like C macro, is an
+error; cast it or assign it to a typed variable first.
 
 A struct parameter passed by value receives a `<p48>` pointer to the bytes to
 copy. A struct result arrives as a `<p48>` pointer to a copy in the active
@@ -6113,6 +6131,12 @@ referent. `using &name` retains the caller's alias without another cell.
 Reference captures retain the source's qualifiers: capturing a `const` object
 by reference does not make it writable.
 
+An array captured by reference keeps the bounds it was declared with. For a
+variable-length array, the lambda records the element counts when it is
+created, so a later change to the variable that sized the array has no
+effect, and `sizeof` in the body gives the array's size. An array parameter
+is a pointer, as in C, so the lambda shares that pointer.
+
 Nested lambdas capture from their enclosing lexical environment. Sharing an
 original variable requires `using &name` at every enclosing lambda. An inner
 reference clause cannot reach through an enclosing snapshot. A nested
@@ -6141,9 +6165,10 @@ x2c accepts C-style `if`, `switch`, `while`, `do`, classic `for`, labels,
 A `switch` whose selector has static type `String`, or an alias of `String`,
 selects its case by content. Each case label of that switch is a string
 literal, including adjacent literals and a native macro that expands to one;
-any other label is an error. A label matches when `selector == "label"` holds
-under the ordinary `String` comparison, so `case ""` matches the empty
-`String`, which is null. The selector is evaluated once. Adjacent labels,
+any other label is an error, and so is a label equal to an earlier one. A
+label matches when `selector == "label"` holds under the ordinary `String`
+comparison, so `case ""` matches the empty `String`, which is null. The
+selector is evaluated once. Adjacent labels,
 `default` in any position, fallthrough, `break`, an enclosing loop's
 `continue`, nested switches, and labels inside nested blocks behave as in an
 integer switch. A `char *`, `const char *`, or `Var` selector keeps C's
@@ -7229,7 +7254,7 @@ before it invokes `x2c-new`.
 
 The other [external commands](https://x2c-lang.dev/docs/reference/cli.html#commands) each run a program named
 `x2c-<command>`. An installation includes `bind`, `graph`, `lint`, `lsp`,
-`repl`, `test`, and `update`.
+`repl`, `test`, `update`, and `web`.
 
 This chapter has these sections:
 
@@ -7879,8 +7904,24 @@ Static libraries can depend on other static libraries. Each archive holds
 the target's own objects. An executable or module links each reachable
 archive once, before the libraries it uses.
 
-A target can set defines, C flags, library directories, libraries, link
-flags, package directories, and an output. To build a native module, set
+A target can also include the x2c sources of each library it reaches. The C
+compiler finds their generated headers without further settings. The include
+itself resolves like any other, so name the library's source directory in the
+including target's `include-dirs`, or use a path relative to the including
+file. With `include-dirs = ["src/core"]` in `demo` above, `src/main.x` can use
+`#include "core.x"`.
+
+The manifest accepts these keys:
+
+| Table | Keys |
+| --- | --- |
+| `[project]` | `name`, `default-target`, `build-dir` |
+| `[target.NAME]` strings | `kind`, `output` |
+| `[target.NAME]` arrays | `sources`, `exclude`, `dependencies`, `native-modules`, `include-dirs`, `package-dirs`, `defines`, `c-flags`, `library-dirs`, `libraries`, `link-flags` |
+| `[target.NAME.profile.PROFILE]` | `optimization`, `debug`, `defines`, `c-flags`, `link-flags` |
+
+In a profile, `optimization` is a string, `debug` is a boolean, and the
+other keys are arrays. To build a native module, set
 `kind = "meta-module"`. A target's `native-modules` field lists the module
 targets to load during translation. Like `dependencies`, those modules build
 first. If a module changes, x2c retranslates every target that loads it.
@@ -8149,6 +8190,18 @@ program's `--help`. Built-in commands retain response-file expansion.
   `list`, or `package`. Check for [compiler updates](https://x2c-lang.dev/docs/reference/cli.html#compiler-updates)
   with `update`.
 
+### x2c cache
+
+The experimental `cache` command is available in a checkout after
+`make commands`. `x2c cache status` prints the resolved cache root and the
+entry count and allocated bytes by family. It uses the same root as
+`x2c env cache_dir`.
+
+Pruning previews old project and support entries by default. Let all
+processes using the cache exit before applying a prune. The [cache command
+reference](https://github.com/gwf/x2c/blob/dev/commands/cache/README.md)
+lists the options and explains how apply handles partial removal.
+
 ### x2c web
 
 Build a terminal program on your development machine. The last argument
@@ -8413,8 +8466,9 @@ Eight codes are reported as warnings:
   `Scope.free`, `Array.free`, or `cleanup`.
 - `bad-free` reports that `Scope.free` or `Scope.realloc` was given a literal, a
   local's address, or other storage no Scope allocator returned.
-- `literal` reports that a bare word inside a macro is a `Symbol` where a value was
-  probably meant, and shows the unquoted spelling that inserts the value.
+- `literal` reports that a bare word in quoted data has the name of an
+  object-like `#define`. The word is a `Symbol` there. The warning shows the
+  unquoted spelling that inserts the macro's value.
 - `macro` carries what a macro reported through `x2c_diagnostic_warn`, at the
   invocation, with the notes the macro supplied.
 - `conversion` reports that a cast or explicit converter call spells a conversion
